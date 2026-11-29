@@ -1003,7 +1003,7 @@ after upgrading CmdStan.
 is a single-chain Gibbs sampler for simulations and quick checks. Its
 priors (inverse-Wishart) differ from those in
 [`lmm_animal()`](https://diogro.github.io/stanimal/reference/lmm_animal.md),
-so its results are not interchangeable with theirs.
+so their results are not interchangeable.
 
 ### Laplace approximation
 

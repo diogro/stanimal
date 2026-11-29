@@ -4,6 +4,10 @@
 
 # Stanimal
 
+<!-- badges: start -->
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24640336.svg)](https://doi.org/10.5281/zenodo.24640336)
+<!-- badges: end -->
+
 Bayesian animal models in Stan, with a focus on estimating the **additive genetic covariance matrix (G)** of one or more traits from a known relationship matrix. It is meant for many traits measured on a moderate number of individuals. The likelihood is cheap in the number of traits, and the dense relationship matrix is what limits the number of individuals (see the cost notes under [Multivariate model](#multivariate-model)).
 
 Fits use [CmdStan](https://mc-stan.org/cmdstanr/) through `cmdstanr` (default) or `rstan`.

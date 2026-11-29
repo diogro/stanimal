@@ -99,6 +99,8 @@
 <img src="logo.png" class="logo" alt=""><h1 id="stanimal">Stanimal<a class="anchor" aria-label="anchor" href="#stanimal"></a>
 </h1>
 </div>
+<!-- badges: start -->
+
 <p>Bayesian animal models in Stan, with a focus on estimating the <strong>additive genetic covariance matrix (G)</strong> of one or more traits from a known relationship matrix. It is meant for many traits measured on a moderate number of individuals. The likelihood is cheap in the number of traits, and the dense relationship matrix is what limits the number of individuals (see the cost notes under <a href="#multivariate-model">Multivariate model</a>).</p>
 <p>Fits use <a href="https://mc-stan.org/cmdstanr/" class="external-link">CmdStan</a> through <code>cmdstanr</code> (default) or <code>rstan</code>.</p>
 <div class="section level2">
@@ -526,7 +528,7 @@ E = \Lambda\mathrm{diag}(1-h^2_{\text{factor}})\Lambda^\top + \mathrm{diag}(\Psi
 <div class="section level3">
 <h3 id="gibbs-sampler">Gibbs sampler<a class="anchor" aria-label="anchor" href="#gibbs-sampler"></a>
 </h3>
-<p><code><a href="reference/lmm_animal_gibbs.html">lmm_animal_gibbs()</a></code> is a single-chain Gibbs sampler for simulations and quick checks. Its priors (inverse-Wishart) differ from those in <code><a href="reference/lmm_animal.html">lmm_animal()</a></code>, so its results are not interchangeable with theirs.</p>
+<p><code><a href="reference/lmm_animal_gibbs.html">lmm_animal_gibbs()</a></code> is a single-chain Gibbs sampler for simulations and quick checks. Its priors (inverse-Wishart) differ from those in <code><a href="reference/lmm_animal.html">lmm_animal()</a></code>, so their results are not interchangeable.</p>
 </div>
 <div class="section level3">
 <h3 id="laplace-approximation">Laplace approximation<a class="anchor" aria-label="anchor" href="#laplace-approximation"></a>
@@ -604,7 +606,12 @@ E = \Lambda\mathrm{diag}(1-h^2_{\text{factor}})\Lambda^\top + \mathrm{diag}(\Psi
 </ul>
 </div>
 
-
+<div class="dev-status">
+<h2 data-toc-skip>Dev status</h2>
+<ul class="list-unstyled">
+<li><a href="https://doi.org/10.5281/zenodo.24640336" class="external-link"><img src="https://zenodo.org/badge/DOI/10.5281/zenodo.24640336.svg" alt="DOI"></a></li>
+</ul>
+</div>
 
   </aside>
 </div>

@@ -5,6 +5,7 @@
 # Stanimal
 
 <!-- badges: start -->
+[![R-CMD-check](https://github.com/diogro/stanimal/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/diogro/stanimal/actions/workflows/R-CMD-check.yaml)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24640336.svg)](https://doi.org/10.5281/zenodo.24640336)
 <!-- badges: end -->
 

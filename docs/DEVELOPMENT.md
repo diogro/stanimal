@@ -61,11 +61,11 @@ older custom models declare it.
   `/docs`). It is generated: configure it in `_pkgdown.yml` and rebuild
   with `Rscript pkgdown/build_site.R` (`--lazy` for changed pages only).
   The home page is the repository `README.md`, copied to the generated
-  `pkgdown/index.md` with its links fixed, so edit the README, not that
-  file. `pkgdown/build_site.R` and `extra.scss` are shared with the
-  sibling packages’ sites; keep the copies identical. Rebuild when the
-  README, the vignettes, the Rd files or the NEWS change, and commit the
-  result.
+  `pkgdown/index.md` without its own copy of the logo (pkgdown shows one
+  beside the title), so edit the README, not that file.
+  `pkgdown/build_site.R` and `extra.scss` are shared with the sibling
+  packages’ sites; keep the copies identical. Rebuild when the README,
+  the vignettes, the Rd files or the NEWS change, and commit the result.
 - `examples/*.R` are the long simulation studies and cross-package
   comparisons, which write to `results/` and `examples/figures/` (both
   gitignored). `examples/README.md` indexes them.

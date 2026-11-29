@@ -21,7 +21,9 @@
     </button>
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
-      <ul class="navbar-nav me-auto"><li class="nav-item dropdown">
+      <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="articles/univariate.html">Get started</a></li>
+<li class="nav-item"><a class="nav-link" href="reference/index.html">Reference</a></li>
+<li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Animal models</h6></li>
@@ -46,7 +48,6 @@
     <li><h6 class="dropdown-header" data-toc-skip>The paper</h6></li>
     <li><a class="dropdown-item" href="articles/paper-analyses.html">Analyses in the paper</a></li>
   </ul></li>
-<li class="nav-item"><a class="nav-link" href="reference/index.html">Reference</a></li>
 <li class="nav-item"><a class="nav-link" href="news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="search.json"></form></li>
@@ -109,7 +110,7 @@
 <ul><li>
 <code>vignettes/</code> holds the worked examples. They are <strong>precomputed</strong>: each <code>*.Rmd.orig</code> is the source, and <code>precompute.R</code> knits it into the <code>*.Rmd</code> that ships, with its output and figures (<code>vignettes/figures/</code>) already in place, because the vignettes fit Stan models and <code>R CMD check</code> must not. Edit the <code>.Rmd.orig</code>, never the <code>.Rmd</code>, then rerun <code>(cd vignettes &amp;&amp; Rscript precompute.R &lt;name&gt;)</code> with the current package installed, and commit the <code>.Rmd</code> and figures with it. The <code>.Rmd.orig</code> files and <code>precompute.R</code> are in <code>.Rbuildignore</code>.</li>
 <li>
-<code>docs/</code> is the pkgdown site served by GitHub Pages (from <code>master</code>, <code>/docs</code>). It is generated: configure it in <code>_pkgdown.yml</code> and rebuild with <code>Rscript pkgdown/build_site.R</code> (<code>--lazy</code> for changed pages only). The home page is the repository <code>README.md</code>, copied to the generated <code>pkgdown/index.md</code> with its links fixed, so edit the README, not that file. <code>pkgdown/build_site.R</code> and <code>extra.scss</code> are shared with the sibling packages’ sites; keep the copies identical. Rebuild when the README, the vignettes, the Rd files or the NEWS change, and commit the result.</li>
+<code>docs/</code> is the pkgdown site served by GitHub Pages (from <code>master</code>, <code>/docs</code>). It is generated: configure it in <code>_pkgdown.yml</code> and rebuild with <code>Rscript pkgdown/build_site.R</code> (<code>--lazy</code> for changed pages only). The home page is the repository <code>README.md</code>, copied to the generated <code>pkgdown/index.md</code> without its own copy of the logo (pkgdown shows one beside the title), so edit the README, not that file. <code>pkgdown/build_site.R</code> and <code>extra.scss</code> are shared with the sibling packages’ sites; keep the copies identical. Rebuild when the README, the vignettes, the Rd files or the NEWS change, and commit the result.</li>
 <li>
 <code>examples/*.R</code> are the long simulation studies and cross-package comparisons, which write to <code>results/</code> and <code>examples/figures/</code> (both gitignored). <code>examples/README.md</code> indexes them.</li>
 </ul><p><code>plan.md</code> is the working roadmap: incomplete trait records, breeding values and LOO first, then evolutionary analysis of <code>G</code>, then the locus-effect models. It lives on the <strong><code>roadmap</code> branch</strong> rather than on <code>master</code>, so someone browsing the repository is not presented with an internal plan. Read it with <code>git checkout roadmap</code>, or <code>git show roadmap:plan.md</code> without switching.</p>

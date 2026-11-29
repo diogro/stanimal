@@ -1,8 +1,5 @@
 # Stanimal
 
-![stanimal logo: a lamb with a halo inside a hexagon (saint
-animal)](reference/figures/logo.png)
-
 Bayesian animal models in Stan, with a focus on estimating the
 **additive genetic covariance matrix (G)** of one or more traits from a
 known relationship matrix. The intended niche is many traits measured on

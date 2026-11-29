@@ -508,7 +508,7 @@ Models fit with cmdstanr are compiled once and the executable is reused in later
 
 ### Gibbs sampler
 
-`lmm_animal_gibbs()` is a single-chain Gibbs sampler for simulations and quick checks. Its priors (inverse-Wishart) differ from those in `lmm_animal()`, so its results are not interchangeable with theirs.
+`lmm_animal_gibbs()` is a single-chain Gibbs sampler for simulations and quick checks. Its priors (inverse-Wishart) differ from those in `lmm_animal()`, so their results are not interchangeable.
 
 ### Laplace approximation
 

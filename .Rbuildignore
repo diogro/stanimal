@@ -11,6 +11,8 @@ Rplots\.pdf$
 # Vignette sources: the shipped .Rmd files are precomputed from them
 ^vignettes/.*\.Rmd\.orig$
 ^vignettes/precompute\.R$
+# Website-only articles
+^vignettes/articles$
 # pkgdown site configuration and the built site
 ^_pkgdown\.yml$
 ^pkgdown$

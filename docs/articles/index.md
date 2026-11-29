@@ -32,3 +32,11 @@
 - [Laplace
   approximation](https://diogro.github.io/stanimal/articles/laplace.md):
 - [Gibbs sampler](https://diogro.github.io/stanimal/articles/gibbs.md):
+
+### The paper
+
+- [Analyses in the
+  paper](https://diogro.github.io/stanimal/articles/paper-analyses.md):
+
+  The simulations and the opossum example of the stanimal paper, with
+  the code that produced them.

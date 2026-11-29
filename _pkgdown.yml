@@ -100,3 +100,7 @@ articles:
   contents:
   - laplace
   - gibbs
+- title: The paper
+  navbar: The paper
+  contents:
+  - articles/paper-analyses

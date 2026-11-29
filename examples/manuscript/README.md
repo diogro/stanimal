@@ -1,0 +1,35 @@
+# Analyses of the stanimal paper
+
+The scripts in `R/` produce every analysis, figure and table of the paper that
+describes stanimal. They are the long versions of what the website article
+[Analyses in the paper](https://diogro.github.io/stanimal/articles/paper-analyses.html)
+walks through.
+
+Run them from this directory, so that the `R/...` paths inside them resolve:
+
+```sh
+cd examples/manuscript
+Rscript R/recovery_replicates.R --reps 20 --parallel 14
+```
+
+Each script caches its fits in `$STANIMAL_MS_CACHE` (default
+`~/.cache/stanimal-manuscript`) and writes its tables to `R/results/` and its
+figures to `R/figures/`, neither of which is committed here.
+
+| script | what it does |
+|---|---|
+| `recovery_simulation.R` | the two simulated truths and one replicate's data (sourced by the others) |
+| `recovery_replicates.R` | 20 replicates of each recovery scenario, four or three structures each |
+| `recovery.R` | the first replicate of Scenario A under five structures, including misstated residuals |
+| `partial_condition.R` | condition numbers of the partial-correlation construction |
+| `size_shape_mixing.R` | integrated traits under seven combinations of prior and basis; `--n_breed` sets the sample size |
+| `size_shape_figures.R` | the figure and table of that study |
+| `opossum.R` | trait selection and five fits to the opossum data |
+| `opossum_size_shape.R` | the size and shape fits and the size-prior fits to the opossum data |
+| `opossum_numbers.R`, `opossum_figures.R` | every number, figure and table of the opossum example |
+| `opossum_timing16.R` | timing of the same analysis at 16 traits |
+| `package_comparison.R` | the same model in stanimal, brms, MCMCglmm, BGLR, sommer and ASReml-R |
+| `eigengap_share.R` | how often the likelihood takes its fallback route |
+
+The full studies fit several hundred models. Each script takes `--reps`,
+`--iter`, `--warmup` and `--chains` for a small trial run.

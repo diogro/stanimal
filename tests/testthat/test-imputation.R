@@ -1,6 +1,7 @@
 # Completed datasets: the response with its gaps filled, one per draw.
 
 test_that("a fit without gaps has nothing to impute", {
+  skip_if_no_cmdstan()
   sim <- simulate_animal(n_fam = 5, size = 4, G = G3, E = E3, seed = 91)
   fit <- lm_phen_cov(sim$Y, sim$X, iter = 300, chains = 2, cores = 2, seed = 1,
                      refresh = 0, show_messages = FALSE)

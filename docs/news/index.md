@@ -1,7 +1,10 @@
 # Changelog
 
-## stanimal (development version)
+## stanimal 0.9.1
 
+- The package now sits at the root of the repository instead of in
+  `package/`, so it installs with `pak::pkg_install("diogro/stanimal")`.
+  No model, prior or summary changed: fits are identical to 0.9.0.
 - The worked examples are now vignettes (`browseVignettes("stanimal")`),
   and the package has a website with the reference and the vignettes as
   articles, <https://diogro.github.io/stanimal/>. The vignettes are

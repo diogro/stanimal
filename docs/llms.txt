@@ -1,5 +1,8 @@
 # Stanimal
 
+![stanimal logo: a lamb with a halo inside a hexagon (saint
+animal)](reference/figures/logo.png)
+
 Bayesian animal models in Stan, with a focus on estimating the
 **additive genetic covariance matrix (G)** of one or more traits from a
 known relationship matrix. The intended niche is many traits measured on
@@ -20,7 +23,7 @@ if (!requireNamespace("pak", quietly = TRUE))
 install.packages("cmdstanr", repos = c("https://stan-dev.r-universe.dev",
                                        getOption("repos")))
 cmdstanr::install_cmdstan()
-pak::pkg_install("diogro/stanimal/package")
+pak::pkg_install("diogro/stanimal")
 ```
 
 Requires R 4.0.0 or later.
@@ -1071,7 +1074,7 @@ sampler](https://diogro.github.io/stanimal/articles/gibbs.html).
 Installed, they are also available with `browseVignettes("stanimal")`.
 
 The longer simulation studies are scripts in
-[`examples/`](https://github.com/diogro/stanimal/blob/master/examples/):
+[`examples/`](https://github.com/diogro/stanimal/tree/master/examples):
 `multivariate_power_simulation.R` and the cross-package comparisons
 `package_comparison.R` and `trait_comparison.R`; see
 [`examples/README.md`](https://github.com/diogro/stanimal/blob/master/examples/README.md).

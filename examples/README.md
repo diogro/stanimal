@@ -3,7 +3,7 @@
 The worked examples of each model are vignettes: see the articles on the
 [package website](https://diogro.github.io/stanimal/), or
 `browseVignettes("stanimal")` after installing. Their sources are in
-`package/vignettes/`.
+`vignettes/`.
 
 This directory keeps the longer studies, which fit many models or install other
 packages and are not suited to a vignette. Run them from the project root:

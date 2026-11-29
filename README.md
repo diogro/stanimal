@@ -1,5 +1,5 @@
 <p align="left">
-  <img src="package/man/figures/logo.png" width="200" alt="stanimal logo: a lamb with a halo inside a hexagon (saint animal)">
+  <img src="man/figures/logo.png" width="200" alt="stanimal logo: a lamb with a halo inside a hexagon (saint animal)">
 </p>
 
 # Stanimal
@@ -16,7 +16,7 @@ if (!requireNamespace("pak", quietly = TRUE))
 install.packages("cmdstanr", repos = c("https://stan-dev.r-universe.dev",
                                        getOption("repos")))
 cmdstanr::install_cmdstan()
-pak::pkg_install("diogro/stanimal/package")
+pak::pkg_install("diogro/stanimal")
 ```
 
 Requires R 4.0.0 or later.

@@ -10,7 +10,7 @@
 # Run from the repository root:
 #   Rscript data-raw/opossum-models.R
 
-suppressMessages(pkgload::load_all("package", quiet = TRUE))
+suppressMessages(pkgload::load_all(".", quiet = TRUE))
 
 src <- "/Users/diogro/Downloads/4055961"
 cranial <- read.csv(file.path(src, "phenotype_covariates", "cranial_data.csv"),

@@ -11,7 +11,7 @@ standardized response scale.
 This file is the interface guide: what to call, what comes back, and how to make
 the prior choices that the function signatures do not make for you. It is written
 for anyone *using* the package. Worked examples live in `README.md` and in the
-vignettes (`package/vignettes/`, rendered at https://diogro.github.io/stanimal/);
+vignettes (`vignettes/`, rendered at https://diogro.github.io/stanimal/);
 if you are changing the package itself, read `DEVELOPMENT.md`.
 
 ## Quick decision table
@@ -522,7 +522,7 @@ covariance, and recovery of `G`/`P` can be scored directly.
 - The vignettes — worked analyses of every model, comparing the posterior with
   a simulated truth or the data: `browseVignettes("stanimal")`, or the
   articles at https://diogro.github.io/stanimal/. The sources are
-  `package/vignettes/*.Rmd.orig`.
+  `vignettes/*.Rmd.orig`.
 - `examples/` — the long simulation studies and cross-package comparisons.
 - `?lmm_animal`, `?lm_phen_cov`, `?size_shape`, `?makeA` — argument-level detail.
 - `DEVELOPMENT.md` — **only if you are changing stanimal itself**: repository

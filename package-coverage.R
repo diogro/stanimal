@@ -7,7 +7,7 @@
 suppressMessages(library(covr))
 
 cov <- package_coverage(
-  path  = "package",
+  path  = ".",
   type  = "tests",
   clean = TRUE,
   quiet = FALSE

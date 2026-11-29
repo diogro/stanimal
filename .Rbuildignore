@@ -11,6 +11,22 @@ Rplots\.pdf$
 # Vignette sources: the shipped .Rmd files are precomputed from them
 ^vignettes/.*\.Rmd\.orig$
 ^vignettes/precompute\.R$
-# pkgdown site configuration (the site itself is built into ../docs)
+# pkgdown site configuration and the built site
 ^_pkgdown\.yml$
 ^pkgdown$
+^docs$
+# Repository files outside the package
+^README\.md$
+^AGENTS\.md$
+^DEVELOPMENT\.md$
+^LICENSE$
+^examples$
+^report\.md$
+^package-coverage\.R$
+^coverage\.rds$
+^stanimal\.png$
+^stanimal\.code-workspace$
+^.*\.Rproj$
+^\.Rhistory$
+^\.claude$
+^\.github$

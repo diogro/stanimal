@@ -16,7 +16,7 @@ if (.Platform$OS.type == "windows")
   stop("This checker uses parallel::mclapply and currently requires Linux or macOS.")
 
 # Load the installed package, as the other examples do. Sourcing single files
-# from package/R missed helpers that live elsewhere (e.g. .check_positive).
+# from R/ missed helpers that live elsewhere (e.g. .check_positive).
 suppressPackageStartupMessages(library(stanimal))
 
 n_traits <- 4L

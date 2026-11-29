@@ -1,6 +1,6 @@
 # Opossum cranial data and genomic relationship matrix
 #
-# Builds package/data/opossum.rda from the archive of Porto, Schmelter, VandeBerg,
+# Builds data/opossum.rda from the archive of Porto, Schmelter, VandeBerg,
 # Marroig and Cheverud (2016), "Evolution of the genotype-to-phenotype map and the
 # cost of pleiotropy in mammals", Genetics 204:1601-1612,
 # doi:10.1534/genetics.116.189431, deposited on figshare as "Data - Genetics -

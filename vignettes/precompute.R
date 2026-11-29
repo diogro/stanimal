@@ -4,7 +4,7 @@
 # check and pkgdown never run them: they render the .Rmd files written here, in
 # which every output and figure is already in place. Rerun this after changing
 # a vignette or anything its output depends on, with the current package
-# installed (R CMD INSTALL package). From package/vignettes:
+# installed (R CMD INSTALL .). From vignettes/:
 #
 #   Rscript precompute.R                 # every vignette
 #   Rscript precompute.R univariate gibbs

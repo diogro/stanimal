@@ -2,11 +2,11 @@
 
 Bayesian animal models in Stan, with a focus on estimating the
 **additive genetic covariance matrix (G)** of one or more traits from a
-known relationship matrix. The intended niche is many traits measured on
-a moderate number of individuals: the cost that grows with the number of
-traits is the likelihood, and the one that grows with the number of
-individuals is the dense relationship matrix (see the cost notes under
-[Multivariate model](#multivariate-model)).
+known relationship matrix. It is meant for many traits measured on a
+moderate number of individuals. The likelihood is cheap in the number of
+traits, and the dense relationship matrix is what limits the number of
+individuals (see the cost notes under [Multivariate
+model](#multivariate-model)).
 
 Fits use [CmdStan](https://mc-stan.org/cmdstanr/) through `cmdstanr`
 (default) or `rstan`.
@@ -39,7 +39,7 @@ cranial landmarks:
   markers.
 
 The rows of each data frame are named with the individual IDs, so the
-relationship matrix is matched to the records automatically:
+relationship matrix is matched to the records by name:
 
 ``` r
 
@@ -56,8 +56,8 @@ fit$summary(c("h2", "corrG"))
 
 The [mouse data
 article](https://diogro.github.io/stanimal/articles/ratones.html) fits
-the mouse model end to end and plots the results, building the
-relationship matrix from the dam and sire recorded on each mouse.
+the mouse data and plots the results, building the relationship matrix
+from the dam and sire recorded on each mouse.
 
 ## Usage
 
@@ -146,23 +146,23 @@ heritabilities.
   [`size_shape()`](https://diogro.github.io/stanimal/reference/size_shape.md)
   scores when the traits themselves are the object of inference;
   sampling is about three times slower than with LKJ.
-- `parametrization = "h2"` is worth reaching for when the data are thin.
-  Because the response is standardized, the default half-normal priors
-  on `s_G` and `s_E` are priors on a circle, and the density they induce
-  on h2 is `1/sqrt(h2(1 - h2))`, which is densest at 0 and at 1. With
-  enough individuals the likelihood overrides that and the two
+- Use `parametrization = "h2"` when the data are thin. Because the
+  response is standardized, the default half-normal priors on `s_G` and
+  `s_E` are priors on a circle, and the density they induce on h2 is
+  `1/sqrt(h2(1 - h2))`, which is densest at 0 and at 1. With enough
+  individuals the likelihood overrides that and the two
   parameterizations agree, but with a few hundred individuals and many
   traits a fit can report whichever end the prior favours. No
-  sample-size threshold has been validated, so the practical rule is to
-  refit with `"h2"` whenever a `"variance"` fit puts its heritabilities
-  against a boundary.
+  sample-size threshold has been validated, so refit with `"h2"`
+  whenever a `"variance"` fit puts its heritabilities against a
+  boundary.
 - `residual_structure = "unstructured"` (default) fits a full residual
   covariance. `"diagonal"` assumes independent residuals, which pushes
   environmental covariance between traits into `G` and inflates
   heritability, so it is not recommended when estimating `G`.
 - Breeding values are marginalized using the eigendecomposition of `A`,
   so the model has no per-individual random effects. This is much faster
-  and better mixing than sampling breeding values, and the likelihood
+  than sampling breeding values and mixes better, and the likelihood
   only needs the eigenvalues of `A`, which is why a singular `A` works
   once it is regularized with `blend_A = TRUE`.
 - The per-individual likelihoods are also whitened by the residual
@@ -171,29 +171,27 @@ heritabilities.
   than \\O(NK^3)\\. The model scales to dozens of traits (e.g. 40)
   without per-individual Cholesky factorizations. When the eigenvalues
   of \\E^{-1/2}GE^{-1/2}\\ are nearly coincident (at initialization, or
-  when `G` is roughly proportional to `E`), the model automatically
-  falls back to a per-individual Cholesky evaluation, whose gradient is
-  well behaved.
+  when `G` is roughly proportional to `E`), the model falls back to a
+  per-individual Cholesky evaluation, whose gradient is well behaved.
 - Fitting many traits is still computationally heavy even though the
   likelihood is cheap: an unstructured `G` at `K = 40` has roughly 1,700
   parameters, and NUTS needs many leapfrog steps, so one fit can take an
   hour or more. Fewer `iter`, a larger `lkj_prior`, or
   `residual_structure = "diagonal"` make fits faster.
-- The side that does not scale is the number of individuals. `A` is
-  dense, so the models receive all \\N \times N\\ of it and each chain
-  eigendecomposes it before sampling: \\O(N^3)\\ time and \\O(N^2)\\
-  memory per chain, about two seconds at 1,000 individuals, half a
-  minute at 2,000 and a minute at 4,000. That is a one-off cost, and
-  afterwards an evaluation is only linear in \\N\\: with many traits,
-  sampling dominates and the decomposition is a small fraction of the
-  fit (at 4,000 individuals and `K = 3`, about a minute out of ten),
-  while with few traits and short runs it can be most of it (at 4,000
-  individuals univariate, about 70% of 500 iterations). Either way the
-  package targets many traits on hundreds to a few thousand individuals;
-  for cohorts in the tens of thousands, where the dense relationship
-  matrix is the bottleneck, an engine that works with the sparse inverse
-  of `A` (such as [ASReml](https://asreml.locustware.com/)) is the
-  better tool.
+- The number of individuals is what does not scale. `A` is dense, so the
+  models receive all \\N \times N\\ of it and each chain eigendecomposes
+  it before sampling: \\O(N^3)\\ time and \\O(N^2)\\ memory per chain,
+  about two seconds at 1,000 individuals, half a minute at 2,000 and a
+  minute at 4,000. That cost is paid once, and afterwards an evaluation
+  is linear in \\N\\: with many traits, sampling dominates and the
+  decomposition is a small fraction of the fit (at 4,000 individuals and
+  `K = 3`, about a minute out of ten), while with few traits and short
+  runs it can be most of it (at 4,000 individuals univariate, about 70%
+  of 500 iterations). The package targets many traits on hundreds to a
+  few thousand individuals. For cohorts in the tens of thousands, where
+  the dense relationship matrix is the bottleneck, use an engine that
+  works with the sparse inverse of `A`, such as
+  [ASReml](https://asreml.locustware.com/).
 
 #### Sparse factor models for G and E
 
@@ -216,14 +214,14 @@ The two scales are parameterized as a phenotypic scale \\s_P\\ and a
 heritability \\h^2\\ per trait, with \\s_G = \sqrt{h^2}\\s_P\\ and \\s_E
 = \sqrt{1-h^2}\\s_P\\, so `beta_prior` is a beta prior on the trait
 heritabilities (default `c(1, 1)`, flat on \\h^2\\). The
-parameterization is not cosmetic. The response is standardized trait by
-trait, so \\s_G^2 + s_E^2\\ is that trait’s phenotypic variance and the
-data pin it near 1: independent half-normal priors on \\s_G\\ and
+parameterization changes the prior. The response is standardized trait
+by trait, so \\s_G^2 + s_E^2\\ is that trait’s phenotypic variance and
+the data pin it near 1: independent half-normal priors on \\s_G\\ and
 \\s_E\\ are priors on a circle, and the density they induce on \\h^2\\
 is \\1/\sqrt{h^2(1-h^2)}\\, which puts about 14% of its mass below 0.05
 and 14% above 0.95 and makes a moderate heritability the least likely
-answer a priori. At the sample sizes these models are used at the
-likelihood is weak enough for that to show through, so two fits of the
+answer a priori. At the sample sizes these models are used at, the
+likelihood is weak enough for that prior to matter, so two fits of the
 same data can sit at opposite ends of the range. Writing the scales in
 terms of \\h^2\\ and \\s_P\\ leaves the prior on \\h^2\\ explicit, with
 \\s_P\\, which the data determine, as the free scale.
@@ -261,13 +259,12 @@ fit$summary(c("factor_heritability", "G", "E"))
 ```
 
 Factor fits report `loadings`, `factor_magnitude`,
-`factor_heritability`, `uniqueness` and `communality`. The last two are
-the less familiar quantities: `communality[k]` is the variance that
-trait `k` shares through the factors, and `uniqueness[k]` is its
-trait-specific remainder. In the ordinary factor model they are on the
-correlation scale, so `communality + uniqueness = 1`; multiplying them
-by `s_G[k]^2` gives the common and unique genetic variances. In
-shared-factor fits,
+`factor_heritability`, `uniqueness` and `communality`. `communality[k]`
+is the variance that trait `k` shares through the factors, and
+`uniqueness[k]` is its trait-specific remainder. In the ordinary factor
+model they are on the correlation scale, so
+`communality + uniqueness = 1`; multiplying them by `s_G[k]^2` gives the
+common and unique genetic variances. In shared-factor fits,
 `uniqueness = genetic_uniqueness + residual_uniqueness` and
 `factor_heritability[m]` is the genetic share of factor `m`.
 `factor_magnitude[m]` is the squared norm of loading column `m` across
@@ -275,14 +272,14 @@ traits, not a per-trait quantity. Loadings and factor magnitudes both
 depend on how the factors are oriented, and nothing in the model fixes
 that orientation except the prior: two solutions with the same `G` can
 differ by a rotation, a sign flip or a permutation of the columns. So
-interpret `G`, `E`, the communalities and the uniquenesses, and treat a
-poor `Rhat` on `loadings` or `factor_magnitude` as an orientation that
-moved rather than as a failed fit. Lowering `column_decay` orders the
-columns and makes the magnitudes comparable. The factor prior reduces
-the number of covariance parameters, but the current Stan models still
-use a \\K \times K\\ eigendecomposition, so the factor structures help
-parameter count and parsimony more than the linear-algebra cost. The
-[factor
+interpret `G`, `E`, the communalities and the uniquenesses. A poor
+`Rhat` on `loadings` or `factor_magnitude` alone means the orientation
+moved between chains, and the fit of `G` can still be good. Lowering
+`column_decay` orders the columns and makes the magnitudes comparable.
+The factor prior reduces the number of covariance parameters, but the
+current Stan models still use a \\K \times K\\ eigendecomposition, so
+the factor structures reduce the parameter count more than the
+linear-algebra cost. The [factor
 model](https://diogro.github.io/stanimal/articles/factor-model.html) and
 [structure
 comparison](https://diogro.github.io/stanimal/articles/structure-comparison.html)
@@ -315,10 +312,9 @@ a correlation-scale proportion, so this simulation does not apply.
 
 #### Choosing the number of factors
 
-`n_factors` is the argument to think about: too few factors underfit the
-covariance, and too many split one direction across several columns,
-which is what makes the loadings rotate. Two helpers look at the data
-instead of guessing:
+`n_factors` matters most: too few factors underfit the covariance, and
+too many split one direction across several columns, which makes the
+loadings rotate. Two helpers suggest a number from the data:
 
 ``` r
 
@@ -334,45 +330,44 @@ residual trait correlation matrix with those of data that has no shared
 structure, after removing the same fixed effects, and counts the
 components that clear the cutoff. Because the cutoff accounts for the
 sample size, the number of traits and the covariates, it is more
-reliable than “keep the eigenvalues above one” or eyeballing the elbow.
+reliable than keeping the eigenvalues above one or judging the elbow by
+eye.
 
-Treat the result as an **upper bound**, not a target. On the mouse
-morphometric data it keeps seven dimensions, but the first two carry 28%
-and 11% of the variance while the seventh clears its cutoff by 0.003 — a
-statistic, not a factor. `attr(suggested, "share")` reports how much of
-the variance the retained components take, and
-`attr(suggested, "retained")` is the raw count, which is `0` when
-nothing stands above the noise at all. Read the scree plot and stop
-where the eigenvalues flatten; that is the number of factors you can
-interpret. If you only want a good `P` or `G`, a few more is harmless
-provided `column_decay` keeps the columns ordered.
+The result is an **upper bound**. On the mouse morphometric data it
+keeps seven dimensions, but the first two carry 28% and 11% of the
+variance, while the seventh clears its cutoff by only 0.003.
+`attr(suggested, "share")` reports how much of the variance the retained
+components take, and `attr(suggested, "retained")` is the raw count,
+which is `0` when no component exceeds the noise. Read the scree plot
+and stop where the eigenvalues flatten; that is the number of factors
+you can interpret. If you only want `P` or `G`, a few more do no harm as
+long as `column_decay` keeps the columns ordered.
 
-That is what the [factor model for P
+The [factor model for P
 article](https://diogro.github.io/stanimal/articles/factor-phenotypic-covariance.html)
-works through. The scree on the 35 log traits shows two components at
-28% and 11% and then a flat tail. A three-factor fit gives bimodal
-communalities (`Rhat` around 1.5 across four chains) — the model saying
-the third direction is not there. Two factors converge, but only with a
-decay strong enough to separate the two columns: at `column_decay = 0.8`
-their magnitudes were 6.0 and 6.7 with `Rhat` 1.5, while `0.5` gave 7.8
-and 5.0 with `Rhat` 1.0.
+shows this on the mouse data. The scree on the 35 log traits shows two
+components at 28% and 11% and then a flat tail. A three-factor fit gives
+bimodal communalities (`Rhat` around 1.5 across four chains), because
+the data do not support a third direction. Two factors converge, but
+only with a decay strong enough to separate the two columns: at
+`column_decay = 0.8` their magnitudes were 6.0 and 6.7 with `Rhat` 1.5,
+while `0.5` gave 7.8 and 5.0 with `Rhat` 1.0.
 
 `column_decay` (default `0.8`) multiplies the prior standard deviation
 of column `m` by `column_decay^(m - 1)`, which is what stops the factor
 labels from swapping between chains. With `column_decay = 1` the columns
 are exchangeable a priori, and `factor_magnitude` can report large
-`Rhat` values on a perfectly healthy fit. Falling back to the default
-`n_factors` warns with the number it used, because that fallback only
-sees the number of traits.
+`Rhat` values on a fit whose `G` has converged. Falling back to the
+default `n_factors` warns with the number it used, because that fallback
+only sees the number of traits.
 
-How strong the decay needs to be depends on how many columns have to be
-told apart. Few factors need *more* shrinkage than many: with two
-columns of comparable size, `0.8` is often too mild and their labels
-still swap, while a broader model wants the mild default, because
-`0.5^(m - 1)` shrinks the prior of the fifth column to a sixteenth of
-the first. So lower `column_decay` when a fit with two or three factors
-has `factor_magnitude` `Rhat` values well above one, and leave it at the
-default when there are many.
+The decay needed depends on the number of columns. Few factors need
+*more* shrinkage than many: with two columns of comparable size, `0.8`
+is often too mild and their labels still swap, while a broader model
+wants the mild default, because `0.5^(m - 1)` shrinks the prior of the
+fifth column to a sixteenth of the first. So lower `column_decay` when a
+fit with two or three factors has `factor_magnitude` `Rhat` values well
+above one, and leave it at the default when there are many.
 
 ### Output
 
@@ -414,10 +409,10 @@ With `cmd_stan = FALSE` the fit is a `stanfit` object from `rstan`, with
 #### Covariance matrices as matrices
 
 `fit$draws()` reports `G` one element per variable (`G[1,1]`, `G[2,1]`,
-…), so getting a matrix back means matching and reshaping names by hand.
+…), so rebuilding a matrix means matching and reshaping names.
 [`fit_draws()`](https://diogro.github.io/stanimal/reference/fit_draws.md)
-does that once and returns arrays indexed by trait, with draws last and
-every dimension named:
+does that and returns arrays indexed by trait, with draws last and every
+dimension named:
 
 ``` r
 
@@ -465,7 +460,7 @@ factor-G fit, any explicit `lkj_prior` warns that it is ignored by the
 plot, which does not display residual correlations. It also warns when
 supplied with `prior`, or for a univariate fit.
 
-### Comparing models, and checking that one fits
+### Model comparison and predictive checks
 
 Fits can be compared by leave-one-out cross-validation with the
 [`loo`](https://mc-stan.org/loo/) package:
@@ -489,7 +484,7 @@ computes the density of an animal’s observed traits given every other
 animal, from the draws of `G`, `E` and `beta` (the leave-one-out of a
 non-factorized normal model, [Bürkner, Gabry & Vehtari
 2021](https://doi.org/10.1007/s00180-020-01045-4)). Missing traits are
-fine: an animal’s own gaps are integrated out, and the gaps of the
+allowed: an animal’s own gaps are integrated out, and the gaps of the
 others are conditioned on at their sampled values (`Y_mis`), which keeps
 the importance sampling exact. The cost is one decomposition of `A`
 (pass `eigen_A` to reuse one) and two `N x N` by `N x K` products per
@@ -507,8 +502,8 @@ response metadata fall back to their `log_lik` with a warning. Check
 `fit_loo(fit)$diagnostics$pareto_k` before trusting a comparison;
 `attr(fit_loo(fit), "units")` names the animal behind each term.
 
-For the individual-level question — would the data look like this if the
-model were true — replicate the response from the posterior:
+To check whether the model reproduces the data, replicate the response
+from the posterior:
 
 ``` r
 
@@ -532,10 +527,10 @@ while a middling value does not establish a good fit.
 
 An animal model estimates the covariance structure. It does not report
 what any individual’s additive value is, because the breeding values are
-integrated out of the likelihood — which is what makes the model scale
-to many individuals and many traits.
+integrated out of the likelihood, which is what lets the model scale to
+many individuals and traits.
 [`breeding_values()`](https://diogro.github.io/stanimal/reference/breeding_values.md)
-puts them back from the fitted covariance:
+predicts them from the fitted covariance:
 
 ``` r
 
@@ -556,18 +551,17 @@ covariance parameters is not propagated, and `se` is conditional on
 them. The calculation uses an eigendecomposition of `A` and one `k` by
 `k` solve per individual.
 
-Two consequences of the formula are worth knowing before reading the
-numbers.
+Two consequences of the formula:
 
 - **The predictions are shrunk.** Each one sits between the individual’s
   own deviation from the fixed effects and the mean of its relatives,
   and moves toward the middle as the information about it thins out: a
   lone individual with one record lands near `h2` times its deviation,
-  one with many measured relatives moves toward their average. This is
-  why the ranking by breeding value is not the ranking by measurement,
-  and why it is the better one to select on.
-- **Missing values are handled, not treated as observed.** The point
-  prediction uses the mean of the imputations from
+  one with many measured relatives moves toward their average. The
+  ranking by breeding value therefore differs from the ranking by
+  measurement.
+- **Missing values are imputed.** The point prediction uses the mean of
+  the imputations from
   [`imputed_data()`](https://diogro.github.io/stanimal/reference/imputed_data.md).
   Because the predictor is linear, using the exact conditional mean of
   the gaps at the plug-in parameters would give the exact conditional
@@ -581,17 +575,15 @@ For `m` gaps the SE calculation forms and factorizes a dense `m` by `m`
 matrix; `se = FALSE` skips that cost.
 
 `reliability` is the share of a trait’s additive variance that the
-prediction accounts for, between 0 and 1, and is the usual quantity for
-deciding how far to trust a candidate. It is a conditional variance at
-the posterior means, not a posterior distribution of `u`: a per-draw
+prediction accounts for, between 0 and 1. It is a conditional variance
+at the posterior means, not a posterior distribution of `u`: a per-draw
 version would sample `u` in `generated quantities` at `O(N K^3)` per
-draw and store `N K` numbers per draw, which is a different feature.
+draw and store `N K` numbers per draw, which the package does not do.
 
 ### Formula interface
 
 [`animal_design()`](https://diogro.github.io/stanimal/reference/animal_design.md)
-builds `Y` and `X` from a formula and a data frame, for when you would
-rather write the model the usual way than assemble the matrices by hand:
+builds `Y` and `X` from a formula and a data frame:
 
 ``` r
 
@@ -607,17 +599,15 @@ fit <- lmm_animal(design$Y, design$X, A)
   intercept is kept unless the formula removes it, which is only allowed
   when the remaining columns still sum to a constant (the 0/1 indicators
   of a factor, for example, but not `y ~ 0 + x`), because the models
-  centres the responses and report their mean back through the design;
+  centre the responses and report their mean back through the design;
 - random-effect terms such as `(1 | animal)` are ignored, so
-  `lme4`-style formulas can be reused unchanged — relatedness is
-  supplied through `A`;
+  `lme4`-style formulas can be reused unchanged; relatedness is supplied
+  through `A`;
 - rows with missing *predictors* are dropped
   (`na.action = stats::na.omit` by default), and the individuals kept,
   in row order, are returned in `attr(design, "individuals")`. Missing
-  *responses* are kept: a trait that was not measured is information the
-  model can use, so it is integrated out rather than thrown away.
-  Because `Y` keeps them as row names, a named `A` is reordered to match
-  automatically:
+  *responses* are kept and integrated out by the model. Because `Y`
+  keeps the individuals as row names, a named `A` is reordered to match:
 
 ``` r
 
@@ -637,12 +627,11 @@ f <- reformulate(c("age", "sex"),
 design <- animal_design(f, data = dat)
 ```
 
-The result feeds
+The result can be passed to
 [`lmm_animal()`](https://diogro.github.io/stanimal/reference/lmm_animal.md),
 [`lm_phen_cov()`](https://diogro.github.io/stanimal/reference/lm_phen_cov.md)
 and
-[`lmm_animal_gibbs()`](https://diogro.github.io/stanimal/reference/lmm_animal_gibbs.md)
-alike.
+[`lmm_animal_gibbs()`](https://diogro.github.io/stanimal/reference/lmm_animal_gibbs.md).
 
 [`animal_design()`](https://diogro.github.io/stanimal/reference/animal_design.md)
 can also build `A`, either from a pedigree (through
@@ -651,7 +640,7 @@ from a genotype matrix (through
 [`genomic_relationship()`](https://diogro.github.io/stanimal/reference/genomic_relationship.md)),
 as long as `data` has the individual IDs as row names. `A` is restricted
 to the rows kept in `Y`, so ancestors and individuals without records
-are handled:
+can stay in the pedigree:
 
 ``` r
 
@@ -668,9 +657,8 @@ fit <- lmm_animal(design$Y, design$X, design$A)
 
 ### Incomplete trait records
 
-Traits are not always measured on everyone. Pass the `NA`s straight in:
-a record is used as long as it has one observed trait, and the missing
-values are never dropped.
+Leave the `NA`s in `Y`. A record is used as long as it has one observed
+trait.
 
 ``` r
 
@@ -679,8 +667,7 @@ Y_missing <- cbind(size = c(1.2, NA, 0.9), shape = c(0.4, 0.7, NA))
 # lmm_animal(Y_missing, design$X, A)  # or imputed from the individual's relatives
 ```
 
-The two engines handle the gaps differently, and the difference shows up
-in the output:
+The two models handle the gaps differently:
 
 - [`lm_phen_cov()`](https://diogro.github.io/stanimal/reference/lm_phen_cov.md)
   has no relatedness, so the records are independent and a row’s missing
@@ -690,7 +677,7 @@ in the output:
   group, and no parameters are added. A row with nothing observed
   carries no likelihood, so it is an error.
 - [`lmm_animal()`](https://diogro.github.io/stanimal/reference/lmm_animal.md)
-  cannot do that: with relatedness a missing value is informed by every
+  cannot do that. With relatedness a missing value is informed by every
   relative’s observed traits, so the marginal does not factorize over
   rows. The gaps become parameters on the standardized response scale,
   reported as `Y_mis`, and a flat prior on them makes the posterior over
@@ -698,9 +685,9 @@ in the output:
   record with nothing observed is allowed here, since its relatives
   still inform it.
 
-Either way the completed data come out through
-[`imputed_data()`](https://diogro.github.io/stanimal/reference/imputed_data.md),
-one dataset per posterior draw:
+For both,
+[`imputed_data()`](https://diogro.github.io/stanimal/reference/imputed_data.md)
+returns the completed data, one dataset per posterior draw:
 
 ``` r
 
@@ -710,22 +697,22 @@ one dataset per posterior draw:
 # dim(imp$Y)          # individuals x traits x draws
 ```
 
-The observed entries are the data in every draw; only the cells nobody
-measured vary, which is the whole point — these are multiple
-imputations, so do not collapse them into one filled-in matrix and treat
-it as data. For an animal fit each gap is the parameter the sampler
-produced; a phenotypic fit has no such parameter, so
+The observed entries are the same in every draw and only the missing
+cells vary. These are multiple imputations, so do not collapse them into
+one filled-in matrix and treat it as data. For an animal fit each gap is
+the parameter the sampler produced; a phenotypic fit has no such
+parameter, so
 [`imputed_data()`](https://diogro.github.io/stanimal/reference/imputed_data.md)
 draws each gap from its conditional distribution given that row’s
-observed traits. `fit$draws("Y_mis")` on its own is not enough: it is on
-the standardized scale and does not say which individual and trait each
+observed traits. `fit$draws("Y_mis")` is not a substitute: it is on the
+standardized scale and does not say which individual and trait each
 value belongs to.
 
-The cost is that the animal model has one parameter per gap: a few
-hundred is nothing, tens of thousands is noticeable. Dropping the
-incomplete rows instead is the cheap alternative, and it discards every
-trait that *was* measured on those individuals; with 20% of the entries
-missing at random, only about half the rows survive.
+The animal model has one parameter per gap, which costs little for a few
+hundred gaps and slows sampling for tens of thousands. Dropping the
+incomplete rows is cheaper, but it discards every trait that *was*
+measured on those individuals: with 20% of the entries missing at
+random, only about half the rows survive.
 
 ### Size and shape reparametrization (use this when one PC dominates)
 
@@ -733,8 +720,8 @@ missing at random, only about half the rows survive.
 explains most of their variance, fit size and shape scores instead of
 the raw traits.** In that situation the covariance is a long, thin
 ridge: size and shape are still estimable, but the raw parametrization
-samples poorly (divergences, low E-BFMI, many leapfrog steps, etc.) and
-the prior is spread over near-degenerate directions.
+samples poorly (divergences, low E-BFMI, many leapfrog steps) and the
+prior is spread over near-degenerate directions.
 
 Check the share of variance in the first principal component first:
 
@@ -766,21 +753,21 @@ draws_mean(post, "h2")                        # posterior mean h2 per trait
 ```
 
 [`fit_draws()`](https://diogro.github.io/stanimal/reference/fit_draws.md)
-accepts that same object if you want all of the draws in one list of
-arrays, and
+accepts that same object and returns all of the draws in one list of
+arrays.
 [`to_draws_list()`](https://diogro.github.io/stanimal/reference/to_draws_list.md)
-reshapes it into one `posterior` draws matrix per quantity, for when you
-want the `posterior` or `bayesplot` tools on the back-transformed draws.
+reshapes it into one `posterior` draws matrix per quantity, for use with
+`posterior` or `bayesplot`.
 
 [`animal_design()`](https://diogro.github.io/stanimal/reference/animal_design.md)
-warns automatically when the response has three or more traits and its
-first principal component explains 80% or more of the variance.
+warns when the response has three or more traits and its first principal
+component explains 80% or more of the variance.
 
 The LKJ prior is not invariant under this change of traits: it acts on
 correlations between size and shape, which are expected to be small
 because the shape axes are principal components, so a larger `lkj_prior`
-than for the same traits fitted raw is often reasonable — see
-[`?size_shape`](https://diogro.github.io/stanimal/reference/size_shape.md).
+than for the same traits fitted raw is often reasonable (see
+[`?size_shape`](https://diogro.github.io/stanimal/reference/size_shape.md)).
 
 Size is `rowMeans(Y)` and the shape axes are the principal components of
 `Y - size`, so `Y = scores %*% t(loadings)` up to the means and
@@ -800,22 +787,22 @@ shape data have insufficient numerical rank, as can happen with too few
 individuals or collinear traits; choose a smaller `n_shape` in that
 case. At most `min(nrow(Y) - 1, ncol(Y) - 1)` axes can vary.
 
-A gap in the traits is not a problem for the reparametrization, even
-though neither size nor shape is defined without every trait:
+Neither size nor shape is defined for an individual with a missing
+trait, so
 [`size_shape()`](https://diogro.github.io/stanimal/reference/size_shape.md)
 completes the response first. The mean and covariance of the traits are
 estimated by maximum likelihood from the values that were measured (EM
 under a multivariate normal), and a missing entry is replaced by its
 conditional mean given the traits that individual does have. `$gaps`
 says how many entries were completed, and `$scores_sd` gives the
-standard deviation of each completed score, which is worth reading
-before comparing an individual that was missing a trait with one that
-was not. It is one completion, not a multiple imputation: the scores are
-then treated as data by the model they are passed to.
+standard deviation of each completed score, which matters when comparing
+an individual that was missing a trait with one that was not. It is one
+completion, not a multiple imputation: the scores are then treated as
+data by the model they are passed to.
 
-EM errors rather than returning an unconverged or singular estimate;
-examine the missingness pattern, collinearity and sample size if that
-occurs.
+EM stops with an error if it does not converge or the estimate is
+singular; examine the missingness pattern, collinearity and sample size
+if that occurs.
 [`animal_design()`](https://diogro.github.io/stanimal/reference/animal_design.md)
 retains the design but warns if its principal-component diagnostic
 cannot be computed.
@@ -849,15 +836,14 @@ fit <- lmm_animal(Y, X, A)
 
 Inbreeding is accounted for, so a pedigree with matings between
 relatives gives diagonal values above one. A parent that is not one of
-the pedigree’s individuals is added as a founder, with a warning, rather
-than silently dropping the relationship; a pedigree where an individual
-is its own ancestor is an error.
+the pedigree’s individuals is added as a founder, with a warning; a
+pedigree where an individual is its own ancestor is an error.
 
 #### Related founders and metafounders
 
 Founders are unrelated by default. If the base population has structure
-— multiple breeds or populations, or a known relationship among the
-founders — pass `Gamma`, the relationship matrix among founders, to
+(several breeds or populations, or a known relationship among the
+founders), pass `Gamma`, the relationship matrix among founders, to
 [`makeA()`](https://diogro.github.io/stanimal/reference/makeA.md):
 
 ``` r
@@ -871,8 +857,8 @@ A <- makeA(ped2, Gamma = Gamma)
 
 Founders are individuals with both parents unknown. `Gamma` can be
 matched by founder IDs through its dimnames, or by founder order when it
-has no names. This is the (A^) construction for related founders and
-metafounders (Legarra et al. 2015): the founder block is initialized
+has no names. This is the \\A^\Gamma\\ construction for related founders
+and metafounders (Legarra et al. 2015): the founder block is initialized
 from `Gamma` instead of the identity, and the tabular recursion
 propagates those relationships.
 
@@ -906,15 +892,15 @@ An unknown parent of an individual that has one known parent is still
 treated as an unrelated founder; add it explicitly to the pedigree and
 assign a group if it belongs to the related base population. A genomic
 relationship matrix among founders can be used as `Gamma`, but it
-estimates realized rather than base-population relationships, so
-blending or shrinkage is advisable. See
+estimates realized rather than base-population relationships, so blend
+or shrink it first. See
 [`?makeA`](https://diogro.github.io/stanimal/reference/makeA.md) for
 details and the [Legarra et
 al. (2015)](https://doi.org/10.1534/genetics.115.177014) reference.
 
 ### Genomic relationship matrix
 
-If you have marker genotypes instead of a pedigree,
+With marker genotypes instead of a pedigree,
 [`genomic_relationship()`](https://diogro.github.io/stanimal/reference/genomic_relationship.md)
 builds a VanRaden (2008) GRM to use as `A`:
 
@@ -939,7 +925,7 @@ make it positive definite.
 
 With no pedigree or genomic data,
 [`lm_phen_cov()`](https://diogro.github.io/stanimal/reference/lm_phen_cov.md)
-estimates just the phenotypic covariance matrix `P`. It takes the same
+estimates the phenotypic covariance matrix `P`. It takes the same
 arguments and priors as
 [`lmm_animal()`](https://diogro.github.io/stanimal/reference/lmm_animal.md)
 (without `A`), and returns the same kind of object, with `P`, `corrP`,
@@ -975,9 +961,9 @@ Keep the factors on the observed trait scale. Rotating first (for
 instance to the size/shape scores of
 [`size_shape()`](https://diogro.github.io/stanimal/reference/size_shape.md))
 spreads every loading over all the traits, which removes the sparsity
-the prior is there to find, and turns the low-rank structure into the
-rotation itself: the score covariance is then almost diagonal, so the
-factor decomposition is left weakly identified.
+the prior looks for and moves the low-rank structure into the rotation:
+the score covariance is then almost diagonal, so the factor
+decomposition is left weakly identified.
 
 ### Data scaling and back-transformed coefficients
 
@@ -1014,10 +1000,10 @@ after upgrading CmdStan.
 ### Gibbs sampler
 
 [`lmm_animal_gibbs()`](https://diogro.github.io/stanimal/reference/lmm_animal_gibbs.md)
-is a quick single-chain Gibbs sampler for simulations and sanity checks.
-Its priors (inverse-Wishart) differ from those in
+is a single-chain Gibbs sampler for simulations and quick checks. Its
+priors (inverse-Wishart) differ from those in
 [`lmm_animal()`](https://diogro.github.io/stanimal/reference/lmm_animal.md),
-so the results are not directly interchangeable.
+so its results are not interchangeable with theirs.
 
 ### Laplace approximation
 
@@ -1038,7 +1024,7 @@ draw-based functions
 refuse the object. Skewed or multimodal posteriors can be poorly
 approximated, particularly for variances and heritabilities: use this to
 explore and confirm with the sampler. CmdStan warnings and failures are
-surfaced, without automatic retries. See the [Laplace approximation
+reported, and nothing is retried. See the [Laplace approximation
 article](https://diogro.github.io/stanimal/articles/laplace.html) for a
 comparison.
 
@@ -1046,8 +1032,8 @@ comparison.
 
 The package website,
 [diogro.github.io/stanimal](https://diogro.github.io/stanimal/), has the
-function reference and worked articles (the package vignettes), each
-comparing the posterior with a simulated truth or with the data:
+function reference and the vignettes, each comparing the posterior with
+a simulated truth or with the data:
 [univariate](https://diogro.github.io/stanimal/articles/univariate.html),
 [multivariate](https://diogro.github.io/stanimal/articles/multivariate.html),
 [real mouse

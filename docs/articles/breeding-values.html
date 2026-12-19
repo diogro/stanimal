@@ -31,7 +31,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">stanimal</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.9.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.10.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -56,6 +56,7 @@
     <li><h6 class="dropdown-header" data-toc-skip>Working with a fit</h6></li>
     <li><a class="dropdown-item" href="../articles/imputation.html">Incomplete trait records</a></li>
     <li><a class="dropdown-item" href="../articles/breeding-values.html">Breeding values</a></li>
+    <li><a class="dropdown-item" href="../articles/selection-gradients.html">Reconstructing selection gradients</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Phenotypic covariance</h6></li>
     <li><a class="dropdown-item" href="../articles/phenotypic-covariance.html">Phenotypic covariance with size and shape</a></li>
@@ -135,12 +136,12 @@ axis.</p>
 <span>                  iter <span class="op">=</span> <span class="fl">800</span>, warmup <span class="op">=</span> <span class="fl">400</span>, chains <span class="op">=</span> <span class="fl">2</span>,</span>
 <span>                  refresh <span class="op">=</span> <span class="fl">0</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Running MCMC with 2 parallel chains...</span></span>
-<span><span class="co">#&gt; Chain 2 finished in 3.4 seconds.</span></span>
-<span><span class="co">#&gt; Chain 1 finished in 3.6 seconds.</span></span>
+<span><span class="co">#&gt; Chain 2 finished in 7.5 seconds.</span></span>
+<span><span class="co">#&gt; Chain 1 finished in 8.8 seconds.</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Both chains finished successfully.</span></span>
-<span><span class="co">#&gt; Mean chain execution time: 3.5 seconds.</span></span>
-<span><span class="co">#&gt; Total execution time: 3.8 seconds.</span></span></code></pre></div>
+<span><span class="co">#&gt; Mean chain execution time: 8.1 seconds.</span></span>
+<span><span class="co">#&gt; Total execution time: 9.1 seconds.</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="the-breeding-values">The breeding values<a class="anchor" aria-label="anchor" href="#the-breeding-values"></a>
@@ -156,34 +157,34 @@ uncertainty in the covariance parameters.</p>
 <span><span class="co">#&gt; &lt;stanimal_breeding_values&gt; 505 individual(s), 3 trait(s), empirical Bayes</span></span>
 <span><span class="co">#&gt; G, E and beta at their posterior means; reliability is 1 - Var(u | observed y) / (A_nn G_kk)</span></span>
 <span><span class="co">#&gt;  individual   trait  value    se reliability</span></span>
-<span><span class="co">#&gt;       K1396  IS_NSL  0.000 0.019       0.374</span></span>
-<span><span class="co">#&gt;       K1397  IS_NSL -0.027 0.021       0.375</span></span>
-<span><span class="co">#&gt;       K1408  IS_NSL  0.023 0.019       0.518</span></span>
-<span><span class="co">#&gt;       K1409  IS_NSL -0.016 0.021       0.521</span></span>
-<span><span class="co">#&gt;       K1396   NA_BR  0.010 0.025       0.473</span></span>
-<span><span class="co">#&gt;       K1397   NA_BR  0.043 0.028       0.471</span></span>
-<span><span class="co">#&gt;       K1408   NA_BR  0.046 0.024       0.612</span></span>
-<span><span class="co">#&gt;       K1409   NA_BR  0.056 0.027       0.615</span></span>
-<span><span class="co">#&gt;       K1396 ZI_ZYGO  0.001 0.018       0.500</span></span>
-<span><span class="co">#&gt;       K1397 ZI_ZYGO -0.018 0.020       0.497</span></span>
-<span><span class="co">#&gt;       K1408 ZI_ZYGO -0.002 0.017       0.635</span></span>
-<span><span class="co">#&gt;       K1409 ZI_ZYGO -0.013 0.020       0.639</span></span></code></pre></div>
+<span><span class="co">#&gt;       K1396  IS_NSL  0.001 0.020       0.404</span></span>
+<span><span class="co">#&gt;       K1397  IS_NSL -0.029 0.022       0.404</span></span>
+<span><span class="co">#&gt;       K1408  IS_NSL  0.024 0.019       0.546</span></span>
+<span><span class="co">#&gt;       K1409  IS_NSL -0.016 0.022       0.549</span></span>
+<span><span class="co">#&gt;       K1396   NA_BR  0.010 0.025       0.467</span></span>
+<span><span class="co">#&gt;       K1397   NA_BR  0.043 0.027       0.465</span></span>
+<span><span class="co">#&gt;       K1408   NA_BR  0.045 0.024       0.607</span></span>
+<span><span class="co">#&gt;       K1409   NA_BR  0.056 0.027       0.610</span></span>
+<span><span class="co">#&gt;       K1396 ZI_ZYGO  0.002 0.018       0.488</span></span>
+<span><span class="co">#&gt;       K1397 ZI_ZYGO -0.019 0.020       0.486</span></span>
+<span><span class="co">#&gt;       K1408 ZI_ZYGO  0.001 0.017       0.626</span></span>
+<span><span class="co">#&gt;       K1409 ZI_ZYGO -0.014 0.019       0.629</span></span></code></pre></div>
 <p>The reliability is the share of a trait’s additive variance the
 prediction pins down. An animal with many measured relatives scores
 higher than a lone one.</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/apply.html" class="external-link">apply</a></span><span class="op">(</span><span class="va">ebv</span><span class="op">$</span><span class="va">reliability</span>, <span class="fl">2</span>, <span class="fu">stats</span><span class="fu">::</span><span class="va"><a href="https://rdrr.io/r/stats/quantile.html" class="external-link">quantile</a></span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.05</span>, <span class="fl">0.5</span>, <span class="fl">0.95</span><span class="op">)</span><span class="op">)</span>, <span class="fl">2</span><span class="op">)</span></span>
 <span><span class="co">#&gt;     IS_NSL NA_BR ZI_ZYGO</span></span>
-<span><span class="co">#&gt; 5%    0.36  0.45    0.48</span></span>
-<span><span class="co">#&gt; 50%   0.44  0.54    0.57</span></span>
-<span><span class="co">#&gt; 95%   0.51  0.60    0.63</span></span></code></pre></div>
+<span><span class="co">#&gt; 5%    0.39  0.44    0.46</span></span>
+<span><span class="co">#&gt; 50%   0.47  0.53    0.55</span></span>
+<span><span class="co">#&gt; 95%   0.54  0.60    0.62</span></span></code></pre></div>
 <p>The values are on the trait’s scale, as deviations from the fixed
 effects, so they can be compared with each animal’s own deviation:</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">residual</span> <span class="op">&lt;-</span> <span class="va">design</span><span class="op">$</span><span class="va">Y</span> <span class="op">-</span> <span class="va">design</span><span class="op">$</span><span class="va">X</span> <span class="op"><a href="https://rdrr.io/r/base/matmult.html" class="external-link">%*%</a></span> <span class="fu"><a href="https://rdrr.io/r/base/t.html" class="external-link">t</a></span><span class="op">(</span><span class="fu"><a href="../reference/draws_mean.html">draws_mean</a></span><span class="op">(</span><span class="va">fit</span>, <span class="st">"beta"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/diag.html" class="external-link">diag</a></span><span class="op">(</span><span class="fu">stats</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/stats/cor.html" class="external-link">cor</a></span><span class="op">(</span><span class="va">ebv</span><span class="op">$</span><span class="va">values</span>, <span class="va">residual</span>, method <span class="op">=</span> <span class="st">"spearman"</span><span class="op">)</span><span class="op">)</span>, <span class="fl">2</span><span class="op">)</span></span>
 <span><span class="co">#&gt;  IS_NSL   NA_BR ZI_ZYGO </span></span>
-<span><span class="co">#&gt;    0.47    0.58    0.60</span></span></code></pre></div>
+<span><span class="co">#&gt;    0.48    0.58    0.60</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="ranking-candidates">Ranking candidates<a class="anchor" aria-label="anchor" href="#ranking-candidates"></a>
@@ -199,16 +200,16 @@ same list.</p>
 <span>           se <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">ebv</span><span class="op">$</span><span class="va">se</span><span class="op">[</span><span class="va">by_value</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">10</span><span class="op">]</span>, <span class="va">first</span><span class="op">]</span>, <span class="fl">3</span><span class="op">)</span>,</span>
 <span>           reliability <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">ebv</span><span class="op">$</span><span class="va">reliability</span><span class="op">[</span><span class="va">by_value</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">10</span><span class="op">]</span>, <span class="va">first</span><span class="op">]</span>, <span class="fl">3</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;          id value    se reliability</span></span>
-<span><span class="co">#&gt; L4741 L4741 0.048 0.021       0.372</span></span>
-<span><span class="co">#&gt; L4267 L4267 0.046 0.021       0.490</span></span>
-<span><span class="co">#&gt; L6358 L6358 0.046 0.021       0.442</span></span>
-<span><span class="co">#&gt; L3715 L3715 0.046 0.020       0.449</span></span>
-<span><span class="co">#&gt; L3777 L3777 0.045 0.020       0.396</span></span>
-<span><span class="co">#&gt; L4095 L4095 0.045 0.021       0.472</span></span>
-<span><span class="co">#&gt; L5470 L5470 0.044 0.019       0.424</span></span>
-<span><span class="co">#&gt; L5720 L5720 0.043 0.019       0.466</span></span>
-<span><span class="co">#&gt; L4089 L4089 0.043 0.020       0.430</span></span>
-<span><span class="co">#&gt; L7487 L7487 0.042 0.021       0.434</span></span>
+<span><span class="co">#&gt; L4741 L4741 0.051 0.022       0.400</span></span>
+<span><span class="co">#&gt; L6358 L6358 0.051 0.022       0.473</span></span>
+<span><span class="co">#&gt; L3715 L3715 0.050 0.021       0.478</span></span>
+<span><span class="co">#&gt; L4267 L4267 0.049 0.022       0.520</span></span>
+<span><span class="co">#&gt; L3777 L3777 0.049 0.021       0.427</span></span>
+<span><span class="co">#&gt; L5470 L5470 0.047 0.020       0.454</span></span>
+<span><span class="co">#&gt; L7487 L7487 0.047 0.022       0.464</span></span>
+<span><span class="co">#&gt; L4095 L4095 0.047 0.022       0.503</span></span>
+<span><span class="co">#&gt; L4089 L4089 0.046 0.021       0.460</span></span>
+<span><span class="co">#&gt; L5720 L5720 0.046 0.019       0.495</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sets.html" class="external-link">intersect</a></span><span class="op">(</span><span class="va">by_value</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">10</span><span class="op">]</span>, <span class="va">by_phenotype</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">10</span><span class="op">]</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] 0</span></span></code></pre></div>
 <p>Here 0 of the top ten by breeding value are also in the top ten by

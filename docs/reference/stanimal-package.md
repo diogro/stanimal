@@ -7,6 +7,8 @@ genetic (G) and phenotypic (P) covariance matrices.
 
 Useful links:
 
+- <https://diogro.github.io/stanimal/>
+
 - <https://github.com/diogro/stanimal>
 
 - Report bugs at <https://github.com/diogro/stanimal/issues>

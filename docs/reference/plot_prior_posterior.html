@@ -13,7 +13,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">stanimal</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.9.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.10.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -36,6 +36,7 @@
     <li><h6 class="dropdown-header" data-toc-skip>Working with a fit</h6></li>
     <li><a class="dropdown-item" href="../articles/imputation.html">Incomplete trait records</a></li>
     <li><a class="dropdown-item" href="../articles/breeding-values.html">Breeding values</a></li>
+    <li><a class="dropdown-item" href="../articles/selection-gradients.html">Reconstructing selection gradients</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Phenotypic covariance</h6></li>
     <li><a class="dropdown-item" href="../articles/phenotypic-covariance.html">Phenotypic covariance with size and shape</a></li>
@@ -147,19 +148,20 @@ is responsible for ensuring the draws represent the fitted prior.</p></dd>
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>Where prior and posterior overlap, the data add little information.</p>
 <p>The prior is drawn from the model configuration recorded by
-  <code><a href="lmm_animal.html">lmm_animal</a></code>, so an <code>"h2"</code> fit is compared with its beta
-  prior on the heritability and an unstructured fit with the LKJ shape it was
-  given. A fit with <code>correlation_prior = "size"</code> or
+  <code><a href="lmm_animal.html">lmm_animal</a></code>, so a fit is compared with the beta prior on the
+  heritability and the LKJ shape it was given. A fit with <code>correlation_prior = "size"</code> or
   <code>"shared_size"</code> is compared with the size-factor prior on its genetic
   correlations (see <code><a href="animal_prior_draws.html">animal_prior_draws</a></code>); fits made before that
   argument existed are read as LKJ fits. For ordinary factor <code>G</code>, it simulates the regularized horseshoe
   loadings using the recorded factor count, global scale, slab and column
-  decay, then constructs the genetic correlations. The current model uses
-  the recorded beta prior on trait heritability; older factor fits recorded as
-  <code>"variance"</code> use independent half-normal genetic and residual scales.
+  decay, then constructs the genetic correlations, with the recorded beta
+  prior on the trait heritabilities.
   These prior draws use R's random number generator.</p>
-<p>The shared-factor model and a fit sampled from a custom <code>model_file</code>
-  cannot be reconstructed here. Bare draws and older fits missing configuration
+<p>The shared-factor model, a fit sampled from a custom <code>model_file</code>
+  and a fit stored by a version up to 0.9.1 with half-normal scale priors
+  cannot be reconstructed here. A fit with a rotated <code>prior_basis</code>, the
+  default of the unstructured model, is compared with the prior of that
+  basis, which depends on the data through the basis. Bare draws and older fits missing configuration
   metadata cannot establish which prior was used either. In each case pass
   <code>prior</code> with draws from the prior you used, using the same trait names
   as the posterior. The same rules apply to <code>plot_forest()</code>.</p>

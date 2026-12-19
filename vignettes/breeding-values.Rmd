@@ -41,12 +41,12 @@ fit <- lmm_animal(design$Y, design$X, A, lkj_prior = 2,
                   iter = 800, warmup = 400, chains = 2,
                   refresh = 0, seed = 1)
 #> Running MCMC with 2 parallel chains...
-#> Chain 2 finished in 3.4 seconds.
-#> Chain 1 finished in 3.6 seconds.
+#> Chain 2 finished in 7.5 seconds.
+#> Chain 1 finished in 8.8 seconds.
 #> 
 #> Both chains finished successfully.
-#> Mean chain execution time: 3.5 seconds.
-#> Total execution time: 3.8 seconds.
+#> Mean chain execution time: 8.1 seconds.
+#> Total execution time: 9.1 seconds.
 ```
 
 ## The breeding values
@@ -63,18 +63,18 @@ ebv
 #> <stanimal_breeding_values> 505 individual(s), 3 trait(s), empirical Bayes
 #> G, E and beta at their posterior means; reliability is 1 - Var(u | observed y) / (A_nn G_kk)
 #>  individual   trait  value    se reliability
-#>       K1396  IS_NSL  0.000 0.019       0.374
-#>       K1397  IS_NSL -0.027 0.021       0.375
-#>       K1408  IS_NSL  0.023 0.019       0.518
-#>       K1409  IS_NSL -0.016 0.021       0.521
-#>       K1396   NA_BR  0.010 0.025       0.473
-#>       K1397   NA_BR  0.043 0.028       0.471
-#>       K1408   NA_BR  0.046 0.024       0.612
-#>       K1409   NA_BR  0.056 0.027       0.615
-#>       K1396 ZI_ZYGO  0.001 0.018       0.500
-#>       K1397 ZI_ZYGO -0.018 0.020       0.497
-#>       K1408 ZI_ZYGO -0.002 0.017       0.635
-#>       K1409 ZI_ZYGO -0.013 0.020       0.639
+#>       K1396  IS_NSL  0.001 0.020       0.404
+#>       K1397  IS_NSL -0.029 0.022       0.404
+#>       K1408  IS_NSL  0.024 0.019       0.546
+#>       K1409  IS_NSL -0.016 0.022       0.549
+#>       K1396   NA_BR  0.010 0.025       0.467
+#>       K1397   NA_BR  0.043 0.027       0.465
+#>       K1408   NA_BR  0.045 0.024       0.607
+#>       K1409   NA_BR  0.056 0.027       0.610
+#>       K1396 ZI_ZYGO  0.002 0.018       0.488
+#>       K1397 ZI_ZYGO -0.019 0.020       0.486
+#>       K1408 ZI_ZYGO  0.001 0.017       0.626
+#>       K1409 ZI_ZYGO -0.014 0.019       0.629
 ```
 
 The reliability is the share of a trait's additive variance the prediction pins
@@ -84,9 +84,9 @@ down. An animal with many measured relatives scores higher than a lone one.
 ``` r
 round(apply(ebv$reliability, 2, stats::quantile, c(0.05, 0.5, 0.95)), 2)
 #>     IS_NSL NA_BR ZI_ZYGO
-#> 5%    0.36  0.45    0.48
-#> 50%   0.44  0.54    0.57
-#> 95%   0.51  0.60    0.63
+#> 5%    0.39  0.44    0.46
+#> 50%   0.47  0.53    0.55
+#> 95%   0.54  0.60    0.62
 ```
 
 The values are on the trait's scale, as deviations from the fixed effects, so
@@ -97,7 +97,7 @@ they can be compared with each animal's own deviation:
 residual <- design$Y - design$X %*% t(draws_mean(fit, "beta"))
 round(diag(stats::cor(ebv$values, residual, method = "spearman")), 2)
 #>  IS_NSL   NA_BR ZI_ZYGO 
-#>    0.47    0.58    0.60
+#>    0.48    0.58    0.60
 ```
 
 ## Ranking candidates
@@ -114,16 +114,16 @@ data.frame(id = by_value[1:10],
            se = round(ebv$se[by_value[1:10], first], 3),
            reliability = round(ebv$reliability[by_value[1:10], first], 3))
 #>          id value    se reliability
-#> L4741 L4741 0.048 0.021       0.372
-#> L4267 L4267 0.046 0.021       0.490
-#> L6358 L6358 0.046 0.021       0.442
-#> L3715 L3715 0.046 0.020       0.449
-#> L3777 L3777 0.045 0.020       0.396
-#> L4095 L4095 0.045 0.021       0.472
-#> L5470 L5470 0.044 0.019       0.424
-#> L5720 L5720 0.043 0.019       0.466
-#> L4089 L4089 0.043 0.020       0.430
-#> L7487 L7487 0.042 0.021       0.434
+#> L4741 L4741 0.051 0.022       0.400
+#> L6358 L6358 0.051 0.022       0.473
+#> L3715 L3715 0.050 0.021       0.478
+#> L4267 L4267 0.049 0.022       0.520
+#> L3777 L3777 0.049 0.021       0.427
+#> L5470 L5470 0.047 0.020       0.454
+#> L7487 L7487 0.047 0.022       0.464
+#> L4095 L4095 0.047 0.022       0.503
+#> L4089 L4089 0.046 0.021       0.460
+#> L5720 L5720 0.046 0.019       0.495
 length(intersect(by_value[1:10], by_phenotype[1:10]))
 #> [1] 0
 ```

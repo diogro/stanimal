@@ -170,8 +170,6 @@ two use size and shape scores.
 
 # raw traits, default priors
 fit_raw <- lmm_animal(Y, X, A, eigen_A = eigen_A)
-# raw traits, prior on the heritabilities
-fit_h2 <- lmm_animal(Y, X, A, parametrization = "h2", eigen_A = eigen_A)
 # raw traits, a prior on the correlations that expects a size axis
 fit_size <- lmm_animal(Y, X, A, correlation_prior = "size", eigen_A = eigen_A)
 fit_shared <- lmm_animal(Y, X, A, correlation_prior = "shared_size",
@@ -257,7 +255,6 @@ fit <- function(...)
 fits <- list(
   "unstructured"      = fit(),
   "LKJ(1)"            = fit(lkj_prior = 1),
-  "prior on h2"       = fit(parametrization = "h2"),
   "size prior"        = fit(correlation_prior = "size"),
   "shared size prior" = fit(correlation_prior = "shared_size"),
   "two factors"       = fit(genetic_structure = "factor", n_factors = 2),

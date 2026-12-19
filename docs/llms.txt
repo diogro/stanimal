@@ -85,36 +85,25 @@ the same order and only the dimensions are checked.
 
 ### Univariate models
 
-Two parametrizations are available through `parametrization`:
-
-- `"variance"` (default): estimates the genetic and residual standard
-  deviations with half-normal priors and derives h2.
-- `"h2"`: estimates a total standard deviation and h2, with a
-  `beta(beta_prior)` prior on h2. The default `beta_prior = c(1, 1)` is
-  flat on h2.
-
-If the `"variance"` version has chains with low E-BFMI,
-[`lmm_animal()`](https://diogro.github.io/stanimal/reference/lmm_animal.md)
-warns and suggests switching to `parametrization = "h2"`. This tends to
-happen when the genetic variance is weakly identified, for example with
-few families.
+The univariate model estimates a total standard deviation and the
+heritability, with a half-normal prior on the first and a
+`beta(beta_prior)` prior on h2. The default `beta_prior = c(1, 1)` is
+flat on h2. `sigma_G` and `sigma_E` are reported as derived quantities.
 
 ``` r
 
-fit <- lmm_animal(y, X, A, parametrization = "h2")
+fit <- lmm_animal(y, X, A, beta_prior = c(2, 2))
 ```
 
 ### Multivariate model
 
 The multivariate model estimates `G` and the residual covariance `E`
 directly. Each is a vector of scales times an LKJ-distributed
-correlation matrix, with half-normal priors on the scales (of the
-standardized responses). There is no prior on h2 by default;
-`h2 = diag(G) / diag(P)` is derived. Two configurations put the prior on
-h2 instead: `parametrization = "h2"`, and the ordinary factor model,
-which has no other choice. Both write the scales as `s_G = sqrt(h2) s_P`
-and `s_E = sqrt(1 - h2) s_P`, so `beta_prior` is a prior on the trait
-heritabilities.
+correlation matrix. The scales of the standardized responses are written
+as `s_G = sqrt(h2) s_P` and `s_E = sqrt(1 - h2) s_P`, with a half-normal
+prior on the phenotypic scale `s_P` and `beta_prior` on the
+heritabilities (flat by default). By default these priors act on a
+rotated basis and not on the traits themselves (`prior_basis`, below).
 
 - `lkj_prior` sets the LKJ shape for both unstructured correlation
   matrices (default 2; 1 is uniform over matrices, larger adds shrinkage
@@ -124,38 +113,50 @@ heritabilities.
   only for unstructured `E`.
 - `correlation_prior = "size"` replaces the LKJ prior on the
   correlations with a size-factor prior, for traits that share a size
-  axis (many measurements of one structure). LKJ shrinks every
-  correlation toward zero, and when the true correlations are large that
-  shrinkage pulls the genetic correlations, and with them the
-  heritabilities, far down. The size prior writes each correlation
-  matrix as one dense factor plus an LKJ remainder, \\\Omega =
-  D(ll^\top + R)D\\, with \\R \sim\\ LKJ(`lkj_prior`), \\D\\ the row
-  normalisation and loadings \\l_k = \mu + \sigma z_k\\ pooled around a
-  mean loading (\\\mu^2/(1+\mu^2) \sim\\ Beta(1, 1), \\\sigma \sim\\
-  half-normal(0, 1), \\z_k \sim N(0, 1)\\), so the data decide where the
-  correlations are shrunk to. It does not lower the rank, and with \\\mu
-  = \sigma = 0\\ it is the LKJ prior. `"shared_size"` lets `G` and `E`
-  share the standardized pattern \\z\\, so the genetic and residual size
-  axes deviate from equal loadings in the same direction with their own
-  strength. Both use `parametrization = "h2"` and need an unstructured
-  `G` (and `"shared_size"` an unstructured `E`). The fit adds `rho_G`,
-  `rho_E`, `sigma_size_G`, `sigma_size_E`, `size_loadings_G`,
-  `size_loadings_E` and the relative eigenvalue variance of each
-  correlation matrix, `integration_G` and `integration_E`. It is the
-  alternative to fitting
+  axis (many measurements of one structure). An LKJ prior on the traits
+  shrinks every correlation toward zero, and when the true correlations
+  are large that shrinkage pulls the genetic correlations, and with them
+  the heritabilities, far down. The default `prior_basis` removes most
+  of that bias, and the size prior did better still for strongly
+  integrated traits with few individuals (150), at up to four times the
+  sampling time. The size prior writes each correlation matrix as one
+  dense factor plus an LKJ remainder, \\\Omega = D(ll^\top + R)D\\, with
+  \\R \sim\\ LKJ(`lkj_prior`), \\D\\ the row normalisation and loadings
+  \\l_k = \mu + \sigma z_k\\ pooled around a mean loading
+  (\\\mu^2/(1+\mu^2) \sim\\ Beta(1, 1), \\\sigma \sim\\ half-normal(0,
+  1), \\z_k \sim N(0, 1)\\), so the data decide where the correlations
+  are shrunk to. It does not lower the rank, and with \\\mu = \sigma =
+  0\\ it is the LKJ prior. `"shared_size"` lets `G` and `E` share the
+  standardized pattern \\z\\, so the genetic and residual size axes
+  deviate from equal loadings in the same direction with their own
+  strength. Both need an unstructured `G` (and `"shared_size"` an
+  unstructured `E`). The fit adds `rho_G`, `rho_E`, `sigma_size_G`,
+  `sigma_size_E`, `size_loadings_G`, `size_loadings_E` and the relative
+  eigenvalue variance of each correlation matrix, `integration_G` and
+  `integration_E`. It is the alternative to fitting
   [`size_shape()`](https://diogro.github.io/stanimal/reference/size_shape.md)
   scores when the traits themselves are the object of inference;
   sampling is about three times slower than with LKJ.
-- Use `parametrization = "h2"` when the data are thin. Because the
-  response is standardized, the default half-normal priors on `s_G` and
-  `s_E` are priors on a circle, and the density they induce on h2 is
-  `1/sqrt(h2(1 - h2))`, which is densest at 0 and at 1. With enough
-  individuals the likelihood overrides that and the two
-  parameterizations agree, but with a few hundred individuals and many
-  traits a fit can report whichever end the prior favours. No
-  sample-size threshold has been validated, so refit with `"h2"`
-  whenever a `"variance"` fit puts its heritabilities against a
-  boundary.
+- `prior_basis = "phenotypic"` (default) places these priors on the
+  principal axes of the residual phenotypic covariance instead of on the
+  traits, so they shrink `G` toward the shape of `P` and not toward
+  uncorrelated traits. The heritabilities of the axes are pooled toward
+  a common value, `logit(h2_basis) = logit(h2_common) + tau_h2 z`, with
+  `beta_prior` on `h2_common` and `tau_h2 ~ half-normal(0, 0.5)`, and
+  the trait heritabilities `h2` are derived. The likelihood stays on the
+  traits, so incomplete records,
+  [`fit_loo()`](https://diogro.github.io/stanimal/reference/fit_loo.md)
+  and every reported quantity are those of the traits. In ten replicates
+  of seven simulated scenarios with 12 traits it recovered `G` where the
+  trait-basis LKJ prior shrank it (traits sharing a size axis, relative
+  error 0.018 against 0.83 with 600 individuals), matched or slightly
+  improved on it where there was no such axis, and converged in every
+  fit. Its known costs are a slightly worse `G` when heritabilities are
+  low (about 0.1), and mean heritabilities overestimated by about 0.1
+  with 150 individuals. `prior_basis = "traits"` puts LKJ and an
+  independent `beta_prior` on each trait heritability, the default up to
+  version 0.9.1. The basis applies to unstructured `G` and `E` with the
+  LKJ prior; every other model keeps its priors on the traits.
 - `residual_structure = "unstructured"` (default) fits a full residual
   covariance. `"diagonal"` assumes independent residuals, which pushes
   environmental covariance between traits into `G` and inflates
@@ -1046,6 +1047,8 @@ structures](https://diogro.github.io/stanimal/articles/structure-comparison.html
 records](https://diogro.github.io/stanimal/articles/imputation.html),
 [breeding
 values](https://diogro.github.io/stanimal/articles/breeding-values.html),
+[selection
+gradients](https://diogro.github.io/stanimal/articles/selection-gradients.html),
 [phenotypic
 covariance](https://diogro.github.io/stanimal/articles/phenotypic-covariance.html),
 [factor
@@ -1216,6 +1219,8 @@ rename_beta(fit, "beta")
   records](https://diogro.github.io/stanimal/articles/imputation.md):
 - [Breeding
   values](https://diogro.github.io/stanimal/articles/breeding-values.md):
+- [Reconstructing selection
+  gradients](https://diogro.github.io/stanimal/articles/selection-gradients.md):
 
 ### Phenotypic covariance
 

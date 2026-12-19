@@ -79,28 +79,28 @@ fit <- lmm_animal(design$Y, design$X, design$A, lkj_prior = 2,
                   iter = 3000, warmup = 1500, chains = 4, cores = 4,
                   refresh = 0, seed = 1)
 #> Running MCMC with 4 parallel chains...
-#> Chain 1 finished in 29.3 seconds.
-#> Chain 4 finished in 30.7 seconds.
-#> Chain 2 finished in 32.4 seconds.
-#> Chain 3 finished in 37.9 seconds.
+#> Chain 3 finished in 29.6 seconds.
+#> Chain 2 finished in 35.0 seconds.
+#> Chain 1 finished in 35.6 seconds.
+#> Chain 4 finished in 45.4 seconds.
 #> 
 #> All 4 chains finished successfully.
-#> Mean chain execution time: 32.6 seconds.
-#> Total execution time: 38.1 seconds.
+#> Mean chain execution time: 36.4 seconds.
+#> Total execution time: 45.7 seconds.
 fit$summary(c("h2", "sigma_G", "sigma_E", "corrG"))
 #> # A tibble: 28 × 10
-#>    variable   mean median      sd     mad      q5    q95  rhat ess_bulk ess_tail
-#>    <chr>     <dbl>  <dbl>   <dbl>   <dbl>   <dbl>  <dbl> <dbl>    <dbl>    <dbl>
-#>  1 h2[1]    0.214  0.200  0.129   0.136   0.0267  0.448   1.00    1683.    1736.
-#>  2 h2[2]    0.316  0.307  0.120   0.119   0.132   0.531   1.00    2747.    3357.
-#>  3 h2[3]    0.771  0.787  0.144   0.151   0.508   0.980   1.00    1613.    1362.
-#>  4 h2[4]    0.488  0.474  0.165   0.162   0.238   0.785   1.00    2839.    1634.
-#>  5 sigma_G… 0.0189 0.0190 0.00706 0.00700 0.00681 0.0303  1.00    1701.    1773.
-#>  6 sigma_G… 0.0204 0.0203 0.00461 0.00447 0.0131  0.0282  1.00    2831.    3400.
-#>  7 sigma_G… 0.0279 0.0281 0.00393 0.00409 0.0210  0.0339  1.00    1832.    2687.
-#>  8 sigma_G… 0.0244 0.0241 0.00535 0.00507 0.0162  0.0339  1.00    2794.    1770.
-#>  9 sigma_E… 0.0379 0.0381 0.00288 0.00285 0.0330  0.0424  1.00    2305.    3137.
-#> 10 sigma_E… 0.0303 0.0304 0.00246 0.00234 0.0261  0.0342  1.00    3271.    3507.
+#>    variable    mean median      sd     mad     q5    q95  rhat ess_bulk ess_tail
+#>    <chr>      <dbl>  <dbl>   <dbl>   <dbl>  <dbl>  <dbl> <dbl>    <dbl>    <dbl>
+#>  1 h2[1]     0.263  0.255  0.100   0.0998  0.115  0.441   1.00    4078.    4159.
+#>  2 h2[2]     0.358  0.351  0.107   0.105   0.196  0.542   1.00    4422.    4316.
+#>  3 h2[3]     0.606  0.610  0.134   0.142   0.382  0.824   1.00    2669.    3281.
+#>  4 h2[4]     0.437  0.432  0.113   0.105   0.261  0.632   1.00    3988.    4263.
+#>  5 sigma_G[… 0.0220 0.0218 0.00483 0.00476 0.0144 0.0301  1.00    4054.    4156.
+#>  6 sigma_G[… 0.0221 0.0220 0.00397 0.00393 0.0160 0.0289  1.00    4366.    4924.
+#>  7 sigma_G[… 0.0237 0.0236 0.00352 0.00363 0.0179 0.0295  1.00    2664.    3262.
+#>  8 sigma_G[… 0.0229 0.0227 0.00366 0.00341 0.0171 0.0291  1.00    3616.    3301.
+#>  9 sigma_E[… 0.0372 0.0373 0.00245 0.00240 0.0331 0.0410  1.00    4910.    4015.
+#> 10 sigma_E[… 0.0298 0.0299 0.00231 0.00222 0.0258 0.0333  1.00    6021.    4719.
 #> # ℹ 18 more rows
 fit$diagnostic_summary()
 #> $num_divergent
@@ -110,7 +110,7 @@ fit$diagnostic_summary()
 #> [1] 0 0 0 0
 #> 
 #> $ebfmi
-#> [1] 0.9044426 0.8073316 0.8905995 0.9236855
+#> [1] 0.9077194 0.9510283 0.9000937 0.9239270
 ```
 
 The fixed effects, named after the columns of `X`:
@@ -122,16 +122,16 @@ posterior::summarise_draws(beta_draws)
 #> # A tibble: 28 × 10
 #>    variable       mean   median      sd     mad       q5      q95  rhat ess_bulk
 #>    <chr>         <dbl>    <dbl>   <dbl>   <dbl>    <dbl>    <dbl> <dbl>    <dbl>
-#>  1 beta[1,(I…  1.42e+0  1.42e+0 1.41e-2 1.41e-2  1.40e+0  1.45e+0 1.00     3575.
-#>  2 beta[2,(I…  2.10e+0  2.10e+0 1.29e-2 1.26e-2  2.08e+0  2.12e+0 1.00     3952.
-#>  3 beta[3,(I…  2.36e+0  2.36e+0 1.19e-2 1.20e-2  2.34e+0  2.38e+0 1.00     2833.
-#>  4 beta[4,(I…  1.43e+0  1.43e+0 1.26e-2 1.26e-2  1.41e+0  1.45e+0 1.00     4434.
-#>  5 beta[1,SE… -4.16e-3 -4.23e-3 4.64e-3 4.68e-3 -1.17e-2  3.48e-3 1.00     6271.
-#>  6 beta[2,SE…  6.59e-3  6.60e-3 3.84e-3 3.79e-3  1.84e-4  1.30e-2 1.00     7151.
-#>  7 beta[3,SE…  2.70e-3  2.69e-3 2.90e-3 2.91e-3 -2.09e-3  7.46e-3 1.00     6337.
-#>  8 beta[4,SE… -6.42e-3 -6.45e-3 3.43e-3 3.38e-3 -1.20e-2 -6.95e-4 1.000    8904.
-#>  9 beta[1,AG…  5.13e-4  5.12e-4 8.08e-5 8.13e-5  3.84e-4  6.48e-4 1.000    6685.
-#> 10 beta[2,AG…  5.18e-4  5.18e-4 6.88e-5 6.71e-5  4.03e-4  6.32e-4 1.00     7358.
+#>  1 beta[1,(I…  1.42e+0  1.42e+0 1.49e-2 1.50e-2  1.40e+0  1.45e+0 1.00     3482.
+#>  2 beta[2,(I…  2.10e+0  2.10e+0 1.33e-2 1.33e-2  2.08e+0  2.12e+0 1.00     3495.
+#>  3 beta[3,(I…  2.36e+0  2.36e+0 1.12e-2 1.11e-2  2.34e+0  2.38e+0 1.00     2821.
+#>  4 beta[4,(I…  1.43e+0  1.43e+0 1.22e-2 1.23e-2  1.41e+0  1.45e+0 1.00     4146.
+#>  5 beta[1,SE… -3.91e-3 -3.85e-3 4.50e-3 4.51e-3 -1.14e-2  3.52e-3 1.00     5580.
+#>  6 beta[2,SE…  6.64e-3  6.65e-3 3.87e-3 3.88e-3  2.85e-4  1.31e-2 1.00     6121.
+#>  7 beta[3,SE…  2.53e-3  2.53e-3 2.90e-3 2.85e-3 -2.24e-3  7.36e-3 1.00     5192.
+#>  8 beta[4,SE… -6.33e-3 -6.31e-3 3.40e-3 3.42e-3 -1.19e-2 -7.85e-4 1.00     7925.
+#>  9 beta[1,AG…  5.14e-4  5.14e-4 8.38e-5 8.43e-5  3.78e-4  6.51e-4 1.000    6365.
+#> 10 beta[2,AG…  5.22e-4  5.22e-4 6.98e-5 7.04e-5  4.07e-4  6.36e-4 1.00     6826.
 #> # ℹ 18 more rows
 #> # ℹ 1 more variable: ess_tail <dbl>
 ```
@@ -143,16 +143,16 @@ correlations are scale free and easier to read.
 ``` r
 signif(draws_mean(fit, "G"), 2)
 #>           IS_PM   NSL_NA   PT_BA   BA_OPI
-#> IS_PM   4.1e-04  1.6e-04 3.4e-04 -8.7e-05
-#> NSL_NA  1.6e-04  4.4e-04 2.1e-04 -3.3e-05
-#> PT_BA   3.4e-04  2.1e-04 7.9e-04  2.5e-05
-#> BA_OPI -8.7e-05 -3.3e-05 2.5e-05  6.3e-04
+#> IS_PM   0.00051  1.6e-04 3.0e-04 -1.1e-04
+#> NSL_NA  0.00016  5.1e-04 1.9e-04 -4.6e-05
+#> PT_BA   0.00030  1.9e-04 5.7e-04  2.2e-05
+#> BA_OPI -0.00011 -4.6e-05 2.2e-05  5.4e-04
 round(draws_mean(fit, "corrG"), 2)
 #>        IS_PM NSL_NA PT_BA BA_OPI
-#> IS_PM   1.00   0.36  0.58  -0.16
-#> NSL_NA  0.36   1.00  0.34  -0.07
-#> PT_BA   0.58   0.34  1.00   0.05
-#> BA_OPI -0.16  -0.07  0.05   1.00
+#> IS_PM   1.00   0.30  0.56  -0.20
+#> NSL_NA  0.30   1.00  0.34  -0.09
+#> PT_BA   0.56   0.34  1.00   0.05
+#> BA_OPI -0.20  -0.09  0.05   1.00
 ```
 
 `P = G + E` is estimated after the fixed effects, so it is smaller than the raw
@@ -163,10 +163,10 @@ is close to the covariance of the least-squares residuals:
 ``` r
 signif(draws_mean(fit, "P"), 2)
 #>           IS_PM   NSL_NA    PT_BA   BA_OPI
-#> IS_PM   0.00190  5.0e-04  6.1e-04 -2.2e-04
-#> NSL_NA  0.00050  1.4e-03  3.9e-04 -2.9e-05
-#> PT_BA   0.00061  3.9e-04  1.0e-03 -5.8e-05
-#> BA_OPI -0.00022 -2.9e-05 -5.8e-05  1.2e-03
+#> IS_PM   0.00190  5.3e-04  6.3e-04 -2.4e-04
+#> NSL_NA  0.00053  1.4e-03  4.0e-04 -3.8e-05
+#> PT_BA   0.00063  4.0e-04  9.3e-04 -6.6e-05
+#> BA_OPI -0.00024 -3.8e-05 -6.6e-05  1.2e-03
 signif(cov(residuals(lm(cbind(IS_PM, NSL_NA, PT_BA, BA_OPI) ~ SEX + AGE + LIN,
                         dat))), 2)
 #>           IS_PM   NSL_NA    PT_BA   BA_OPI
@@ -232,10 +232,12 @@ plot_corr(draws_mean(fit, "corrG"), "Posterior mean corrG") +
 
 Size plus the three shape axes span the same space as the four traits, so this
 is the same model in another parametrisation: same number of traits, same `X`
-and `A`. The prior is not invariant, though: the LKJ prior now acts on
-correlations between size and shape rather than between the raw traits, and the
-shape axes are principal components, so their correlations are expected to be
-small. `lkj_prior` stays at 2 to keep the two fits comparable.
+and `A`. With the default `prior_basis` the priors of both fits act on the
+principal axes of the residual phenotypic covariance, so the prior is nearly
+the same in the two parametrisations as well, and they differ only through the
+standardization of the responses. With `prior_basis = "traits"` the LKJ prior
+would act on correlations between size and shape in one fit and between the
+raw traits in the other. `lkj_prior` stays at 2 to keep the two fits comparable.
 
 
 ``` r
@@ -248,14 +250,14 @@ fit_ss <- lmm_animal(design_ss$Y, design_ss$X, design_ss$A, lkj_prior = 2,
                      iter = 3000, warmup = 1500, chains = 4, cores = 4,
                      refresh = 0, seed = 1)
 #> Running MCMC with 4 parallel chains...
-#> Chain 1 finished in 23.1 seconds.
-#> Chain 2 finished in 23.6 seconds.
-#> Chain 3 finished in 24.1 seconds.
-#> Chain 4 finished in 24.9 seconds.
+#> Chain 3 finished in 30.9 seconds.
+#> Chain 4 finished in 31.3 seconds.
+#> Chain 1 finished in 33.5 seconds.
+#> Chain 2 finished in 35.2 seconds.
 #> 
 #> All 4 chains finished successfully.
-#> Mean chain execution time: 24.0 seconds.
-#> Total execution time: 25.1 seconds.
+#> Mean chain execution time: 32.7 seconds.
+#> Total execution time: 35.3 seconds.
 ```
 
 `back_transform()` maps every draw back to the measured traits, returning `G` as
@@ -268,19 +270,19 @@ G_traits <- draws_mean(fit, "G")
 G_size_shape <- draws_mean(post_ss, "G")
 round(G_traits, 4)
 #>         IS_PM NSL_NA PT_BA BA_OPI
-#> IS_PM   4e-04  2e-04 3e-04 -1e-04
-#> NSL_NA  2e-04  4e-04 2e-04  0e+00
-#> PT_BA   3e-04  2e-04 8e-04  0e+00
-#> BA_OPI -1e-04  0e+00 0e+00  6e-04
+#> IS_PM   5e-04  2e-04 3e-04 -1e-04
+#> NSL_NA  2e-04  5e-04 2e-04  0e+00
+#> PT_BA   3e-04  2e-04 6e-04  0e+00
+#> BA_OPI -1e-04  0e+00 0e+00  5e-04
 round(G_size_shape, 4)
-#>        IS_PM NSL_NA PT_BA BA_OPI
-#> IS_PM  4e-04  3e-04 3e-04  0e+00
-#> NSL_NA 3e-04  5e-04 2e-04  0e+00
-#> PT_BA  3e-04  2e-04 7e-04  1e-04
-#> BA_OPI 0e+00  0e+00 1e-04  6e-04
+#>         IS_PM NSL_NA PT_BA BA_OPI
+#> IS_PM   6e-04  2e-04 3e-04 -1e-04
+#> NSL_NA  2e-04  5e-04 2e-04  0e+00
+#> PT_BA   3e-04  2e-04 6e-04  0e+00
+#> BA_OPI -1e-04  0e+00 0e+00  5e-04
 # largest difference, relative to the largest element of G
 round(max(abs(G_traits - G_size_shape)) / max(abs(G_traits)), 3)
-#> [1] 0.167
+#> [1] 0.114
 ```
 
 The two fits are to linear maps of the same data, so `fit_loo()` can compare them
@@ -292,7 +294,7 @@ loo::loo_compare(list(raw = fit_loo(fit),
                       size_shape = fit_loo(fit_ss, transform = ss)))
 #>       model elpd_diff se_diff p_worse       diag_diff diag_elpd
 #>         raw       0.0     0.0      NA                          
-#>  size_shape      -1.3     1.6    0.79 |elpd_diff| < 4
+#>  size_shape       0.0     0.7    0.51 |elpd_diff| < 4
 #> 
 #> Diagnostic flags present.
 #> See ?`loo-glossary` (sections `diag_diff` and `diag_elpd`)

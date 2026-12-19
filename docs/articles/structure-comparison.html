@@ -31,7 +31,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">stanimal</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.9.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.10.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -56,6 +56,7 @@
     <li><h6 class="dropdown-header" data-toc-skip>Working with a fit</h6></li>
     <li><a class="dropdown-item" href="../articles/imputation.html">Incomplete trait records</a></li>
     <li><a class="dropdown-item" href="../articles/breeding-values.html">Breeding values</a></li>
+    <li><a class="dropdown-item" href="../articles/selection-gradients.html">Reconstructing selection gradients</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Phenotypic covariance</h6></li>
     <li><a class="dropdown-item" href="../articles/phenotypic-covariance.html">Phenotypic covariance with size and shape</a></li>
@@ -172,9 +173,12 @@ ask of real data.</p>
 <h2 id="fitting-the-five-structures">Fitting the five structures<a class="anchor" aria-label="anchor" href="#fitting-the-five-structures"></a>
 </h2>
 <p>Every fit uses the same chain settings, the unstructured parts the
-same LKJ prior and the factor parts the same horseshoe, so differences
-reflect the structure. <code>A</code> is decomposed once and passed to
-every fit as <code>eigen_A</code>.</p>
+same LKJ shape and the factor parts the same horseshoe, so differences
+reflect the structure. The fit with unstructured <code>G</code> and
+<code>E</code> has its priors on the default rotated basis
+(<code>prior_basis</code>), and every other structure has them on the
+traits. <code>A</code> is decomposed once and passed to every fit as
+<code>eigen_A</code>.</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">e</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/eigen.html" class="external-link">eigen</a></span><span class="op">(</span><span class="va">A</span>, symmetric <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="va">eigen_A</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>Q <span class="op">=</span> <span class="va">e</span><span class="op">$</span><span class="va">vectors</span>, lambda <span class="op">=</span> <span class="va">e</span><span class="op">$</span><span class="va">values</span><span class="op">)</span></span>
@@ -200,54 +204,54 @@ every fit as <code>eigen_A</code>.</p>
 <span>                                            residual_structure <span class="op">=</span> <span class="st">"shared_factor"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
 <span><span class="co">#&gt; Running MCMC with 4 parallel chains...</span></span>
-<span><span class="co">#&gt; Chain 3 finished in 18.0 seconds.</span></span>
-<span><span class="co">#&gt; Chain 2 finished in 19.1 seconds.</span></span>
-<span><span class="co">#&gt; Chain 4 finished in 19.1 seconds.</span></span>
-<span><span class="co">#&gt; Chain 1 finished in 20.4 seconds.</span></span>
+<span><span class="co">#&gt; Chain 4 finished in 26.0 seconds.</span></span>
+<span><span class="co">#&gt; Chain 3 finished in 30.9 seconds.</span></span>
+<span><span class="co">#&gt; Chain 2 finished in 32.4 seconds.</span></span>
+<span><span class="co">#&gt; Chain 1 finished in 35.0 seconds.</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; All 4 chains finished successfully.</span></span>
-<span><span class="co">#&gt; Mean chain execution time: 19.1 seconds.</span></span>
-<span><span class="co">#&gt; Total execution time: 20.6 seconds.</span></span>
+<span><span class="co">#&gt; Mean chain execution time: 31.1 seconds.</span></span>
+<span><span class="co">#&gt; Total execution time: 35.3 seconds.</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Running MCMC with 4 parallel chains...</span></span>
-<span><span class="co">#&gt; Chain 1 finished in 12.2 seconds.</span></span>
-<span><span class="co">#&gt; Chain 2 finished in 13.0 seconds.</span></span>
-<span><span class="co">#&gt; Chain 4 finished in 13.1 seconds.</span></span>
-<span><span class="co">#&gt; Chain 3 finished in 13.5 seconds.</span></span>
+<span><span class="co">#&gt; Chain 4 finished in 16.4 seconds.</span></span>
+<span><span class="co">#&gt; Chain 3 finished in 16.7 seconds.</span></span>
+<span><span class="co">#&gt; Chain 1 finished in 17.2 seconds.</span></span>
+<span><span class="co">#&gt; Chain 2 finished in 22.7 seconds.</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; All 4 chains finished successfully.</span></span>
-<span><span class="co">#&gt; Mean chain execution time: 12.9 seconds.</span></span>
-<span><span class="co">#&gt; Total execution time: 13.6 seconds.</span></span>
+<span><span class="co">#&gt; Mean chain execution time: 18.2 seconds.</span></span>
+<span><span class="co">#&gt; Total execution time: 22.9 seconds.</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Running MCMC with 4 parallel chains...</span></span>
-<span><span class="co">#&gt; Chain 1 finished in 29.7 seconds.</span></span>
-<span><span class="co">#&gt; Chain 4 finished in 29.7 seconds.</span></span>
-<span><span class="co">#&gt; Chain 3 finished in 31.1 seconds.</span></span>
-<span><span class="co">#&gt; Chain 2 finished in 34.9 seconds.</span></span>
+<span><span class="co">#&gt; Chain 2 finished in 38.5 seconds.</span></span>
+<span><span class="co">#&gt; Chain 1 finished in 38.7 seconds.</span></span>
+<span><span class="co">#&gt; Chain 3 finished in 39.0 seconds.</span></span>
+<span><span class="co">#&gt; Chain 4 finished in 40.7 seconds.</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; All 4 chains finished successfully.</span></span>
-<span><span class="co">#&gt; Mean chain execution time: 31.4 seconds.</span></span>
-<span><span class="co">#&gt; Total execution time: 35.0 seconds.</span></span>
+<span><span class="co">#&gt; Mean chain execution time: 39.2 seconds.</span></span>
+<span><span class="co">#&gt; Total execution time: 41.0 seconds.</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Running MCMC with 4 parallel chains...</span></span>
-<span><span class="co">#&gt; Chain 3 finished in 28.6 seconds.</span></span>
-<span><span class="co">#&gt; Chain 4 finished in 28.9 seconds.</span></span>
-<span><span class="co">#&gt; Chain 1 finished in 29.2 seconds.</span></span>
-<span><span class="co">#&gt; Chain 2 finished in 30.2 seconds.</span></span>
+<span><span class="co">#&gt; Chain 1 finished in 35.7 seconds.</span></span>
+<span><span class="co">#&gt; Chain 3 finished in 36.0 seconds.</span></span>
+<span><span class="co">#&gt; Chain 4 finished in 37.5 seconds.</span></span>
+<span><span class="co">#&gt; Chain 2 finished in 38.2 seconds.</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; All 4 chains finished successfully.</span></span>
-<span><span class="co">#&gt; Mean chain execution time: 29.2 seconds.</span></span>
-<span><span class="co">#&gt; Total execution time: 30.4 seconds.</span></span>
+<span><span class="co">#&gt; Mean chain execution time: 36.8 seconds.</span></span>
+<span><span class="co">#&gt; Total execution time: 38.3 seconds.</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Running MCMC with 4 parallel chains...</span></span>
-<span><span class="co">#&gt; Chain 3 finished in 105.3 seconds.</span></span>
-<span><span class="co">#&gt; Chain 2 finished in 105.7 seconds.</span></span>
-<span><span class="co">#&gt; Chain 4 finished in 107.5 seconds.</span></span>
-<span><span class="co">#&gt; Chain 1 finished in 136.9 seconds.</span></span>
+<span><span class="co">#&gt; Chain 1 finished in 141.3 seconds.</span></span>
+<span><span class="co">#&gt; Chain 2 finished in 141.8 seconds.</span></span>
+<span><span class="co">#&gt; Chain 4 finished in 144.5 seconds.</span></span>
+<span><span class="co">#&gt; Chain 3 finished in 172.7 seconds.</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; All 4 chains finished successfully.</span></span>
-<span><span class="co">#&gt; Mean chain execution time: 113.9 seconds.</span></span>
-<span><span class="co">#&gt; Total execution time: 137.1 seconds.</span></span></code></pre></div>
+<span><span class="co">#&gt; Mean chain execution time: 150.1 seconds.</span></span>
+<span><span class="co">#&gt; Total execution time: 172.9 seconds.</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="against-the-truth">Against the truth<a class="anchor" aria-label="anchor" href="#against-the-truth"></a>
@@ -281,11 +285,11 @@ effective sample size across the unique elements of <code>G</code>.</p>
 <span><span class="op">}</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/t.html" class="external-link">t</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="va">fits</span>, <span class="va">score</span><span class="op">)</span><span class="op">)</span>, <span class="fl">3</span><span class="op">)</span></span>
 <span><span class="co">#&gt;                        G     E    h2 corrG  min_ess divergences  time_s</span></span>
-<span><span class="co">#&gt; G us, E us         0.038 0.037 0.010 0.069 2679.637           0  21.967</span></span>
-<span><span class="co">#&gt; G us, E diag       0.029 0.011 0.006 0.052 3872.619           0  14.850</span></span>
-<span><span class="co">#&gt; G factor, E us     0.043 0.040 0.010 0.072 1790.653           0  35.924</span></span>
-<span><span class="co">#&gt; G factor, E diag   0.027 0.009 0.005 0.050 2154.065           0  31.207</span></span>
-<span><span class="co">#&gt; G factor, E shared 0.026 0.019 0.006 0.050 2859.964           0 138.000</span></span></code></pre></div>
+<span><span class="co">#&gt; G us, E us         0.039 0.033 0.007 0.073 2887.912           0  37.264</span></span>
+<span><span class="co">#&gt; G us, E diag       0.028 0.010 0.005 0.051 3753.115           0  24.489</span></span>
+<span><span class="co">#&gt; G factor, E us     0.044 0.039 0.010 0.075 1891.844           0  42.624</span></span>
+<span><span class="co">#&gt; G factor, E diag   0.028 0.010 0.006 0.050 2854.336           0  39.957</span></span>
+<span><span class="co">#&gt; G factor, E shared 0.026 0.019 0.006 0.049 2672.758           0 174.791</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="held-out-predictive-density">Held-out predictive density<a class="anchor" aria-label="anchor" href="#held-out-predictive-density"></a>
@@ -305,10 +309,10 @@ the standardization contributes cancels in the comparison.</p>
 <span><span class="fu">loo</span><span class="fu">::</span><span class="fu"><a href="https://mc-stan.org/loo/reference/loo_compare.html" class="external-link">loo_compare</a></span><span class="op">(</span><span class="va">loos</span><span class="op">)</span></span>
 <span><span class="co">#&gt;               model elpd_diff se_diff p_worse       diag_diff diag_elpd</span></span>
 <span><span class="co">#&gt;    G factor, E diag       0.0     0.0      NA                          </span></span>
-<span><span class="co">#&gt;        G us, E diag      -1.1     0.9    0.89 |elpd_diff| &lt; 4          </span></span>
-<span><span class="co">#&gt;  G factor, E shared      -4.1     1.5    1.00                          </span></span>
-<span><span class="co">#&gt;      G factor, E us     -10.7     3.2    1.00                          </span></span>
-<span><span class="co">#&gt;          G us, E us     -12.0     3.1    1.00</span></span>
+<span><span class="co">#&gt;        G us, E diag      -0.5     0.9    0.70 |elpd_diff| &lt; 4          </span></span>
+<span><span class="co">#&gt;  G factor, E shared      -3.8     1.5    0.99 |elpd_diff| &lt; 4          </span></span>
+<span><span class="co">#&gt;      G factor, E us     -10.2     3.2    1.00                          </span></span>
+<span><span class="co">#&gt;          G us, E us     -11.9     3.0    1.00</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Diagnostic flags present.</span></span>
 <span><span class="co">#&gt; See ?`loo-glossary` (sections `diag_diff` and `diag_elpd`)</span></span>

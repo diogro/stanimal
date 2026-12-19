@@ -31,7 +31,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">stanimal</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.9.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.10.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -56,6 +56,7 @@
     <li><h6 class="dropdown-header" data-toc-skip>Working with a fit</h6></li>
     <li><a class="dropdown-item" href="../articles/imputation.html">Incomplete trait records</a></li>
     <li><a class="dropdown-item" href="../articles/breeding-values.html">Breeding values</a></li>
+    <li><a class="dropdown-item" href="../articles/selection-gradients.html">Reconstructing selection gradients</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Phenotypic covariance</h6></li>
     <li><a class="dropdown-item" href="../articles/phenotypic-covariance.html">Phenotypic covariance with size and shape</a></li>
@@ -105,20 +106,13 @@
 
     
     
-<p><code><a href="../reference/lmm_animal.html">lmm_animal()</a></code> fits a single trait under two
-parametrisations:</p>
-<ul>
-<li>
-<code>"variance"</code> (the default) puts half-normal priors on the
-genetic and residual standard deviations, and derives h2 = s_G^2 /
-(s_G^2 + s_E^2);</li>
-<li>
-<code>"h2"</code> puts a half-normal prior on the total standard
-deviation and a beta prior on h2 itself (<code>beta_prior</code>;
-<code>c(1, 1)</code> is flat).</li>
-</ul>
-<p>This vignette simulates one trait on a random pedigree, fits it both
-ways and compares the two posteriors with the simulated truth.</p>
+<p>For a single trait, <code><a href="../reference/lmm_animal.html">lmm_animal()</a></code> estimates the total
+standard deviation and the heritability, with a half-normal prior on the
+first and a beta prior on h2 (<code>beta_prior</code>; the default
+<code>c(1, 1)</code> is flat). The genetic and residual standard
+deviations are reported as derived quantities.</p>
+<p>This vignette simulates one trait on a random pedigree, fits it and
+compares the posterior with the simulated truth.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://diogro.github.io/stanimal/">stanimal</a></span><span class="op">)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/magnusdv/pedtools" class="external-link">pedtools</a></span><span class="op">)</span>   <span class="co"># randomPed(); install with pak::pkg_install("cran/pedtools")</span></span>
@@ -156,47 +150,24 @@ sex effect.</p>
 <span><span class="co">#&gt;   0.600   0.775   0.632</span></span></code></pre></div>
 </div>
 <div class="section level2">
-<h2 id="fitting-both-parametrisations">Fitting both parametrisations<a class="anchor" aria-label="anchor" href="#fitting-both-parametrisations"></a>
+<h2 id="fitting-the-model">Fitting the model<a class="anchor" aria-label="anchor" href="#fitting-the-model"></a>
 </h2>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">fit_var</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/lmm_animal.html">lmm_animal</a></span><span class="op">(</span><span class="va">Y</span>, <span class="va">X</span>, <span class="va">A</span>, parametrization <span class="op">=</span> <span class="st">"variance"</span>,</span>
-<span>                      iter <span class="op">=</span> <span class="fl">3000</span>, warmup <span class="op">=</span> <span class="fl">2000</span>, chains <span class="op">=</span> <span class="fl">4</span>, cores <span class="op">=</span> <span class="fl">4</span>,</span>
-<span>                      refresh <span class="op">=</span> <span class="fl">0</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/lmm_animal.html">lmm_animal</a></span><span class="op">(</span><span class="va">Y</span>, <span class="va">X</span>, <span class="va">A</span>, iter <span class="op">=</span> <span class="fl">3000</span>, warmup <span class="op">=</span> <span class="fl">2000</span>, chains <span class="op">=</span> <span class="fl">4</span>, cores <span class="op">=</span> <span class="fl">4</span>,</span>
+<span>                  refresh <span class="op">=</span> <span class="fl">0</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Running MCMC with 4 parallel chains...</span></span>
-<span><span class="co">#&gt; Chain 1 finished in 3.0 seconds.</span></span>
-<span><span class="co">#&gt; Chain 4 finished in 2.9 seconds.</span></span>
-<span><span class="co">#&gt; Chain 2 finished in 3.1 seconds.</span></span>
-<span><span class="co">#&gt; Chain 3 finished in 3.4 seconds.</span></span>
+<span><span class="co">#&gt; Chain 1 finished in 3.2 seconds.</span></span>
+<span><span class="co">#&gt; Chain 2 finished in 3.6 seconds.</span></span>
+<span><span class="co">#&gt; Chain 3 finished in 3.5 seconds.</span></span>
+<span><span class="co">#&gt; Chain 4 finished in 3.5 seconds.</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; All 4 chains finished successfully.</span></span>
-<span><span class="co">#&gt; Mean chain execution time: 3.1 seconds.</span></span>
-<span><span class="co">#&gt; Total execution time: 3.9 seconds.</span></span>
-<span><span class="va">fit_h2</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/lmm_animal.html">lmm_animal</a></span><span class="op">(</span><span class="va">Y</span>, <span class="va">X</span>, <span class="va">A</span>, parametrization <span class="op">=</span> <span class="st">"h2"</span>, beta_prior <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">1</span><span class="op">)</span>,</span>
-<span>                     iter <span class="op">=</span> <span class="fl">3000</span>, warmup <span class="op">=</span> <span class="fl">2000</span>, chains <span class="op">=</span> <span class="fl">4</span>, cores <span class="op">=</span> <span class="fl">4</span>,</span>
-<span>                     refresh <span class="op">=</span> <span class="fl">0</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Running MCMC with 4 parallel chains...</span></span>
-<span><span class="co">#&gt; Chain 1 finished in 3.9 seconds.</span></span>
-<span><span class="co">#&gt; Chain 2 finished in 4.2 seconds.</span></span>
-<span><span class="co">#&gt; Chain 4 finished in 4.1 seconds.</span></span>
-<span><span class="co">#&gt; Chain 3 finished in 4.2 seconds.</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; All 4 chains finished successfully.</span></span>
-<span><span class="co">#&gt; Mean chain execution time: 4.1 seconds.</span></span>
-<span><span class="co">#&gt; Total execution time: 4.8 seconds.</span></span></code></pre></div>
-<p>Both report the same quantities on the original scale:
-<code>h2</code>, <code>sigma_G</code> and <code>sigma_E</code>, plus the
-fixed effects.</p>
+<span><span class="co">#&gt; Mean chain execution time: 3.5 seconds.</span></span>
+<span><span class="co">#&gt; Total execution time: 4.1 seconds.</span></span></code></pre></div>
+<p>The fit reports <code>h2</code>, <code>sigma_G</code> and
+<code>sigma_E</code> on the original scale, plus the fixed effects.</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">fit_var</span><span class="op">$</span><span class="fu">summary</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"h2"</span>, <span class="st">"sigma_G"</span>, <span class="st">"sigma_E"</span>, <span class="st">"beta"</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; # A tibble: 5 × 10</span></span>
-<span><span class="co">#&gt;   variable  mean median     sd    mad    q5   q95  rhat ess_bulk ess_tail</span></span>
-<span><span class="co">#&gt;   &lt;chr&gt;    &lt;dbl&gt;  &lt;dbl&gt;  &lt;dbl&gt;  &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt;    &lt;dbl&gt;    &lt;dbl&gt;</span></span>
-<span><span class="co">#&gt; 1 h2       0.688  0.689 0.0380 0.0385 0.624 0.749  1.00    1851.    1780.</span></span>
-<span><span class="co">#&gt; 2 sigma_G  0.862  0.861 0.0407 0.0405 0.796 0.930  1.00    2013.    1917.</span></span>
-<span><span class="co">#&gt; 3 sigma_E  0.578  0.579 0.0283 0.0281 0.531 0.625  1.00    2108.    2057.</span></span>
-<span><span class="co">#&gt; 4 beta[1]  1.09   1.09  0.136  0.136  0.867 1.31   1.00    3014.    2447.</span></span>
-<span><span class="co">#&gt; 5 beta[2]  0.343  0.342 0.0424 0.0428 0.274 0.411  1.00    2822.    2297.</span></span>
-<span><span class="va">fit_h2</span><span class="op">$</span><span class="fu">summary</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"h2"</span>, <span class="st">"sigma_G"</span>, <span class="st">"sigma_E"</span>, <span class="st">"beta"</span><span class="op">)</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">fit</span><span class="op">$</span><span class="fu">summary</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"h2"</span>, <span class="st">"sigma_G"</span>, <span class="st">"sigma_E"</span>, <span class="st">"beta"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt; # A tibble: 5 × 10</span></span>
 <span><span class="co">#&gt;   variable  mean median     sd    mad    q5   q95  rhat ess_bulk ess_tail</span></span>
 <span><span class="co">#&gt;   &lt;chr&gt;    &lt;dbl&gt;  &lt;dbl&gt;  &lt;dbl&gt;  &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt;    &lt;dbl&gt;    &lt;dbl&gt;</span></span>
@@ -207,29 +178,25 @@ fixed effects.</p>
 <span><span class="co">#&gt; 5 beta[2]  0.342  0.342 0.0428 0.0430 0.272 0.412  1.00    3121.    2615.</span></span></code></pre></div>
 <p>The fixed effects are named after the columns of <code>X</code>:</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">beta_draws_var</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/rename_beta.html">rename_beta</a></span><span class="op">(</span><span class="va">fit_var</span>, <span class="st">"beta"</span><span class="op">)</span></span>
-<span><span class="fu">posterior</span><span class="fu">::</span><span class="fu"><a href="https://mc-stan.org/posterior/reference/draws_summary.html" class="external-link">summarise_draws</a></span><span class="op">(</span><span class="va">beta_draws_var</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">beta_draws</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/rename_beta.html">rename_beta</a></span><span class="op">(</span><span class="va">fit</span>, <span class="st">"beta"</span><span class="op">)</span></span>
+<span><span class="fu">posterior</span><span class="fu">::</span><span class="fu"><a href="https://mc-stan.org/posterior/reference/draws_summary.html" class="external-link">summarise_draws</a></span><span class="op">(</span><span class="va">beta_draws</span><span class="op">)</span></span>
 <span><span class="co">#&gt; # A tibble: 2 × 10</span></span>
 <span><span class="co">#&gt;   variable         mean median     sd    mad    q5   q95  rhat ess_bulk ess_tail</span></span>
 <span><span class="co">#&gt;   &lt;chr&gt;           &lt;dbl&gt;  &lt;dbl&gt;  &lt;dbl&gt;  &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt;    &lt;dbl&gt;    &lt;dbl&gt;</span></span>
-<span><span class="co">#&gt; 1 beta[Intercept] 1.09   1.09  0.136  0.136  0.867 1.31   1.00    3014.    2447.</span></span>
-<span><span class="co">#&gt; 2 beta[sex]       0.343  0.342 0.0424 0.0428 0.274 0.411  1.00    2822.    2297.</span></span></code></pre></div>
+<span><span class="co">#&gt; 1 beta[Intercept] 1.09   1.09  0.133  0.132  0.873 1.32   1.00    2740.    2492.</span></span>
+<span><span class="co">#&gt; 2 beta[sex]       0.342  0.342 0.0428 0.0430 0.272 0.412  1.00    3121.    2615.</span></span></code></pre></div>
 <p>Posterior means against the simulated truth:</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span>variance <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>h2 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/unname.html" class="external-link">unname</a></span><span class="op">(</span><span class="fu"><a href="../reference/draws_mean.html">draws_mean</a></span><span class="op">(</span><span class="va">fit_var</span>, <span class="st">"h2"</span><span class="op">)</span><span class="op">)</span>,</span>
-<span>                   sigma_G <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/unname.html" class="external-link">unname</a></span><span class="op">(</span><span class="fu"><a href="../reference/draws_mean.html">draws_mean</a></span><span class="op">(</span><span class="va">fit_var</span>, <span class="st">"sigma_G"</span><span class="op">)</span><span class="op">)</span>,</span>
-<span>                   sigma_E <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/unname.html" class="external-link">unname</a></span><span class="op">(</span><span class="fu"><a href="../reference/draws_mean.html">draws_mean</a></span><span class="op">(</span><span class="va">fit_var</span>, <span class="st">"sigma_E"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span>,</span>
-<span>      h2 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>h2 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/unname.html" class="external-link">unname</a></span><span class="op">(</span><span class="fu"><a href="../reference/draws_mean.html">draws_mean</a></span><span class="op">(</span><span class="va">fit_h2</span>, <span class="st">"h2"</span><span class="op">)</span><span class="op">)</span>,</span>
-<span>             sigma_G <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/unname.html" class="external-link">unname</a></span><span class="op">(</span><span class="fu"><a href="../reference/draws_mean.html">draws_mean</a></span><span class="op">(</span><span class="va">fit_h2</span>, <span class="st">"sigma_G"</span><span class="op">)</span><span class="op">)</span>,</span>
-<span>             sigma_E <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/unname.html" class="external-link">unname</a></span><span class="op">(</span><span class="fu"><a href="../reference/draws_mean.html">draws_mean</a></span><span class="op">(</span><span class="va">fit_h2</span>, <span class="st">"sigma_E"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span>,</span>
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span>estimate <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>h2 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/unname.html" class="external-link">unname</a></span><span class="op">(</span><span class="fu"><a href="../reference/draws_mean.html">draws_mean</a></span><span class="op">(</span><span class="va">fit</span>, <span class="st">"h2"</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>                   sigma_G <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/unname.html" class="external-link">unname</a></span><span class="op">(</span><span class="fu"><a href="../reference/draws_mean.html">draws_mean</a></span><span class="op">(</span><span class="va">fit</span>, <span class="st">"sigma_G"</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>                   sigma_E <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/unname.html" class="external-link">unname</a></span><span class="op">(</span><span class="fu"><a href="../reference/draws_mean.html">draws_mean</a></span><span class="op">(</span><span class="va">fit</span>, <span class="st">"sigma_E"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>      truth <span class="op">=</span> <span class="va">truth</span><span class="op">)</span></span>
 <span><span class="co">#&gt;                 h2   sigma_G   sigma_E</span></span>
-<span><span class="co">#&gt; variance 0.6881548 0.8615085 0.5782723</span></span>
-<span><span class="co">#&gt; h2       0.6840105 0.8571225 0.5808681</span></span>
+<span><span class="co">#&gt; estimate 0.6840105 0.8571225 0.5808681</span></span>
 <span><span class="co">#&gt; truth    0.6000000 0.7745967 0.6324555</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/drop.html" class="external-link">drop</a></span><span class="op">(</span><span class="fu"><a href="../reference/draws_mean.html">draws_mean</a></span><span class="op">(</span><span class="va">fit_var</span>, <span class="st">"beta"</span><span class="op">)</span><span class="op">)</span>, <span class="fl">3</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/drop.html" class="external-link">drop</a></span><span class="op">(</span><span class="fu"><a href="../reference/draws_mean.html">draws_mean</a></span><span class="op">(</span><span class="va">fit</span>, <span class="st">"beta"</span><span class="op">)</span><span class="op">)</span>, <span class="fl">3</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Intercept       sex </span></span>
-<span><span class="co">#&gt;     1.088     0.343</span></span>
+<span><span class="co">#&gt;     1.093     0.342</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/t.html" class="external-link">t</a></span><span class="op">(</span><span class="va">beta</span><span class="op">)</span></span>
 <span><span class="co">#&gt;       Intercept sex</span></span>
 <span><span class="co">#&gt; trait         1 0.3</span></span></code></pre></div>
@@ -237,27 +204,11 @@ fixed effects.</p>
 <div class="section level2">
 <h2 id="diagnostics">Diagnostics<a class="anchor" aria-label="anchor" href="#diagnostics"></a>
 </h2>
-<p>E-BFMI is where the two parametrisations can differ. When the genetic
-variance is weakly identified, the variance version mixes poorly in the
-neck between the two variance components; <code><a href="../reference/lmm_animal.html">lmm_animal()</a></code> then
-warns and suggests <code>parametrization = "h2"</code>. Here the
-pedigree is large and both are fine.</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span>variance <span class="op">=</span> <span class="va">fit_var</span><span class="op">$</span><span class="fu">diagnostic_summary</span><span class="op">(</span>quiet <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">$</span><span class="va">ebfmi</span>,</span>
-<span>      h2 <span class="op">=</span> <span class="va">fit_h2</span><span class="op">$</span><span class="fu">diagnostic_summary</span><span class="op">(</span>quiet <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">$</span><span class="va">ebfmi</span><span class="op">)</span></span>
-<span><span class="co">#&gt;               [,1]      [,2]     [,3]      [,4]</span></span>
-<span><span class="co">#&gt; variance 1.1065688 0.9442534 1.027216 0.9358094</span></span>
-<span><span class="co">#&gt; h2       0.9769259 0.9893814 1.094556 0.9586090</span></span>
-<span><span class="va">fit_var</span><span class="op">$</span><span class="fu">summary</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"h2"</span>, <span class="st">"sigma_G"</span>, <span class="st">"sigma_E"</span><span class="op">)</span>,</span>
-<span>                <span class="fu">posterior</span><span class="fu">::</span><span class="fu"><a href="https://mc-stan.org/posterior/reference/draws_summary.html" class="external-link">default_convergence_measures</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; # A tibble: 3 × 4</span></span>
-<span><span class="co">#&gt;   variable  rhat ess_bulk ess_tail</span></span>
-<span><span class="co">#&gt;   &lt;chr&gt;    &lt;dbl&gt;    &lt;dbl&gt;    &lt;dbl&gt;</span></span>
-<span><span class="co">#&gt; 1 h2        1.00    1851.    1780.</span></span>
-<span><span class="co">#&gt; 2 sigma_G   1.00    2013.    1917.</span></span>
-<span><span class="co">#&gt; 3 sigma_E   1.00    2108.    2057.</span></span>
-<span><span class="va">fit_h2</span><span class="op">$</span><span class="fu">summary</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"h2"</span>, <span class="st">"sigma_G"</span>, <span class="st">"sigma_E"</span><span class="op">)</span>,</span>
-<span>               <span class="fu">posterior</span><span class="fu">::</span><span class="fu"><a href="https://mc-stan.org/posterior/reference/draws_summary.html" class="external-link">default_convergence_measures</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">fit</span><span class="op">$</span><span class="fu">diagnostic_summary</span><span class="op">(</span>quiet <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">$</span><span class="va">ebfmi</span></span>
+<span><span class="co">#&gt; [1] 0.9769259 0.9893814 1.0945556 0.9586090</span></span>
+<span><span class="va">fit</span><span class="op">$</span><span class="fu">summary</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"h2"</span>, <span class="st">"sigma_G"</span>, <span class="st">"sigma_E"</span><span class="op">)</span>,</span>
+<span>            <span class="fu">posterior</span><span class="fu">::</span><span class="fu"><a href="https://mc-stan.org/posterior/reference/draws_summary.html" class="external-link">default_convergence_measures</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt; # A tibble: 3 × 4</span></span>
 <span><span class="co">#&gt;   variable  rhat ess_bulk ess_tail</span></span>
 <span><span class="co">#&gt;   &lt;chr&gt;    &lt;dbl&gt;    &lt;dbl&gt;    &lt;dbl&gt;</span></span>
@@ -266,7 +217,7 @@ pedigree is large and both are fine.</p>
 <span><span class="co">#&gt; 3 sigma_E   1.00    2404.    2901.</span></span></code></pre></div>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">bayesplot</span><span class="fu">::</span><span class="fu"><a href="https://mc-stan.org/bayesplot/reference/bayesplot-colors.html" class="external-link">color_scheme_set</a></span><span class="op">(</span><span class="st">"blue"</span><span class="op">)</span></span>
-<span><span class="fu">bayesplot</span><span class="fu">::</span><span class="fu"><a href="https://mc-stan.org/bayesplot/reference/MCMC-traces.html" class="external-link">mcmc_trace</a></span><span class="op">(</span><span class="va">fit_var</span><span class="op">$</span><span class="fu">draws</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"sigma_G"</span>, <span class="st">"sigma_E"</span>, <span class="st">"h2"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu">bayesplot</span><span class="fu">::</span><span class="fu"><a href="https://mc-stan.org/bayesplot/reference/MCMC-traces.html" class="external-link">mcmc_trace</a></span><span class="op">(</span><span class="va">fit</span><span class="op">$</span><span class="fu">draws</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"sigma_G"</span>, <span class="st">"sigma_E"</span>, <span class="st">"h2"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <div class="figure">
 <img src="figures/univariate-trace-1.png" alt="plot of chunk trace" width="100%"><p class="caption">
 plot of chunk trace
@@ -280,21 +231,12 @@ plot of chunk trace
 is the posterior mean, the thick and thin segments are the 80% and 99%
 intervals, and the simulated value is the hollow triangle.</p>
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">interval_plot</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">fit</span>, <span class="va">pars</span>, <span class="va">truth</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="fu">bayesplot</span><span class="fu">::</span><span class="fu"><a href="https://mc-stan.org/bayesplot/reference/MCMC-recover.html" class="external-link">mcmc_recover_intervals</a></span><span class="op">(</span></span>
-<span>    <span class="va">fit</span><span class="op">$</span><span class="fu">draws</span><span class="op">(</span><span class="va">pars</span><span class="op">)</span>, true <span class="op">=</span> <span class="fu">stats</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/stats/setNames.html" class="external-link">setNames</a></span><span class="op">(</span><span class="va">truth</span>, <span class="va">pars</span><span class="op">)</span>,</span>
-<span>    prob <span class="op">=</span> <span class="fl">0.8</span>, prob_outer <span class="op">=</span> <span class="fl">0.99</span>, point_est <span class="op">=</span> <span class="st">"mean"</span><span class="op">)</span></span>
-<span><span class="op">}</span></span>
-<span><span class="fu">interval_plot</span><span class="op">(</span><span class="va">fit_var</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"h2"</span>, <span class="st">"sigma_G"</span>, <span class="st">"sigma_E"</span><span class="op">)</span>, <span class="va">truth</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="va">pars</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"h2"</span>, <span class="st">"sigma_G"</span>, <span class="st">"sigma_E"</span><span class="op">)</span></span>
+<span><span class="fu">bayesplot</span><span class="fu">::</span><span class="fu"><a href="https://mc-stan.org/bayesplot/reference/MCMC-recover.html" class="external-link">mcmc_recover_intervals</a></span><span class="op">(</span></span>
+<span>  <span class="va">fit</span><span class="op">$</span><span class="fu">draws</span><span class="op">(</span><span class="va">pars</span><span class="op">)</span>, true <span class="op">=</span> <span class="fu">stats</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/stats/setNames.html" class="external-link">setNames</a></span><span class="op">(</span><span class="va">truth</span>, <span class="va">pars</span><span class="op">)</span>,</span>
+<span>  prob <span class="op">=</span> <span class="fl">0.8</span>, prob_outer <span class="op">=</span> <span class="fl">0.99</span>, point_est <span class="op">=</span> <span class="st">"mean"</span><span class="op">)</span></span></code></pre></div>
 <div class="figure">
 <img src="figures/univariate-intervals-1.png" alt="plot of chunk intervals" width="100%"><p class="caption">
-plot of chunk intervals
-</p>
-</div>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu">interval_plot</span><span class="op">(</span><span class="va">fit_h2</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"h2"</span>, <span class="st">"sigma_G"</span>, <span class="st">"sigma_E"</span><span class="op">)</span>, <span class="va">truth</span><span class="op">)</span></span></code></pre></div>
-<div class="figure">
-<img src="figures/univariate-intervals-2.png" alt="plot of chunk intervals" width="100%"><p class="caption">
 plot of chunk intervals
 </p>
 </div>
@@ -305,34 +247,51 @@ plot of chunk intervals
 <p><code><a href="../reference/plot_prior_posterior.html">plot_prior_posterior()</a></code> and <code><a href="../reference/plot_prior_posterior.html">plot_forest()</a></code>
 rebuild the prior the fit recorded, so the comparison is always against
 the prior that was actually used.</p>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/plot_prior_posterior.html">plot_prior_posterior</a></span><span class="op">(</span><span class="va">fit_var</span>, trait_names <span class="op">=</span> <span class="st">"trait"</span>, ncol <span class="op">=</span> <span class="fl">3</span><span class="op">)</span></span></code></pre></div>
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/plot_prior_posterior.html">plot_prior_posterior</a></span><span class="op">(</span><span class="va">fit</span>, trait_names <span class="op">=</span> <span class="st">"trait"</span>, ncol <span class="op">=</span> <span class="fl">3</span><span class="op">)</span></span></code></pre></div>
 <div class="figure">
 <img src="figures/univariate-prior-posterior-1.png" alt="plot of chunk prior-posterior" width="100%"><p class="caption">
 plot of chunk prior-posterior
 </p>
 </div>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/plot_prior_posterior.html">plot_forest</a></span><span class="op">(</span><span class="va">fit_var</span>, trait_names <span class="op">=</span> <span class="st">"trait"</span><span class="op">)</span></span></code></pre></div>
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/plot_prior_posterior.html">plot_forest</a></span><span class="op">(</span><span class="va">fit</span>, trait_names <span class="op">=</span> <span class="st">"trait"</span><span class="op">)</span></span></code></pre></div>
 <div class="figure">
 <img src="figures/univariate-prior-posterior-2.png" alt="plot of chunk prior-posterior" width="100%"><p class="caption">
 plot of chunk prior-posterior
 </p>
 </div>
-<p>Under <code>"variance"</code>, h2 is derived from two half-normal
-standard deviations, so its prior is not flat; under <code>"h2"</code>
-it is Beta(1, 1). With 1,500 individuals the data dominate and the two
-posteriors agree:</p>
+</div>
+<div class="section level2">
+<h2 id="an-informative-prior-on-h2">An informative prior on h2<a class="anchor" aria-label="anchor" href="#an-informative-prior-on-h2"></a>
+</h2>
+<p><code>beta_prior</code> sets the prior on the heritability. A Beta(5,
+20) prior has its mean at 0.2, well below the simulated 0.6. With 1,500
+individuals the data dominate and the two posteriors nearly agree:</p>
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">fit_informative</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/lmm_animal.html">lmm_animal</a></span><span class="op">(</span><span class="va">Y</span>, <span class="va">X</span>, <span class="va">A</span>, beta_prior <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">5</span>, <span class="fl">20</span><span class="op">)</span>,</span>
+<span>                              iter <span class="op">=</span> <span class="fl">3000</span>, warmup <span class="op">=</span> <span class="fl">2000</span>, chains <span class="op">=</span> <span class="fl">4</span>,</span>
+<span>                              cores <span class="op">=</span> <span class="fl">4</span>, refresh <span class="op">=</span> <span class="fl">0</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Running MCMC with 4 parallel chains...</span></span>
+<span><span class="co">#&gt; Chain 2 finished in 3.0 seconds.</span></span>
+<span><span class="co">#&gt; Chain 1 finished in 3.3 seconds.</span></span>
+<span><span class="co">#&gt; Chain 3 finished in 3.7 seconds.</span></span>
+<span><span class="co">#&gt; Chain 4 finished in 3.6 seconds.</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; All 4 chains finished successfully.</span></span>
+<span><span class="co">#&gt; Mean chain execution time: 3.4 seconds.</span></span>
+<span><span class="co">#&gt; Total execution time: 4.2 seconds.</span></span></code></pre></div>
 <div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">draws_of</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">fit</span>, <span class="va">label</span><span class="op">)</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>h2 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/vector.html" class="external-link">as.vector</a></span><span class="op">(</span><span class="fu">posterior</span><span class="fu">::</span><span class="fu"><a href="https://mc-stan.org/posterior/reference/draws_matrix.html" class="external-link">as_draws_matrix</a></span><span class="op">(</span><span class="va">fit</span><span class="op">$</span><span class="fu">draws</span><span class="op">(</span><span class="st">"h2"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span>,</span>
-<span>             parametrization <span class="op">=</span> <span class="va">label</span><span class="op">)</span></span>
-<span><span class="va">h2_draws</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span><span class="fu">draws_of</span><span class="op">(</span><span class="va">fit_var</span>, <span class="st">"variance"</span><span class="op">)</span>, <span class="fu">draws_of</span><span class="op">(</span><span class="va">fit_h2</span>, <span class="st">"h2"</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">h2_draws</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span><span class="va">h2</span>, colour <span class="op">=</span> <span class="va">parametrization</span>, fill <span class="op">=</span> <span class="va">parametrization</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>             prior <span class="op">=</span> <span class="va">label</span><span class="op">)</span></span>
+<span><span class="va">h2_draws</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span><span class="fu">draws_of</span><span class="op">(</span><span class="va">fit</span>, <span class="st">"Beta(1, 1)"</span><span class="op">)</span>,</span>
+<span>                  <span class="fu">draws_of</span><span class="op">(</span><span class="va">fit_informative</span>, <span class="st">"Beta(5, 20)"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">h2_draws</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span><span class="va">h2</span>, colour <span class="op">=</span> <span class="va">prior</span>, fill <span class="op">=</span> <span class="va">prior</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_density.html" class="external-link">geom_density</a></span><span class="op">(</span>alpha <span class="op">=</span> <span class="fl">0.2</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_abline.html" class="external-link">geom_vline</a></span><span class="op">(</span>xintercept <span class="op">=</span> <span class="va">h2_true</span>, linetype <span class="op">=</span> <span class="st">"dashed"</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"h2"</span>, y <span class="op">=</span> <span class="st">"Density"</span>,</span>
-<span>       title <span class="op">=</span> <span class="st">"Posterior h2 under both parametrisations (dashed = truth)"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>       title <span class="op">=</span> <span class="st">"Posterior h2 under two priors (dashed = truth)"</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html" class="external-link">theme_minimal</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
 <div class="figure">
 <img src="figures/univariate-h2-densities-1.png" alt="plot of chunk h2-densities" width="100%"><p class="caption">

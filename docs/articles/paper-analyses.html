@@ -34,7 +34,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">stanimal</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.9.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.10.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -59,6 +59,7 @@
     <li><h6 class="dropdown-header" data-toc-skip>Working with a fit</h6></li>
     <li><a class="dropdown-item" href="../articles/imputation.html">Incomplete trait records</a></li>
     <li><a class="dropdown-item" href="../articles/breeding-values.html">Breeding values</a></li>
+    <li><a class="dropdown-item" href="../articles/selection-gradients.html">Reconstructing selection gradients</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Phenotypic covariance</h6></li>
     <li><a class="dropdown-item" href="../articles/phenotypic-covariance.html">Phenotypic covariance with size and shape</a></li>
@@ -330,8 +331,6 @@ two use size and shape scores.</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># raw traits, default priors</span></span>
 <span><span class="va">fit_raw</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/lmm_animal.html">lmm_animal</a></span><span class="op">(</span><span class="va">Y</span>, <span class="va">X</span>, <span class="va">A</span>, eigen_A <span class="op">=</span> <span class="va">eigen_A</span><span class="op">)</span></span>
-<span><span class="co"># raw traits, prior on the heritabilities</span></span>
-<span><span class="va">fit_h2</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/lmm_animal.html">lmm_animal</a></span><span class="op">(</span><span class="va">Y</span>, <span class="va">X</span>, <span class="va">A</span>, parametrization <span class="op">=</span> <span class="st">"h2"</span>, eigen_A <span class="op">=</span> <span class="va">eigen_A</span><span class="op">)</span></span>
 <span><span class="co"># raw traits, a prior on the correlations that expects a size axis</span></span>
 <span><span class="va">fit_size</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/lmm_animal.html">lmm_animal</a></span><span class="op">(</span><span class="va">Y</span>, <span class="va">X</span>, <span class="va">A</span>, correlation_prior <span class="op">=</span> <span class="st">"size"</span>, eigen_A <span class="op">=</span> <span class="va">eigen_A</span><span class="op">)</span></span>
 <span><span class="va">fit_shared</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/lmm_animal.html">lmm_animal</a></span><span class="op">(</span><span class="va">Y</span>, <span class="va">X</span>, <span class="va">A</span>, correlation_prior <span class="op">=</span> <span class="st">"shared_size"</span>,</span>
@@ -404,7 +403,6 @@ effects.</p>
 <span><span class="va">fits</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
 <span>  <span class="st">"unstructured"</span>      <span class="op">=</span> <span class="fu">fit</span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  <span class="st">"LKJ(1)"</span>            <span class="op">=</span> <span class="fu">fit</span><span class="op">(</span>lkj_prior <span class="op">=</span> <span class="fl">1</span><span class="op">)</span>,</span>
-<span>  <span class="st">"prior on h2"</span>       <span class="op">=</span> <span class="fu">fit</span><span class="op">(</span>parametrization <span class="op">=</span> <span class="st">"h2"</span><span class="op">)</span>,</span>
 <span>  <span class="st">"size prior"</span>        <span class="op">=</span> <span class="fu">fit</span><span class="op">(</span>correlation_prior <span class="op">=</span> <span class="st">"size"</span><span class="op">)</span>,</span>
 <span>  <span class="st">"shared size prior"</span> <span class="op">=</span> <span class="fu">fit</span><span class="op">(</span>correlation_prior <span class="op">=</span> <span class="st">"shared_size"</span><span class="op">)</span>,</span>
 <span>  <span class="st">"two factors"</span>       <span class="op">=</span> <span class="fu">fit</span><span class="op">(</span>genetic_structure <span class="op">=</span> <span class="st">"factor"</span>, n_factors <span class="op">=</span> <span class="fl">2</span><span class="op">)</span>,</span>

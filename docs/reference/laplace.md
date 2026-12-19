@@ -16,7 +16,6 @@ lmm_animal_laplace(
   Y,
   X = NULL,
   A,
-  parametrization = c("variance", "h2"),
   lkj_prior = 2,
   beta_prior = c(1, 1),
   blend_A = FALSE,
@@ -30,6 +29,7 @@ lmm_animal_laplace(
   draws = 2000,
   seed = NULL,
   correlation_prior = c("lkj", "size", "shared_size"),
+  prior_basis = "phenotypic",
   ...
 )
 
@@ -58,30 +58,6 @@ lm_phen_cov_laplace(
   `lmm_animal_laplace()` needs `A`; `lm_phen_cov_laplace()` does not
   take one.
 
-- parametrization:
-
-  Which parameters carry the prior. `"variance"` (default) estimates the
-  genetic and residual standard deviations with half-normal priors and
-  derives h2. `"h2"` estimates a phenotypic standard deviation and a
-  heritability per trait, and puts the beta prior (`beta_prior`) on h2.
-  It is available for the univariate models and for the unstructured
-  multivariate model, and the two differ only in the prior they imply on
-  h2: because the response is standardized trait by trait, \\s_G^2 +
-  s_E^2\\ is the phenotypic variance, so the half-normal priors of
-  `"variance"` are priors on a circle and they induce \\p(h^2) \propto
-  1/\sqrt{h^2(1-h^2)}\\, a density whose mass sits at the two ends. The
-  two parameterizations agree when the data are informative and separate
-  when they are not, so prefer `"h2"` when there are few individuals
-  relative to the number of traits, when h2 is the object of inference
-  rather than `G`, or when a `"variance"` fit puts its heritabilities
-  against 0 or 1. No sample-size threshold has been validated, so treat
-  that as a reason to check rather than a rule. The ordinary factor
-  model has no switch: its scales are locked to the phenotypic scale and
-  it always puts the beta prior on the trait heritabilities. Supplying
-  this argument for the factor or shared-factor model warns that it is
-  ignored, and a univariate `"variance"` fit with low E-BFMI already
-  warns and suggests `"h2"`.
-
 - lkj_prior:
 
   Positive shape parameter of the LKJ prior. `1` is uniform over
@@ -95,13 +71,13 @@ lm_phen_cov_laplace(
 
 - beta_prior:
 
-  Parameters of the beta prior on h2. Used by the univariate model with
-  `parametrization = "h2"`, by the unstructured multivariate model with
-  `parametrization = "h2"`, by the ordinary factor model for the trait
-  heritabilities, and by the shared-factor model for the factor
+  Parameters of the beta prior on h2. Used by the univariate model, the
+  unstructured multivariate model and the ordinary factor model for the
+  trait heritabilities, and by the shared-factor model for the factor
   heritabilities. The default `c(1, 1)` is flat on h2 and on each factor
-  heritability. It is validated for every model; explicitly supplying it
-  where it is not used warns that it is ignored.
+  heritability. With a rotated `prior_basis`, the default of the
+  unstructured multivariate model, it is the prior on the common
+  heritability that the basis axes are pooled toward.
 
 - blend_A:
 
@@ -218,15 +194,44 @@ lm_phen_cov_laplace(
   \sigma = 0\\ the prior is the LKJ one. Use them for traits that share
   a size axis (many measurements of one structure), where LKJ pulls
   large correlations, and with them the heritabilities, toward zero.
-  Both need `genetic_structure = "unstructured"`, cannot be combined
-  with `model_file`, and use `parametrization = "h2"`: leaving
-  `parametrization` unset selects it, and asking for `"variance"` is an
-  error. The fits add `rho_G`, `rho_E`, `sigma_size_G`, `sigma_size_E`,
-  the size loadings on the correlation scale `size_loadings_G` and
-  `size_loadings_E`, and `integration_G` and `integration_E`, the
-  relative eigenvalue variance of each correlation matrix (0 for no
-  correlation, 1 for a single axis). Sampling is slower than with
-  `"lkj"`, about three times in the tests.
+  Both need `genetic_structure = "unstructured"` and cannot be combined
+  with `model_file`. The fits add `rho_G`, `rho_E`, `sigma_size_G`,
+  `sigma_size_E`, the size loadings on the correlation scale
+  `size_loadings_G` and `size_loadings_E`, and `integration_G` and
+  `integration_E`, the relative eigenvalue variance of each correlation
+  matrix (0 for no correlation, 1 for a single axis). Sampling is slower
+  than with `"lkj"`, about three times in the tests.
+
+- prior_basis:
+
+  The axes on which the scale and LKJ priors of the unstructured
+  multivariate model act. `"phenotypic"` (default) is the principal axes
+  of the residual phenotypic covariance: \\G = T G_b T^T\\ and \\E = T
+  E_b T^T\\, with \\T\\ the eigenvectors of the residual phenotypic
+  covariance of the standardized traits scaled by the square roots of
+  their eigenvalues, and the priors on \\G_b\\ and \\E_b\\. Because
+  \\G_b + E_b\\ is then close to the identity, the priors shrink `G`
+  toward the shape of `P` rather than toward uncorrelated traits, which
+  is what the LKJ prior does to strongly integrated traits when it acts
+  on the traits themselves. The heritabilities of the axes (`h2_basis`)
+  are pooled toward a common value: \\\mathrm{logit}(h^2_k) =
+  \mathrm{logit}(h^2_c) + \tau z_k\\ with \\z_k \sim N(0, 1)\\, \\h^2_c
+  \sim\\ Beta(`beta_prior`) (`h2_common`) and \\\tau \sim\\
+  half-normal(0, 0.5) (`tau_h2`). The trait heritabilities `h2` are
+  derived. The likelihood is unchanged and stays on the traits, so
+  incomplete records,
+  [`fit_loo()`](https://diogro.github.io/stanimal/reference/fit_loo.md)
+  and every reported quantity are those of the traits, and fits in
+  different bases are compared directly. `"traits"` puts the priors on
+  the traits themselves, with an independent Beta(`beta_prior`) prior on
+  each trait heritability, which was the default up to version 0.9.1. A
+  numeric `K` by `K` matrix is used as \\T\\ itself, on the scale of the
+  standardized traits. A rotated basis needs unstructured `G` and `E`,
+  `correlation_prior = "lkj"`, at least two traits and no `model_file`.
+  Every other model has its priors on the traits, and for those the
+  default is `"traits"`. With incomplete records `"phenotypic"` needs
+  every pair of traits observed together in at least two individuals.
+  The matrix used is returned in `attr(fit, "prior_basis")`.
 
 - ...:
 

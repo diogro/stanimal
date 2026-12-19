@@ -19,6 +19,8 @@
   records](https://diogro.github.io/stanimal/articles/imputation.md):
 - [Breeding
   values](https://diogro.github.io/stanimal/articles/breeding-values.md):
+- [Reconstructing selection
+  gradients](https://diogro.github.io/stanimal/articles/selection-gradients.md):
 
 ### Phenotypic covariance
 

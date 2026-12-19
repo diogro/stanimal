@@ -76,22 +76,24 @@ Where prior and posterior overlap, the data add little information.
 
 The prior is drawn from the model configuration recorded by
 [`lmm_animal`](https://diogro.github.io/stanimal/reference/lmm_animal.md),
-so an `"h2"` fit is compared with its beta prior on the heritability and
-an unstructured fit with the LKJ shape it was given. A fit with
-`correlation_prior = "size"` or `"shared_size"` is compared with the
-size-factor prior on its genetic correlations (see
+so a fit is compared with the beta prior on the heritability and the LKJ
+shape it was given. A fit with `correlation_prior = "size"` or
+`"shared_size"` is compared with the size-factor prior on its genetic
+correlations (see
 [`animal_prior_draws`](https://diogro.github.io/stanimal/reference/animal_prior_draws.md));
 fits made before that argument existed are read as LKJ fits. For
 ordinary factor `G`, it simulates the regularized horseshoe loadings
 using the recorded factor count, global scale, slab and column decay,
-then constructs the genetic correlations. The current model uses the
-recorded beta prior on trait heritability; older factor fits recorded as
-`"variance"` use independent half-normal genetic and residual scales.
-These prior draws use R's random number generator.
+then constructs the genetic correlations, with the recorded beta prior
+on the trait heritabilities. These prior draws use R's random number
+generator.
 
-The shared-factor model and a fit sampled from a custom `model_file`
-cannot be reconstructed here. Bare draws and older fits missing
-configuration metadata cannot establish which prior was used either. In
-each case pass `prior` with draws from the prior you used, using the
-same trait names as the posterior. The same rules apply to
+The shared-factor model, a fit sampled from a custom `model_file` and a
+fit stored by a version up to 0.9.1 with half-normal scale priors cannot
+be reconstructed here. A fit with a rotated `prior_basis`, the default
+of the unstructured model, is compared with the prior of that basis,
+which depends on the data through the basis. Bare draws and older fits
+missing configuration metadata cannot establish which prior was used
+either. In each case pass `prior` with draws from the prior you used,
+using the same trait names as the posterior. The same rules apply to
 `plot_forest()`.

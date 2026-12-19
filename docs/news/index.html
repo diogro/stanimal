@@ -13,7 +13,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">stanimal</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.9.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.10.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -36,6 +36,7 @@
     <li><h6 class="dropdown-header" data-toc-skip>Working with a fit</h6></li>
     <li><a class="dropdown-item" href="../articles/imputation.html">Incomplete trait records</a></li>
     <li><a class="dropdown-item" href="../articles/breeding-values.html">Breeding values</a></li>
+    <li><a class="dropdown-item" href="../articles/selection-gradients.html">Reconstructing selection gradients</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Phenotypic covariance</h6></li>
     <li><a class="dropdown-item" href="../articles/phenotypic-covariance.html">Phenotypic covariance with size and shape</a></li>
@@ -69,6 +70,15 @@
       <small>Source: <a href="https://github.com/diogro/stanimal/blob/HEAD/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.10.0" id="stanimal-0100">stanimal 0.10.0<a class="anchor" aria-label="anchor" href="#stanimal-0100"></a></h2>
+<ul><li>The <code>parametrization</code> argument of <code><a href="../reference/lmm_animal.html">lmm_animal()</a></code> and <code><a href="../reference/laplace.html">lmm_animal_laplace()</a></code> is removed. Every model now writes the genetic and residual scales as a phenotypic scale and a heritability and puts <code>beta_prior</code> on the heritability, which was <code>parametrization = "h2"</code>. The half-normal priors on the genetic and residual standard deviations (<code>"variance"</code>, the old default) are gone, together with the two warnings that recommended switching away from them. This changes the default prior of the univariate and unstructured multivariate models: an unstructured or univariate fit made without the argument now has a flat Beta(1, 1) prior on each heritability instead of the arcsine prior the half-normals implied. In ten replicates of seven simulated scenarios the two priors gave the same recovery and coverage with 600 individuals, and the prior on the heritability sampled faster everywhere and was more accurate in most scenarios with 150. A call that still passes <code>parametrization</code> fails as an unknown argument: drop it from calls that used <code>"h2"</code>, which are otherwise unchanged. Fits no longer record a <code>parametrization</code> attribute, and <code><a href="../reference/plot_prior_posterior.html">plot_prior_posterior()</a></code> does not rebuild the prior of a fit stored with <code>"variance"</code> by an older version, so pass <code>prior</code> for those.</li>
+<li>
+<code><a href="../reference/animal_prior_draws.html">animal_prior_draws()</a></code> defaults to <code>beta_prior = c(1, 1)</code>, the prior of a default fit, and no longer accepts <code>beta_prior = NULL</code>, which drew the half-normal ratio.</li>
+<li>The default prior of the unstructured multivariate model changes. <code><a href="../reference/lmm_animal.html">lmm_animal()</a></code> and <code><a href="../reference/laplace.html">lmm_animal_laplace()</a></code> gain <code>prior_basis</code>, and its default <code>"phenotypic"</code> places the scale and LKJ priors on the principal axes of the residual phenotypic covariance, <code>G = T G_b T'</code> and <code>E = T E_b T'</code>, so the priors shrink <code>G</code> toward the shape of <code>P</code> and not toward uncorrelated traits. The heritabilities of the axes are pooled toward a common value, <code>logit(h2_basis) = logit(h2_common) + tau_h2 z</code>, with <code>beta_prior</code> on <code>h2_common</code> and <code>tau_h2 ~ half-normal(0, 0.5)</code>. The likelihood stays on the traits, so incomplete records, <code><a href="../reference/fit_loo.html">fit_loo()</a></code> and every reported quantity are unchanged, and fits in different bases are compared directly. In ten replicates of seven simulated scenarios with 12 traits the new default recovered <code>G</code> where the old one shrank it (traits sharing a size axis: relative error 0.018 against 0.83 with 600 individuals), matched or slightly improved on it without a size axis, and converged in every fit, at the same sampling time. It was slightly worse when heritabilities were near 0.1 (0.34 against 0.31) and overestimated mean heritability by about 0.1 with 150 individuals. <code>prior_basis = "traits"</code> gives the previous default, LKJ and an independent beta prior on each trait heritability. The basis applies to unstructured <code>G</code> and <code>E</code> with <code>correlation_prior = "lkj"</code>, at least two traits and no <code>model_file</code>; every other model keeps its priors on the traits. A numeric matrix is used as the basis itself. The matrix used is returned in <code>attr(fit, "prior_basis")</code>.</li>
+<li>
+<code><a href="../reference/animal_prior_draws.html">animal_prior_draws()</a></code> gains <code>prior_basis</code>, and <code><a href="../reference/plot_prior_posterior.html">plot_prior_posterior()</a></code> and <code><a href="../reference/plot_prior_posterior.html">plot_forest()</a></code> use it to draw the prior of a fit with a rotated basis.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.9.1" id="stanimal-091">stanimal 0.9.1<a class="anchor" aria-label="anchor" href="#stanimal-091"></a></h2>
 <ul><li>The package now sits at the root of the repository instead of in <code>package/</code>, so it installs with <code>pak::pkg_install("diogro/stanimal")</code>. No model, prior or summary changed: fits are identical to 0.9.0.</li>

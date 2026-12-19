@@ -39,18 +39,18 @@ colnames(Y) <- c("trait1", "trait2")
 ``` r
 approx <- lm_phen_cov_laplace(Y, X, draws = 2000, seed = 41)
 #> Initial log joint probability = -14269.4 
-#> Exception: lkj_corr_cholesky_lpdf: Random variable[2] is 0, but must be positive! (in '/var/folders/ph/fmqmjzln2h15bm5bstsgpng80000gn/T/RtmpBcvxLq/model-61e243024a41.stan', line 170, column 2 to column 43) 
+#> Exception: lkj_corr_cholesky_lpdf: Random variable[2] is 0, but must be positive! (in '/tmp/RtmpF0CVwp/model-17ebba7f01bae8.stan', line 170, column 2 to column 43) 
 #> Optimization terminated normally:  
 #>   Convergence detected: relative gradient magnitude is below tolerance 
 #> Finished in  0.1 seconds.
 sampled <- lm_phen_cov(Y, X, iter = 1000, warmup = 500, chains = 2,
                        cores = 2, seed = 41, refresh = 0)
 #> Running MCMC with 2 parallel chains...
-#> Chain 1 finished in 0.1 seconds.
-#> Chain 2 finished in 0.1 seconds.
+#> Chain 1 finished in 0.2 seconds.
+#> Chain 2 finished in 0.2 seconds.
 #> 
 #> Both chains finished successfully.
-#> Mean chain execution time: 0.1 seconds.
+#> Mean chain execution time: 0.2 seconds.
 #> Total execution time: 0.3 seconds.
 ```
 
@@ -74,7 +74,7 @@ approx
 #>  corrP[trait1,trait1] 1.000 0.00e+00
 #>  corrP[trait2,trait1] 0.280 6.44e-02
 #>  corrP[trait1,trait2] 0.280 6.44e-02
-#>  corrP[trait2,trait2] 1.000 8.91e-17
+#>  corrP[trait2,trait2] 1.000 9.33e-17
 #>       sigma_P[trait1] 0.971 4.91e-02
 #>       sigma_P[trait2] 1.271 6.13e-02
 sampled$summary(c("P", "corrP"))[, c("variable", "mean", "sd", "rhat")]

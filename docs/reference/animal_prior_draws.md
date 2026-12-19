@@ -14,8 +14,9 @@ animal_prior_draws(
   n = 4000,
   lkj_prior = 2,
   trait_names = NULL,
-  beta_prior = NULL,
-  correlation_prior = c("lkj", "size", "shared_size")
+  beta_prior = c(1, 1),
+  correlation_prior = c("lkj", "size", "shared_size"),
+  prior_basis = NULL
 )
 ```
 
@@ -41,11 +42,8 @@ animal_prior_draws(
 
 - beta_prior:
 
-  Optional shapes of the beta prior that the `parametrization = "h2"`
-  models put on the heritability of each trait. When given, the
-  heritabilities come from that beta instead of the scaled half-normal
-  ratio, because that is the prior the fit uses. The genetic
-  correlations are drawn from the LKJ in either case.
+  Shapes of the beta prior on the heritability of each trait, as in
+  [`lmm_animal`](https://diogro.github.io/stanimal/reference/lmm_animal.md).
 
 - correlation_prior:
 
@@ -56,10 +54,19 @@ animal_prior_draws(
   LKJ(`lkj_prior`), size loadings \\l_k = \mu + \sigma z_k\\,
   \\\mu^2/(1+\mu^2) \sim\\ Beta(1, 1), \\\sigma \sim\\ half-normal(0, 1)
   and \\z_k \sim N(0, 1)\\. The two size priors differ only in how `E`
-  shares the loading pattern, so they give the same draws here. Both are
-  fitted only with `parametrization = "h2"`, so the heritabilities come
-  from `beta_prior`, with `c(1, 1)` when it is `NULL`. They need at
-  least two traits.
+  shares the loading pattern, so they give the same draws here. They
+  need at least two traits.
+
+- prior_basis:
+
+  `NULL` (default) for priors on the traits, or the `K` by `K` matrix
+  \\T\\ of a rotated basis, as returned in `attr(fit, "prior_basis")` by
+  [`lmm_animal`](https://diogro.github.io/stanimal/reference/lmm_animal.md).
+  The draws are then those of the rotated model: pooled axis
+  heritabilities, half-normal(0, 1) phenotypic scales and LKJ
+  correlations on the axes, with \\G = T G_b T^T\\ and \\E = T E_b
+  T^T\\. Needs `correlation_prior = "lkj"`. The prior on the traits then
+  depends on the data through \\T\\.
 
 ## Value
 
@@ -68,10 +75,11 @@ A long data frame with columns `type` (`"Heritability"` or
 
 ## Details
 
-Standard deviations are half-normal(0, 1) and correlation matrices are
-LKJ(`lkj_prior`), as in the Stan models. Fits with
-`parametrization = "variance"` use that prior unless `beta_prior` is
-given, in which case that beta is the prior on each heritability.
+Heritabilities are Beta(`beta_prior`) and correlation matrices are
+LKJ(`lkj_prior`), as in the Stan models. This is the prior on the
+traits. The default unstructured fit of `lmm_animal` places its priors
+on a rotated basis, and its prior is drawn by passing that basis as
+`prior_basis`.
 
 The residual correlation structure of the fit does not enter these
 draws: heritability divides the genetic variance by the phenotypic

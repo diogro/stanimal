@@ -12,7 +12,6 @@ lmm_animal(
   A,
   lkj_prior = 2,
   beta_prior = c(1, 1),
-  parametrization = c("variance", "h2"),
   iter = 3000,
   warmup = floor(iter/2),
   chains = 4,
@@ -29,6 +28,7 @@ lmm_animal(
   column_decay = 0.8,
   eigen_A = NULL,
   correlation_prior = c("lkj", "size", "shared_size"),
+  prior_basis = "phenotypic",
   ...
 )
 ```
@@ -73,37 +73,13 @@ lmm_animal(
 
 - beta_prior:
 
-  Parameters of the beta prior on h2. Used by the univariate model with
-  `parametrization = "h2"`, by the unstructured multivariate model with
-  `parametrization = "h2"`, by the ordinary factor model for the trait
-  heritabilities, and by the shared-factor model for the factor
+  Parameters of the beta prior on h2. Used by the univariate model, the
+  unstructured multivariate model and the ordinary factor model for the
+  trait heritabilities, and by the shared-factor model for the factor
   heritabilities. The default `c(1, 1)` is flat on h2 and on each factor
-  heritability. It is validated for every model; explicitly supplying it
-  where it is not used warns that it is ignored.
-
-- parametrization:
-
-  Which parameters carry the prior. `"variance"` (default) estimates the
-  genetic and residual standard deviations with half-normal priors and
-  derives h2. `"h2"` estimates a phenotypic standard deviation and a
-  heritability per trait, and puts the beta prior (`beta_prior`) on h2.
-  It is available for the univariate models and for the unstructured
-  multivariate model, and the two differ only in the prior they imply on
-  h2: because the response is standardized trait by trait, \\s_G^2 +
-  s_E^2\\ is the phenotypic variance, so the half-normal priors of
-  `"variance"` are priors on a circle and they induce \\p(h^2) \propto
-  1/\sqrt{h^2(1-h^2)}\\, a density whose mass sits at the two ends. The
-  two parameterizations agree when the data are informative and separate
-  when they are not, so prefer `"h2"` when there are few individuals
-  relative to the number of traits, when h2 is the object of inference
-  rather than `G`, or when a `"variance"` fit puts its heritabilities
-  against 0 or 1. No sample-size threshold has been validated, so treat
-  that as a reason to check rather than a rule. The ordinary factor
-  model has no switch: its scales are locked to the phenotypic scale and
-  it always puts the beta prior on the trait heritabilities. Supplying
-  this argument for the factor or shared-factor model warns that it is
-  ignored, and a univariate `"variance"` fit with low E-BFMI already
-  warns and suggests `"h2"`.
+  heritability. With a rotated `prior_basis`, the default of the
+  unstructured multivariate model, it is the prior on the common
+  heritability that the basis axes are pooled toward.
 
 - iter:
 
@@ -240,7 +216,7 @@ lmm_animal(
   the order sets the order of the rotated records that `log_lik` refers
   to. The pair is checked against `A` (reconstruction and
   orthonormality, on two probe vectors) before fitting. Works with every
-  structure and parametrization.
+  structure.
 
 - correlation_prior:
 
@@ -262,15 +238,44 @@ lmm_animal(
   \sigma = 0\\ the prior is the LKJ one. Use them for traits that share
   a size axis (many measurements of one structure), where LKJ pulls
   large correlations, and with them the heritabilities, toward zero.
-  Both need `genetic_structure = "unstructured"`, cannot be combined
-  with `model_file`, and use `parametrization = "h2"`: leaving
-  `parametrization` unset selects it, and asking for `"variance"` is an
-  error. The fits add `rho_G`, `rho_E`, `sigma_size_G`, `sigma_size_E`,
-  the size loadings on the correlation scale `size_loadings_G` and
-  `size_loadings_E`, and `integration_G` and `integration_E`, the
-  relative eigenvalue variance of each correlation matrix (0 for no
-  correlation, 1 for a single axis). Sampling is slower than with
-  `"lkj"`, about three times in the tests.
+  Both need `genetic_structure = "unstructured"` and cannot be combined
+  with `model_file`. The fits add `rho_G`, `rho_E`, `sigma_size_G`,
+  `sigma_size_E`, the size loadings on the correlation scale
+  `size_loadings_G` and `size_loadings_E`, and `integration_G` and
+  `integration_E`, the relative eigenvalue variance of each correlation
+  matrix (0 for no correlation, 1 for a single axis). Sampling is slower
+  than with `"lkj"`, about three times in the tests.
+
+- prior_basis:
+
+  The axes on which the scale and LKJ priors of the unstructured
+  multivariate model act. `"phenotypic"` (default) is the principal axes
+  of the residual phenotypic covariance: \\G = T G_b T^T\\ and \\E = T
+  E_b T^T\\, with \\T\\ the eigenvectors of the residual phenotypic
+  covariance of the standardized traits scaled by the square roots of
+  their eigenvalues, and the priors on \\G_b\\ and \\E_b\\. Because
+  \\G_b + E_b\\ is then close to the identity, the priors shrink `G`
+  toward the shape of `P` rather than toward uncorrelated traits, which
+  is what the LKJ prior does to strongly integrated traits when it acts
+  on the traits themselves. The heritabilities of the axes (`h2_basis`)
+  are pooled toward a common value: \\\mathrm{logit}(h^2_k) =
+  \mathrm{logit}(h^2_c) + \tau z_k\\ with \\z_k \sim N(0, 1)\\, \\h^2_c
+  \sim\\ Beta(`beta_prior`) (`h2_common`) and \\\tau \sim\\
+  half-normal(0, 0.5) (`tau_h2`). The trait heritabilities `h2` are
+  derived. The likelihood is unchanged and stays on the traits, so
+  incomplete records,
+  [`fit_loo()`](https://diogro.github.io/stanimal/reference/fit_loo.md)
+  and every reported quantity are those of the traits, and fits in
+  different bases are compared directly. `"traits"` puts the priors on
+  the traits themselves, with an independent Beta(`beta_prior`) prior on
+  each trait heritability, which was the default up to version 0.9.1. A
+  numeric `K` by `K` matrix is used as \\T\\ itself, on the scale of the
+  standardized traits. A rotated basis needs unstructured `G` and `E`,
+  `correlation_prior = "lkj"`, at least two traits and no `model_file`.
+  Every other model has its priors on the traits, and for those the
+  default is `"traits"`. With incomplete records `"phenotypic"` needs
+  every pair of traits observed together in at least two individuals.
+  The matrix used is returned in `attr(fit, "prior_basis")`.
 
 - ...:
 
@@ -371,18 +376,13 @@ and the uniqueness and communality vectors as trait by draw matrices.
 
 ## Details
 
-By default the models estimate the additive genetic and residual
-standard deviations (`sigma_G`, `sigma_E`) directly, with half-normal
-priors on the standardized response scale, and report `h2` as a derived
-quantity. With `parametrization = "h2"`, and always in the ordinary
-factor model, the two scales are written as \\s_G = \sqrt{h^2}s_P\\ and
-\\s_E = \sqrt{1-h^2}s_P\\ instead, so `beta_prior` is a prior on the
-trait heritabilities and \\s_P\\ is the phenotypic scale. The
-multivariate model estimates the additive genetic covariance matrix `G`
-and the residual covariance `E` directly, each as scales times an
-LKJ-distributed correlation matrix (`lkj_prior`), with half-normal
-priors on the scales of the standardized responses. With
-`genetic_structure = "factor"`, `G` is instead
+Every model writes the genetic and residual scales of the standardized
+response as \\s_G = \sqrt{h^2}s_P\\ and \\s_E = \sqrt{1-h^2}s_P\\, with
+a half-normal prior on the phenotypic scale \\s_P\\ and `beta_prior` on
+the heritability. The multivariate model estimates the additive genetic
+covariance matrix `G` and the residual covariance `E` directly, each as
+scales times an LKJ-distributed correlation matrix (`lkj_prior`), with
+the scales as above. With `genetic_structure = "factor"`, `G` is instead
 \\\mathrm{diag}(s_G)(\Lambda\Lambda^T + \Psi)\mathrm{diag}(s_G)\\, where
 the loadings \\\Lambda\\ have regularized-horseshoe priors and \\\Psi\\
 is diagonal on the correlation scale; the default global shrinkage is
@@ -404,21 +404,15 @@ regularized with `blend_A = TRUE`. Returned quantities (original
 response scale) are `G`, `E`, `P = G + E`, `corrG`, `sigma_G`, `sigma_E`
 and `h2 = diag(G) / diag(P)`.
 
-With `parametrization = "h2"`, and always in the ordinary factor model,
-the scales are written as a phenotypic scale and a heritability rather
-than as two standard deviations, because the response is standardized
-trait by trait and the two scales are tied to its variance. That makes
-\\s_G^2 + s_E^2\\ the phenotypic variance of the trait and fixes it near
-1, so half-normal priors on \\s_G\\ and on \\s_E\\ are priors on a
-circle. The density they induce on \\h^2\\ is proportional to
-\\1/\sqrt{h^2(1-h^2)}\\, an arcsine prior that puts about 14 percent of
-its mass below 0.05 and 14 percent above 0.95, which makes a moderate
-heritability the least likely answer a priori. With few individuals the
-likelihood is weak enough for that to show through, and a fit can then
-sit at either end of the interval. Writing the scales as \\s_G =
-\sqrt{h^2}s_P\\ and \\s_E = \sqrt{1-h^2}s_P\\ puts `beta_prior` on
-\\h^2\\ directly, so the prior applied is the one that was asked for,
-and \\s_P\\ is the well-determined quantity that is left.
+The prior goes on the heritability because the response is standardized
+trait by trait, which makes \\s_G^2 + s_E^2\\ the phenotypic variance of
+the trait and fixes it near 1. Independent half-normal priors on \\s_G\\
+and \\s_E\\, which versions up to 0.9.1 used by default, are then priors
+on a circle, and the density they induce on \\h^2\\ is proportional to
+\\1/\sqrt{h^2(1-h^2)}\\, with about 14 percent of its mass below 0.05
+and 14 percent above 0.95. In simulations the two gave the same answers
+with 600 individuals, and the prior on the heritability sampled faster
+and was more accurate with 150.
 
 The per-individual likelihoods are whitened by the residual Cholesky
 factor and rotated into a single eigendecomposition of
@@ -512,8 +506,8 @@ fit <- lmm_animal(Y, X, A, iter = 1000, warmup = 500,
 fit$summary(c("G", "E", "h2"))
 round(draws_mean(fit, "G"), 2)
 
-# Univariate model with the h2 parametrization
-fit_h2 <- lmm_animal(Y[, 1], X, A, parametrization = "h2",
+# Univariate model, with an informative prior on the heritability
+fit_h2 <- lmm_animal(Y[, 1], X, A, beta_prior = c(2, 2),
                      iter = 1000, warmup = 500,
                      chains = 2, cores = 2)
 

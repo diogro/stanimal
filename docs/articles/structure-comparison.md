@@ -70,9 +70,11 @@ colnames(Y) <- traits
 ## Fitting the five structures
 
 Every fit uses the same chain settings, the unstructured parts the same
-LKJ prior and the factor parts the same horseshoe, so differences
-reflect the structure. `A` is decomposed once and passed to every fit as
-`eigen_A`.
+LKJ shape and the factor parts the same horseshoe, so differences
+reflect the structure. The fit with unstructured `G` and `E` has its
+priors on the default rotated basis (`prior_basis`), and every other
+structure has them on the traits. `A` is decomposed once and passed to
+every fit as `eigen_A`.
 
 ``` r
 
@@ -100,54 +102,54 @@ fits <- list(
                                             residual_structure = "shared_factor"))
 )
 #> Running MCMC with 4 parallel chains...
-#> Chain 3 finished in 18.0 seconds.
-#> Chain 2 finished in 19.1 seconds.
-#> Chain 4 finished in 19.1 seconds.
-#> Chain 1 finished in 20.4 seconds.
+#> Chain 4 finished in 26.0 seconds.
+#> Chain 3 finished in 30.9 seconds.
+#> Chain 2 finished in 32.4 seconds.
+#> Chain 1 finished in 35.0 seconds.
 #> 
 #> All 4 chains finished successfully.
-#> Mean chain execution time: 19.1 seconds.
-#> Total execution time: 20.6 seconds.
+#> Mean chain execution time: 31.1 seconds.
+#> Total execution time: 35.3 seconds.
 #> 
 #> Running MCMC with 4 parallel chains...
-#> Chain 1 finished in 12.2 seconds.
-#> Chain 2 finished in 13.0 seconds.
-#> Chain 4 finished in 13.1 seconds.
-#> Chain 3 finished in 13.5 seconds.
+#> Chain 4 finished in 16.4 seconds.
+#> Chain 3 finished in 16.7 seconds.
+#> Chain 1 finished in 17.2 seconds.
+#> Chain 2 finished in 22.7 seconds.
 #> 
 #> All 4 chains finished successfully.
-#> Mean chain execution time: 12.9 seconds.
-#> Total execution time: 13.6 seconds.
+#> Mean chain execution time: 18.2 seconds.
+#> Total execution time: 22.9 seconds.
 #> 
 #> Running MCMC with 4 parallel chains...
-#> Chain 1 finished in 29.7 seconds.
-#> Chain 4 finished in 29.7 seconds.
-#> Chain 3 finished in 31.1 seconds.
-#> Chain 2 finished in 34.9 seconds.
+#> Chain 2 finished in 38.5 seconds.
+#> Chain 1 finished in 38.7 seconds.
+#> Chain 3 finished in 39.0 seconds.
+#> Chain 4 finished in 40.7 seconds.
 #> 
 #> All 4 chains finished successfully.
-#> Mean chain execution time: 31.4 seconds.
-#> Total execution time: 35.0 seconds.
+#> Mean chain execution time: 39.2 seconds.
+#> Total execution time: 41.0 seconds.
 #> 
 #> Running MCMC with 4 parallel chains...
-#> Chain 3 finished in 28.6 seconds.
-#> Chain 4 finished in 28.9 seconds.
-#> Chain 1 finished in 29.2 seconds.
-#> Chain 2 finished in 30.2 seconds.
+#> Chain 1 finished in 35.7 seconds.
+#> Chain 3 finished in 36.0 seconds.
+#> Chain 4 finished in 37.5 seconds.
+#> Chain 2 finished in 38.2 seconds.
 #> 
 #> All 4 chains finished successfully.
-#> Mean chain execution time: 29.2 seconds.
-#> Total execution time: 30.4 seconds.
+#> Mean chain execution time: 36.8 seconds.
+#> Total execution time: 38.3 seconds.
 #> 
 #> Running MCMC with 4 parallel chains...
-#> Chain 3 finished in 105.3 seconds.
-#> Chain 2 finished in 105.7 seconds.
-#> Chain 4 finished in 107.5 seconds.
-#> Chain 1 finished in 136.9 seconds.
+#> Chain 1 finished in 141.3 seconds.
+#> Chain 2 finished in 141.8 seconds.
+#> Chain 4 finished in 144.5 seconds.
+#> Chain 3 finished in 172.7 seconds.
 #> 
 #> All 4 chains finished successfully.
-#> Mean chain execution time: 113.9 seconds.
-#> Total execution time: 137.1 seconds.
+#> Mean chain execution time: 150.1 seconds.
+#> Total execution time: 172.9 seconds.
 ```
 
 ## Against the truth
@@ -183,11 +185,11 @@ score <- function(fit) {
 }
 round(t(sapply(fits, score)), 3)
 #>                        G     E    h2 corrG  min_ess divergences  time_s
-#> G us, E us         0.038 0.037 0.010 0.069 2679.637           0  21.967
-#> G us, E diag       0.029 0.011 0.006 0.052 3872.619           0  14.850
-#> G factor, E us     0.043 0.040 0.010 0.072 1790.653           0  35.924
-#> G factor, E diag   0.027 0.009 0.005 0.050 2154.065           0  31.207
-#> G factor, E shared 0.026 0.019 0.006 0.050 2859.964           0 138.000
+#> G us, E us         0.039 0.033 0.007 0.073 2887.912           0  37.264
+#> G us, E diag       0.028 0.010 0.005 0.051 3753.115           0  24.489
+#> G factor, E us     0.044 0.039 0.010 0.075 1891.844           0  42.624
+#> G factor, E diag   0.028 0.010 0.006 0.050 2854.336           0  39.957
+#> G factor, E shared 0.026 0.019 0.006 0.049 2672.758           0 174.791
 ```
 
 ## Held-out predictive density
@@ -210,10 +212,10 @@ sapply(loos, function(l) sum(l$diagnostics$pareto_k > 0.7))
 loo::loo_compare(loos)
 #>               model elpd_diff se_diff p_worse       diag_diff diag_elpd
 #>    G factor, E diag       0.0     0.0      NA                          
-#>        G us, E diag      -1.1     0.9    0.89 |elpd_diff| < 4          
-#>  G factor, E shared      -4.1     1.5    1.00                          
-#>      G factor, E us     -10.7     3.2    1.00                          
-#>          G us, E us     -12.0     3.1    1.00
+#>        G us, E diag      -0.5     0.9    0.70 |elpd_diff| < 4          
+#>  G factor, E shared      -3.8     1.5    0.99 |elpd_diff| < 4          
+#>      G factor, E us     -10.2     3.2    1.00                          
+#>          G us, E us     -11.9     3.0    1.00
 #> 
 #> Diagnostic flags present.
 #> See ?`loo-glossary` (sections `diag_diff` and `diag_elpd`)

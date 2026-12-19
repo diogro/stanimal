@@ -17,7 +17,7 @@ genetic correlations, which do not depend on the scale of the data."><meta prope
 
     <a class="navbar-brand me-2" href="../index.html">stanimal</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.9.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.10.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -40,6 +40,7 @@ genetic correlations, which do not depend on the scale of the data."><meta prope
     <li><h6 class="dropdown-header" data-toc-skip>Working with a fit</h6></li>
     <li><a class="dropdown-item" href="../articles/imputation.html">Incomplete trait records</a></li>
     <li><a class="dropdown-item" href="../articles/breeding-values.html">Breeding values</a></li>
+    <li><a class="dropdown-item" href="../articles/selection-gradients.html">Reconstructing selection gradients</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Phenotypic covariance</h6></li>
     <li><a class="dropdown-item" href="../articles/phenotypic-covariance.html">Phenotypic covariance with size and shape</a></li>
@@ -87,8 +88,9 @@ genetic correlations, which do not depend on the scale of the data.</p>
 <span>  n <span class="op">=</span> <span class="fl">4000</span>,</span>
 <span>  lkj_prior <span class="op">=</span> <span class="fl">2</span>,</span>
 <span>  trait_names <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  beta_prior <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  correlation_prior <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"lkj"</span>, <span class="st">"size"</span>, <span class="st">"shared_size"</span><span class="op">)</span></span>
+<span>  beta_prior <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">1</span><span class="op">)</span>,</span>
+<span>  correlation_prior <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"lkj"</span>, <span class="st">"size"</span>, <span class="st">"shared_size"</span><span class="op">)</span>,</span>
+<span>  prior_basis <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -115,11 +117,8 @@ a distribution.</p></dd>
 
 
 <dt id="arg-beta-prior">beta_prior<a class="anchor" aria-label="anchor" href="#arg-beta-prior"></a></dt>
-<dd><p>Optional shapes of the beta prior that the
-<code>parametrization = "h2"</code> models put on the heritability of each
-trait. When given, the heritabilities come from that beta instead of the
-scaled half-normal ratio, because that is the prior the fit uses. The
-genetic correlations are drawn from the LKJ in either case.</p></dd>
+<dd><p>Shapes of the beta prior on the heritability of each
+trait, as in <code><a href="lmm_animal.html">lmm_animal</a></code>.</p></dd>
 
 
 <dt id="arg-correlation-prior">correlation_prior<a class="anchor" aria-label="anchor" href="#arg-correlation-prior"></a></dt>
@@ -130,10 +129,18 @@ genetic correlations are drawn from the LKJ in either case.</p></dd>
 \(l_k = \mu + \sigma z_k\), \(\mu^2/(1+\mu^2) \sim\) Beta(1, 1),
 \(\sigma \sim\) half-normal(0, 1) and \(z_k \sim N(0, 1)\). The two
 size priors differ only in how <code>E</code> shares the loading pattern, so
-they give the same draws here. Both are fitted only with
-<code>parametrization = "h2"</code>, so the heritabilities come from
-<code>beta_prior</code>, with <code>c(1, 1)</code> when it is <code>NULL</code>. They need
-at least two traits.</p></dd>
+they give the same draws here. They need at least two traits.</p></dd>
+
+
+<dt id="arg-prior-basis">prior_basis<a class="anchor" aria-label="anchor" href="#arg-prior-basis"></a></dt>
+<dd><p><code>NULL</code> (default) for priors on the traits, or the
+<code>K</code> by <code>K</code> matrix \(T\) of a rotated basis, as returned in
+<code>attr(fit, "prior_basis")</code> by <code><a href="lmm_animal.html">lmm_animal</a></code>. The draws are
+then those of the rotated model: pooled axis heritabilities, half-normal(0,
+1) phenotypic scales and LKJ correlations on the axes, with
+\(G = T G_b T^T\) and \(E = T E_b T^T\). Needs
+<code>correlation_prior = "lkj"</code>. The prior on the traits then depends on
+the data through \(T\).</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -143,10 +150,11 @@ at least two traits.</p></dd>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>Standard deviations are half-normal(0, 1) and correlation matrices
-  are LKJ(<code>lkj_prior</code>), as in the Stan models. Fits with
-  <code>parametrization = "variance"</code> use that prior unless <code>beta_prior</code>
-  is given, in which case that beta is the prior on each heritability.</p>
+    <p>Heritabilities are Beta(<code>beta_prior</code>) and correlation matrices
+  are LKJ(<code>lkj_prior</code>), as in the Stan models. This is the prior on
+  the traits. The default unstructured fit of <code>lmm_animal</code> places its
+  priors on a rotated basis, and its prior is drawn by passing that basis as
+  <code>prior_basis</code>.</p>
 <p>The residual correlation structure of the fit does not enter these draws:
   heritability divides the genetic variance by the phenotypic variance, which
   only uses the diagonal of the residual covariance, and the genetic

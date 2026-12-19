@@ -20,25 +20,6 @@ test_that("univariate fits report a pointwise log likelihood", {
   expect_true(all(colMeans(ll) < 0))
 })
 
-test_that("the h2 parametrization reports the same density", {
-  # both parametrizations describe the same model, so the total log likelihood
-  # evaluated at the posterior mean has to agree; a tolerance of a few percent
-  # leaves room for the two samplers visiting slightly different regions
-  sim <- simulate_animal(n_fam = 20, size = 8, G = matrix(0.6), E = matrix(0.6),
-                         seed = 92)
-  variance_fit <- suppressWarnings(lmm_animal(
-    sim$Y, sim$X, sim$A, parametrization = "variance", iter = 800, chains = 2,
-    cores = 2, seed = 1, refresh = 0, show_messages = FALSE))
-  h2_fit <- suppressWarnings(lmm_animal(
-    sim$Y, sim$X, sim$A, parametrization = "h2", beta_prior = c(2, 2),
-    iter = 800, chains = 2, cores = 2, seed = 1, refresh = 0,
-    show_messages = FALSE))
-
-  total_variance <- mean(rowSums(uni_log_lik(variance_fit)))
-  total_h2 <- mean(rowSums(uni_log_lik(h2_fit)))
-  expect_lt(abs(total_variance - total_h2) / abs(total_variance), 0.05)
-})
-
 test_that("the log likelihood matches the density the model block uses", {
   # A = I removes the pedigree, so lambda = 1 for everyone, the rotation is the
   # identity, and the marginal variance is sigma_G^2 + sigma_E^2 for every

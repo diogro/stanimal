@@ -1,5 +1,5 @@
 Package: stanimal
-Version: 0.9.1
+Version: 0.10.0
 Date: 2026-11-28
 Title: Animal Models in Stan
 Description: Fit linear animal models in Stan for one or more traits.

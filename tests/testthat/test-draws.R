@@ -33,9 +33,3 @@ test_that("rename_beta renames multi-trait beta", {
                c("beta[1,Int]", "beta[2,Int]", "beta[1,x]", "beta[2,x]"))
 })
 
-test_that(".warn_low_bfmi warns only below the threshold", {
-  mk <- function(e) structure(list(diagnostic_summary = function(...)
-    list(ebfmi = e)), class = "CmdStanMCMC")
-  expect_warning(stanimal:::.warn_low_bfmi(mk(c(0.1, 0.2, 0.9, 0.9))), "h2")
-  expect_no_warning(stanimal:::.warn_low_bfmi(mk(c(0.8, 0.9))))
-})

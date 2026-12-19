@@ -179,36 +179,13 @@ test_that("a multivariate fit records the priors it ran with", {
   expect_equal(attr(fit, "column_decay"), 0.6)
   expect_equal(attr(fit, "genetic_structure"), "unstructured")
   expect_equal(attr(fit, "residual_structure"), "unstructured")
-  expect_equal(attr(fit, "parametrization"), "variance")
   expect_false(attr(fit, "custom_model"))
 })
 
-test_that("the parametrization is ignored only by the factor models", {
-  sim <- simulate_animal(n_fam = 10, size = 5, G = G3, E = E3, seed = 24)
-  # the factor model has no choice of parameterisation, so it says so
-  expect_warning(
-    lmm_animal(sim$Y, sim$X, sim$A, genetic_structure = "factor",
-               n_factors = 1, parametrization = "h2",
-               iter = 100, chains = 1, cores = 1, seed = 1,
-               refresh = 0, show_messages = FALSE),
-    "`parametrization` is ignored")
-  # the unstructured multivariate model does have a choice, so it does not
-  warns <- character()
-  withCallingHandlers(
-    lmm_animal(sim$Y, sim$X, sim$A, parametrization = "variance",
-               iter = 100, chains = 1, cores = 1, seed = 1,
-               refresh = 0, show_messages = FALSE),
-    warning = function(w) {
-      warns <<- c(warns, conditionMessage(w))
-      invokeRestart("muffleWarning")
-    })
-  expect_false(any(grepl("`parametrization` is ignored", warns)))
-})
-
-test_that("the unstructured model can put the prior on the trait heritabilities", {
+test_that("the unstructured model puts the prior on the trait heritabilities", {
   sim <- simulate_animal(n_fam = 10, size = 5, G = G3, E = E3, seed = 25)
   short <- function(prior) {
-    lmm_animal(sim$Y, sim$X, sim$A, parametrization = "h2", beta_prior = prior,
+    lmm_animal(sim$Y, sim$X, sim$A, beta_prior = prior,
                iter = 200, warmup = 100, chains = 1, cores = 1, seed = 1,
                refresh = 0, show_messages = FALSE)
   }
@@ -221,7 +198,6 @@ test_that("the unstructured model can put the prior on the trait heritabilities"
       invokeRestart("muffleWarning")
     })
   expect_false(any(grepl("ignored", warns)))
-  expect_equal(attr(fit_flat, "parametrization"), "h2")
   expect_equal(attr(fit_flat, "beta_prior"), c(1, 1))
 
   # the model reports h2 as a parameter, and it is still the diagonal ratio

@@ -1,11 +1,10 @@
-factor_prior_fit <- function(parametrization = "h2", residual = "unstructured") {
+factor_prior_fit <- function(residual = "unstructured") {
   vars <- c("h2[1]", "h2[2]", "h2[3]", "corrG[1,2]",
             "corrG[1,3]", "corrG[2,3]")
   fit <- posterior::as_draws_matrix(matrix(rep(0.2, 20 * length(vars)), 20,
                                            dimnames = list(NULL, vars)))
   attr(fit, "genetic_structure") <- "factor"
   attr(fit, "residual_structure") <- residual
-  attr(fit, "parametrization") <- parametrization
   attr(fit, "custom_model") <- FALSE
   attr(fit, "n_factors") <- 2L
   attr(fit, "hs_global_scale") <- 0.7
@@ -49,8 +48,8 @@ test_that("factor G priors are reconstructed for both residual structures", {
 test_that("factor priors refuse incomplete and unsupported configurations", {
   fit <- factor_prior_fit()
   for (field in c("n_factors", "hs_global_scale", "hs_slab_scale",
-                  "column_decay", "beta_prior", "parametrization",
-                  "residual_structure", "custom_model")) {
+                  "column_decay", "beta_prior", "residual_structure",
+                  "custom_model")) {
     incomplete <- fit
     attr(incomplete, field) <- NULL
     expect_error(plot_prior_posterior(incomplete, n_prior = 30),
@@ -69,16 +68,6 @@ test_that("factor priors refuse incomplete and unsupported configurations", {
   expect_error(plot_forest(fit, n_prior = 30), "shared.factor")
   attr(fit, "custom_model") <- TRUE
   expect_error(plot_forest(fit, n_prior = 30), "custom")
-})
-
-test_that("the historical factor variance parametrization uses its own h2 prior", {
-  fit <- factor_prior_fit("variance")
-  attr(fit, "beta_prior") <- NULL
-  set.seed(82)
-  d <- stanimal:::.prior_posterior(fit, NULL, NULL, 4000, NULL)
-  h2 <- d$value[d$source == "Prior" & d$type == "Heritability"]
-  expect_lt(abs(mean(h2) - 0.5), 0.02)
-  expect_lt(abs(var(h2) - 0.125), 0.01)
 })
 
 test_that("factor count, horseshoe scales and decay affect the generated prior", {

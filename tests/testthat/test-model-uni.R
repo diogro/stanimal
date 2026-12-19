@@ -25,28 +25,17 @@ check_uni <- function(fit) {
                     posterior::variables(rename_beta(fit, "beta"))))
 }
 
-test_that("variance parametrization recovers beta and h2", {
+test_that("the univariate model recovers beta and h2", {
   check_uni(fit_uni())
 })
 
-test_that("h2 parametrization recovers beta and h2", {
-  check_uni(fit_uni(parametrization = "h2"))
-})
-
-test_that("h2 parametrization accepts an informative beta prior", {
-  flat <- fit_uni(parametrization = "h2")
-  strong <- fit_uni(parametrization = "h2", beta_prior = c(5, 50))
+test_that("the univariate model accepts an informative beta prior", {
+  flat <- fit_uni()
+  strong <- fit_uni(beta_prior = c(5, 50))
   h_flat <- mean(flat$draws("h2", format = "draws_matrix"))
   h_strong <- mean(strong$draws("h2", format = "draws_matrix"))
   expect_lt(h_strong, h_flat)
   expect_lt(h_strong, 0.2)
-})
-
-test_that("the E-BFMI warning is raised only for the variance parametrization", {
-  skip_on_cran()
-  mock <- structure(list(diagnostic_summary = function(...) list(ebfmi = 0.1)),
-                    class = "CmdStanMCMC")
-  expect_warning(stanimal:::.warn_low_bfmi(mock), "parametrization")
 })
 
 test_that("factor indicators instead of an intercept recover group means", {

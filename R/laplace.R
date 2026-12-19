@@ -64,7 +64,6 @@ NULL
 #' @rdname laplace
 #' @export
 lmm_animal_laplace <- function(Y, X = NULL, A,
-                               parametrization = c("variance", "h2"),
                                lkj_prior = 2, beta_prior = c(1, 1),
                                blend_A = FALSE, model_file = NULL,
                                residual_structure = c("unstructured",
@@ -75,16 +74,15 @@ lmm_animal_laplace <- function(Y, X = NULL, A,
                                hs_slab_scale = 1, column_decay = 0.8,
                                draws = 2000, seed = NULL,
                                correlation_prior = c("lkj", "size",
-                                                     "shared_size"), ...) {
+                                                     "shared_size"),
+                               prior_basis = "phenotypic", ...) {
   call <- match.call()
   .warn_dots(...)
-  beta_prior_supplied <- !missing(beta_prior)
+  prior_basis_supplied <- !missing(prior_basis)
   lkj_prior_supplied <- !missing(lkj_prior)
-  parametrization_supplied <- !missing(parametrization)
   hs_supplied <- c(hs_global_scale = !missing(hs_global_scale),
                    hs_slab_scale = !missing(hs_slab_scale),
                    column_decay = !missing(column_decay))
-  parametrization <- match.arg(parametrization)
   residual_structure <- match.arg(residual_structure)
   genetic_structure <- match.arg(genetic_structure)
   correlation_prior <- match.arg(correlation_prior)
@@ -112,10 +110,15 @@ lmm_animal_laplace <- function(Y, X = NULL, A,
     residual_structure == "shared_factor"
   size_prior <- .check_correlation_prior(correlation_prior, ncol(Y),
                                         genetic_structure, residual_structure,
-                                        parametrization, parametrization_supplied,
                                         model_file)
-  parametrization <- size_prior$parametrization
-  h2_param <- ncol(Y) > 1L && !factor_model && parametrization == "h2"
+  # as in lmm_animal(): the rotated basis is the default only where it applies
+  if (!prior_basis_supplied &&
+      (ncol(Y) < 2L || genetic_structure != "unstructured" ||
+       residual_structure != "unstructured" || correlation_prior != "lkj" ||
+       !is.null(model_file)))
+    prior_basis <- "traits"
+  basis <- .check_prior_basis(prior_basis, Y, X, missing, genetic_structure,
+                              residual_structure, correlation_prior, model_file)
 
   if (factor_model) {
     if (ncol(Y) < 2L)
@@ -137,13 +140,9 @@ lmm_animal_laplace <- function(Y, X = NULL, A,
     stop("`n_factors` is only used with `genetic_structure = \"factor\"`.",
          call. = FALSE)
   }
-  .warn_ignored(beta_prior_supplied,
-                (ncol(Y) == 1L && parametrization == "h2") || factor_model ||
-                  h2_param, "beta_prior")
   .warn_ignored(lkj_prior_supplied,
                 .animal_lkj_used(ncol(Y), genetic_structure, residual_structure),
                 "lkj_prior")
-  .warn_ignored(parametrization_supplied, !factor_model, "parametrization")
 
   relationship <- .animal_relationship(A, Y, blend_A = blend_A,
                                        need = "for the Laplace approximation")
@@ -158,11 +157,8 @@ lmm_animal_laplace <- function(Y, X = NULL, A,
                       x_mean_weight = YX$x_mean_weight)
     # a custom model may still declare A; extra data are ignored
     if (!is.null(model_file)) stan_data$A <- A
-    model_code <- .read_animal_model_code(
-      model_file,
-      if (parametrization == "h2") "animalModelUniH2.stan" else "animalModelUni.stan"
-    )
-    if (parametrization == "h2") stan_data$beta_prior <- beta_prior
+    model_code <- .read_animal_model_code(model_file, "animalModelUniH2.stan")
+    stan_data$beta_prior <- beta_prior
     quantities <- c("sigma_G", "sigma_E", "h2")
   } else {
     stan_data <- list(K = ncol(Y), J = ncol(X), N = nrow(Y), X = X, Y = Y,
@@ -183,7 +179,8 @@ lmm_animal_laplace <- function(Y, X = NULL, A,
       stan_data$lkj_prior <- lkj_prior
       stan_data$unstructured_E <-
         as.integer(residual_structure == "unstructured")
-      if (h2_param) stan_data$beta_prior <- beta_prior
+      if (!is.null(basis)) stan_data$basis <- basis
+      if (!factor_model) stan_data$beta_prior <- beta_prior
       if (size_prior$size)
         stan_data$shared_pattern <- as.integer(size_prior$shared)
       if (factor_model) {
@@ -200,10 +197,10 @@ lmm_animal_laplace <- function(Y, X = NULL, A,
       "animalModelGFactor.stan"
     } else if (size_prior$size) {
       "animalModelGH2Size.stan"
-    } else if (h2_param) {
+    } else if (is.null(basis)) {
       "animalModelGH2.stan"
     } else {
-      "animalModelG.stan"
+      "animalModelGH2Basis.stan"
     }
     # a custom model may still declare A; extra data are ignored
     if (!is.null(model_file)) stan_data$A <- A

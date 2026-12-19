@@ -1,11 +1,12 @@
-# Opossum pilot, second pass: the h2 parametrisation and one to four factors
+# Opossum pilot, second pass: one to four factors
 #
 # The first pass gave h2 of 0.195 (unstructured) and 0.241 (two factors), with
 # overlapping intervals and clean convergence, on eight traits chosen for a wide
-# spread of phenotypic correlations. This pass asks two follow-ups: re-read the
-# unstructured heritability under the h2 parametrisation, since one trait of
-# eight sat near the boundary under the variance one, and fit one to four factors
-# to see whether the correlated cluster really is a single direction.
+# spread of phenotypic correlations. This pass refits the unstructured model,
+# which now has the beta prior on the heritabilities (one trait of eight sat
+# near the boundary under the half-normal scale priors of the first pass), and
+# fits one to four factors to see whether the correlated cluster really is a
+# single direction.
 #
 # Run from the repository root:
 #   Rscript data-raw/opossum-models.R
@@ -91,7 +92,7 @@ fit_one <- function(label, ...) {
 }
 
 res <- list()
-res[["us-h2"]] <- fit_one("us-h2", parametrization = "h2")
+res[["us-h2"]] <- fit_one("us-h2")
 for (M in 1:4)
   res[[paste0("factor-M", M)]] <- fit_one(paste0("factor-M", M),
                                          genetic_structure = "factor",

@@ -24,7 +24,7 @@ figures to `R/figures/`, neither of which is committed here.
 | `partial_condition.R` | condition numbers of the partial-correlation construction |
 | `size_shape_mixing.R` | integrated traits under seven combinations of prior and basis; `--n_breed` sets the sample size |
 | `size_shape_figures.R` | the figure and table of that study |
-| `opossum.R` | trait selection and five fits to the opossum data |
+| `opossum.R` | trait selection and four fits to the opossum data |
 | `opossum_size_shape.R` | the size and shape fits and the size-prior fits to the opossum data |
 | `opossum_numbers.R`, `opossum_figures.R` | every number, figure and table of the opossum example |
 | `opossum_timing16.R` | timing of the same analysis at 16 traits |

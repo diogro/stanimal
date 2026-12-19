@@ -96,6 +96,7 @@ articles:
   contents:
   - imputation
   - breeding-values
+  - selection-gradients
 - title: Phenotypic covariance
   navbar: Phenotypic covariance
   contents:

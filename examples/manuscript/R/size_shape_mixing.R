@@ -12,15 +12,15 @@
 # same data are fitted three ways, all unstructured G and E with the default
 # sampler settings and the same seed:
 #
-#   raw          lmm_animal(Y, X, A), lkj_prior = 2
+#   raw          lmm_animal(Y, X, A), lkj_prior = 2, the default prior basis
+#   raw traits   the same with prior_basis = "traits", the default up to
+#                stanimal 0.9.1
 #   ss           lmm_animal(size_shape(Y)$scores, X, A), lkj_prior = 2
 #   ss LKJ(4)    the same with lkj_prior = 4, the larger shrinkage the Methods
 #                suggests for the size-shape basis
 #   raw factor   lmm_animal(Y, X, A, genetic_structure = "factor",
 #                n_factors = 3): whether a low-rank G on the raw traits avoids
 #                what goes wrong with the unstructured one
-#   raw h2       the raw unstructured fit with parametrization = "h2", the
-#                control for the two size priors, which use it
 #   raw size     lmm_animal(Y, X, A, correlation_prior = "size"): one size
 #                factor per correlation matrix, loadings pooled around a mean
 #                loading the data estimate, plus an LKJ(2) remainder
@@ -43,7 +43,7 @@
 #   Rscript R/size_shape_mixing.R --reps 1 --parallel 3 --iter 60 --warmup 30 \
 #     --chains 2 --levels 60
 # --levels takes integration levels in percent, comma separated (default
-# 20,60). --arms takes arm ids (raw, ss, ssLKJ4, rawfactorM3, rawh2, rawsize,
+# 20,60). --arms takes arm ids (raw, rawtraits, ss, ssLKJ4, rawfactorM3, rawsize,
 # rawsharedsize; default all). --suffix appends to every output name, so a run
 # with other arms does not overwrite the results the manuscript reads.
 # --n_breed sets the animals per generation (default 120, so N = 600); any
@@ -69,7 +69,7 @@ chains   <- as.integer(arg_value("--chains", 4L))
 levels   <- as.numeric(strsplit(arg_value("--levels", "20,60"), ",")[[1]]) / 100
 n_breed  <- as.integer(arg_value("--n_breed", 120L))
 arm_ids  <- strsplit(arg_value(
-  "--arms", "raw,ss,ssLKJ4,rawfactorM3,rawh2,rawsize,rawsharedsize"), ",")[[1]]
+  "--arms", "raw,rawtraits,ss,ssLKJ4,rawfactorM3,rawsize,rawsharedsize"), ",")[[1]]
 force    <- "--force" %in% args
 suffix   <- arg_value("--suffix", "")
 tag      <- sprintf("iter%d_warmup%d_chains%d", iter, warmup, chains)
@@ -127,19 +127,22 @@ simulate_integrated <- function(level, rep, n_breed = 120L) {
 
 ## Fits -------------------------------------------------------------------------
 
+# prior_basis is passed only by the arm that sets it, so every other arm gets
+# the default of its model (the rotated basis for unstructured LKJ fits).
+basis_arg <- function(arm)
+  if (is.null(arm$prior_basis)) list() else list(prior_basis = arm$prior_basis)
 arms <- list(raw = list(basis = "raw", lkj_prior = 2),
+             # the default up to stanimal 0.9.1: LKJ and beta priors on the traits
+             "raw traits" = list(basis = "raw", lkj_prior = 2,
+                                 prior_basis = "traits"),
              "ss" = list(basis = "ss", lkj_prior = 2),
              "ss LKJ(4)" = list(basis = "ss", lkj_prior = 4),
              "raw factor M3" = list(basis = "raw", lkj_prior = 2,
                                     genetic_structure = "factor",
                                     n_factors = 3L),
-             "raw h2" = list(basis = "raw", lkj_prior = 2,
-                             parametrization = "h2"),
              "raw size" = list(basis = "raw", lkj_prior = 2,
-                               parametrization = "h2",
                                correlation_prior = "size"),
              "raw shared size" = list(basis = "raw", lkj_prior = 2,
-                                      parametrization = "h2",
                                       correlation_prior = "shared_size"))
 arm_id <- function(a) gsub("[^A-Za-z0-9]", "", a)
 stopifnot("raw" %in% arm_ids, all(arm_ids %in% arm_id(names(arms))))
@@ -198,14 +201,14 @@ run_task <- function(t) {
     map <- t(cbind(rep(1 / n_traits, n_traits), ss$loadings[, -1L]))
   }
   elapsed <- system.time(
-    fit <- suppressWarnings(lmm_animal(
+    fit <- suppressWarnings(do.call(lmm_animal, c(list(
       response, sim$X, sim$A, lkj_prior = arm$lkj_prior, iter = iter,
       warmup = warmup, chains = chains, cores = chains, refresh = 0,
       seed = sim$seed, eigen_A = eigen_A, show_messages = FALSE,
       genetic_structure = arm$genetic_structure %||% "unstructured",
       n_factors = arm$n_factors,
-      parametrization = arm$parametrization %||% "variance",
-      correlation_prior = arm$correlation_prior %||% "lkj")))[["elapsed"]]
+      correlation_prior = arm$correlation_prior %||% "lkj"),
+      basis_arg(arm)))))[["elapsed"]]
 
   d <- trait_scale_draws(fit, ss)
   s <- posterior::summarise_draws(d, ess_bulk = posterior::ess_bulk,
@@ -294,13 +297,12 @@ if (nrow(pending)) {
   # Compile in the parent so the forked workers find the model in the cache.
   warm <- simulate_integrated(levels[1], 1L)
   for (a in arms)
-    invisible(suppressWarnings(lmm_animal(
+    invisible(suppressWarnings(do.call(lmm_animal, c(list(
       warm$Y[1:60, ], warm$X[1:60, ], warm$A[1:60, 1:60], iter = 20,
       warmup = 10, chains = 1, refresh = 0, seed = 1, show_messages = FALSE,
       genetic_structure = a$genetic_structure %||% "unstructured",
       n_factors = a$n_factors,
-      parametrization = a$parametrization %||% "variance",
-      correlation_prior = a$correlation_prior %||% "lkj")))
+      correlation_prior = a$correlation_prior %||% "lkj"), basis_arg(a)))))
   RNGkind("L'Ecuyer-CMRG")
   status <- parallel::mclapply(seq_len(nrow(pending)), function(i) {
     t <- pending[i, ]

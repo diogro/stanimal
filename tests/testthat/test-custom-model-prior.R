@@ -2,7 +2,7 @@ test_that("a custom model file fit cannot have its prior reconstructed", {
   skip_if_no_cmdstan()
   # the same program the built-in univariate model uses, so this costs no extra
   # compile: cstan() hashes the code and reuses the cached binary
-  path <- system.file("stan", "animalModelUni.stan", package = "stanimal")
+  path <- system.file("stan", "animalModelUniH2.stan", package = "stanimal")
   sim <- simulate_animal(n_fam = 10, size = 4, G = matrix(0.5), E = matrix(1),
                          seed = 75)
   fit <- suppressWarnings(lmm_animal(sim$Y[, 1], sim$X, sim$A,

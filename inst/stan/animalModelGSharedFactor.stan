@@ -5,7 +5,7 @@
 // E is therefore low-rank plus diagonal, and the same factors explain genetic
 // and residual covariance.
 functions {
-  // The rotated response with the gaps filled in. See animalModelG.stan for why
+  // The rotated response with the gaps filled in. See animalModelGH2.stan for why
   // incomplete traits need parameters here instead of per-pattern marginals: a
   // missing value in individual n shifts every rotated record by Q[n, i].
   matrix rotated_response(matrix Ys_observed, matrix Q, vector Y_mis,

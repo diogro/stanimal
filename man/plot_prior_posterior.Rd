@@ -60,20 +60,21 @@ Posterior versus prior for heritabilities and genetic correlations
 Where prior and posterior overlap, the data add little information.
 
   The prior is drawn from the model configuration recorded by
-  \code{\link{lmm_animal}}, so an \code{"h2"} fit is compared with its beta
-  prior on the heritability and an unstructured fit with the LKJ shape it was
-  given. A fit with \code{correlation_prior = "size"} or
+  \code{\link{lmm_animal}}, so a fit is compared with the beta prior on the
+  heritability and the LKJ shape it was given. A fit with \code{correlation_prior = "size"} or
   \code{"shared_size"} is compared with the size-factor prior on its genetic
   correlations (see \code{\link{animal_prior_draws}}); fits made before that
   argument existed are read as LKJ fits. For ordinary factor \code{G}, it simulates the regularized horseshoe
   loadings using the recorded factor count, global scale, slab and column
-  decay, then constructs the genetic correlations. The current model uses
-  the recorded beta prior on trait heritability; older factor fits recorded as
-  \code{"variance"} use independent half-normal genetic and residual scales.
+  decay, then constructs the genetic correlations, with the recorded beta
+  prior on the trait heritabilities.
   These prior draws use R's random number generator.
 
-  The shared-factor model and a fit sampled from a custom \code{model_file}
-  cannot be reconstructed here. Bare draws and older fits missing configuration
+  The shared-factor model, a fit sampled from a custom \code{model_file}
+  and a fit stored by a version up to 0.9.1 with half-normal scale priors
+  cannot be reconstructed here. A fit with a rotated \code{prior_basis}, the
+  default of the unstructured model, is compared with the prior of that
+  basis, which depends on the data through the basis. Bare draws and older fits missing configuration
   metadata cannot establish which prior was used either. In each case pass
   \code{prior} with draws from the prior you used, using the same trait names
   as the posterior. The same rules apply to \code{plot_forest()}.

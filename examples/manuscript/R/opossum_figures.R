@@ -51,20 +51,14 @@ ggsave("R/figures/opossum_corrG.svg", corr_figure, width = 14.4, height = 10.4)
 
 ## Heritabilities -------------------------------------------------------------
 
-# The factor models always put the beta prior on h2, so the unstructured panel
-# uses the fit with parametrization = "h2" to put those three on the same
-# prior, which the two size-prior fits also use. The size-shape fit has
-# half-normal scales on the size-shape axes, so its h2 prior is not the same
-# one.
-h2_labels <- c("unstructured-h2" = "unstructured",
+# Every fit has the beta prior on h2. The size-shape fit has it on the
+# heritabilities of the size-shape axes, so its prior on the trait h2 is not
+# the same one.
+h2_labels <- c("unstructured" = "unstructured",
                "factor-M2" = "two factors", "factor-M3" = "three factors",
                "size-shape" = "size and shape", "size-prior" = "size prior",
                "shared-size-prior" = "shared size prior")
-h2_fits <- fits[c("factor-M2", "factor-M3", "size-shape", "size-prior",
-                  "shared-size-prior")]
-h2_fits[["unstructured-h2"]] <-
-  readRDS(file.path(cache_dir, "opossum12_unstructured-h2.rds"))$draws
-h2_fits <- h2_fits[names(h2_labels)]
+h2_fits <- fits[names(h2_labels)]
 
 h2_rows <- lapply(names(h2_fits), function(lab) {
   d <- posterior::as_draws_matrix(

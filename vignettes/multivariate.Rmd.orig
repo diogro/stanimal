@@ -68,6 +68,12 @@ fit <- lmm_animal(Y, X, A, lkj_prior = 2,
                   refresh = 0, seed = 1)
 ```
 
+By default the scale and LKJ priors of the unstructured model act on the
+principal axes of the residual phenotypic covariance and not on the traits
+themselves, so they shrink `G` toward the shape of `P` instead of toward
+uncorrelated traits (`prior_basis`, see `?lmm_animal`). The likelihood and every
+reported quantity are those of the traits.
+
 The fit is a `CmdStanMCMC` object: summaries and diagnostics use its methods, and
 the draws work with `posterior` and `bayesplot`.
 
@@ -126,6 +132,9 @@ interval_plot(sprintf("corrG[%d,%d]", pairs[, 1], pairs[, 2]),
 ## Prior against posterior
 
 Where the prior and the posterior overlap, the data add little information.
+The prior shown is the one the fit used, drawn on the rotated basis and mapped
+to the traits, so it is centered on the phenotypic correlations and not on
+zero.
 
 ```{r prior-posterior, fig.height = 6}
 plot_prior_posterior(fit, trait_names = traits, ncol = 3)

@@ -12,6 +12,7 @@ additive genetic (G) and phenotypic (P) covariance matrices.
 \seealso{
 Useful links:
 \itemize{
+  \item \url{https://diogro.github.io/stanimal/}
   \item \url{https://github.com/diogro/stanimal}
   \item Report bugs at \url{https://github.com/diogro/stanimal/issues}
 }

@@ -3,8 +3,8 @@
 # decomposes A once per fit in R, or uses a caller's `eigen_A`, so a caller
 # fitting many models on the same A pays the O(N^3) decomposition once.
 
-animal_models <- c("animalModelUni.stan", "animalModelUniH2.stan",
-                   "animalModelG.stan", "animalModelGH2.stan",
+animal_models <- c("animalModelUniH2.stan", "animalModelGH2.stan",
+                   "animalModelGH2Basis.stan", "animalModelGH2Size.stan",
                    "animalModelGFactor.stan", "animalModelGSharedFactor.stan")
 
 model_source <- function(file) {
@@ -17,7 +17,7 @@ model_source <- function(file) {
 # declares A and decomposes it itself, the way a user's custom model_file
 # still might.
 old_style_uni_model <- function() {
-  code <- paste(readLines(model_source("animalModelUni.stan"), warn = FALSE),
+  code <- paste(readLines(model_source("animalModelUniH2.stan"), warn = FALSE),
                 collapse = "\n")
   data_lines <- paste0(
     "  matrix[N, N] Q; // eigenvectors of the relationship matrix A, as columns\n",
@@ -151,7 +151,7 @@ test_that("a custom model that still declares A reproduces the built-in one", {
                    posterior::as_draws_matrix(builtin$draws("h2")))
 })
 
-test_that("eigen_A works for every structure and parametrization", {
+test_that("eigen_A works for every structure", {
   skip_if_no_cmdstan()
   sim <- simulate_animal(n_fam = 6, size = 5,
                          G = matrix(c(1, 0.3, 0.2, 0.3, 0.9, 0.1, 0.2, 0.1, 0.8), 3),
@@ -161,9 +161,8 @@ test_that("eigen_A works for every structure and parametrization", {
                 refresh = 0, show_messages = FALSE)
   configs <- list(
     list(Y = sim$Y[, 1]),
-    list(Y = sim$Y[, 1], parametrization = "h2"),
     list(Y = sim$Y),
-    list(Y = sim$Y, parametrization = "h2"),
+    list(Y = sim$Y, prior_basis = "phenotypic"),
     list(Y = sim$Y, genetic_structure = "factor", n_factors = 1),
     list(Y = sim$Y, genetic_structure = "factor", n_factors = 1,
          residual_structure = "shared_factor")

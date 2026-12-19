@@ -42,7 +42,6 @@ if you are changing the package itself, read `DEVELOPMENT.md`.
 
 ```r
 lmm_animal(Y, X = NULL, A, lkj_prior = 2, beta_prior = c(1, 1),
-           parametrization = c("variance", "h2"),
            iter = 3000, warmup = floor(iter/2), chains = 4, cores = chains,
            model_file = NULL, control = NULL,
            cmd_stan = TRUE, blend_A = FALSE,
@@ -50,7 +49,8 @@ lmm_animal(Y, X = NULL, A, lkj_prior = 2, beta_prior = c(1, 1),
            genetic_structure = c("unstructured", "factor"), n_factors = NULL,
            hs_global_scale = 1, hs_slab_scale = 1, column_decay = 0.8,
            eigen_A = NULL,
-           correlation_prior = c("lkj", "size", "shared_size"), ...)
+           correlation_prior = c("lkj", "size", "shared_size"),
+           prior_basis = "phenotypic", ...)
 
 lm_phen_cov(Y, X = NULL, lkj_prior = 2, iter = 3000, warmup = floor(iter/2),
             chains = 4, cores = chains, control = list(adapt_delta = 0.9),
@@ -104,8 +104,8 @@ Both model functions return a `CmdStanMCMC` (or an `stanfit` with
 `cmd_stan = FALSE`). A fit records the configuration it ran with, and the two
 functions record different things:
 
-- `lmm_animal()`: `genetic_structure`, `residual_structure`, `parametrization`,
-  `n_factors` (factor fits), `lkj_prior`, `beta_prior`, `correlation_prior`.
+- `lmm_animal()`: `genetic_structure`, `residual_structure`, `n_factors` (factor
+  fits), `lkj_prior`, `beta_prior`, `correlation_prior`, `prior_basis`.
 - `lm_phen_cov()`: `covariance_structure`, `n_factors` (factor fits),
   `lkj_prior`, `column_decay`.
 - Both: `x_names`, `y_names`, and `custom_model` (TRUE when `model_file` was
@@ -314,13 +314,13 @@ ebv$reliability   # 1 - Var(u | observed y) / (A_nn G_kk), in [0, 1]
 ## Choosing the model
 
 **Univariate vs multivariate.** `lmm_animal(y, X, A)` estimates a single variance
-ratio. `parametrization = "h2"` puts a beta prior on h2 directly, for the
-univariate models and for the unstructured multivariate one; `"variance"`
-(default) puts half-normals on the two standard deviations and derives h2. Use
-`"h2"` when you have a real prior belief about the heritability itself, and when
-the data are thin enough that the two parameterisations disagree (section 4). The
-ordinary factor model has no switch and always puts `beta_prior` on the trait
-heritabilities, for the same reason.
+ratio. Every model puts `beta_prior` on a heritability: on the heritability of
+the univariate model, on the common heritability of the basis axes in the
+default unstructured model (see **Prior basis**), on the trait heritabilities of
+the unstructured model with `prior_basis = "traits"` and of the ordinary factor
+model, and on the factor heritabilities of the shared-factor model. The
+default Beta(1, 1) is flat, so change it only when you have a real prior belief
+about the heritability itself.
 
 **Residual structure.** `"unstructured"` (default) is a full `E`. `"diagonal"`
 assumes independent residuals, which pushes environmental covariance into `G` and
@@ -329,24 +329,46 @@ design really has independent errors. `"shared_factor"` is a different model, no
 a relaxation: the same latent factors drive `G` and `E`, and each factor gets a
 heritability.
 
+**Prior basis.** The unstructured model with the LKJ prior places its priors
+on the principal axes of the residual phenotypic covariance by default
+(`prior_basis = "phenotypic"`): `G = T G_b T'` and `E = T E_b T'`, with the
+scale and LKJ priors on `G_b` and `E_b`, so they shrink `G` toward the shape of
+`P` and not toward uncorrelated traits. The axis heritabilities `h2_basis` are
+pooled, `logit(h2_basis) = logit(h2_common) + tau_h2 z`, with `beta_prior` on
+`h2_common` and `tau_h2 ~ half-normal(0, 0.5)`. At `tau_h2 = 0`, `G` is
+proportional to `P`. The likelihood stays on the traits, so `fit_loo()`,
+incomplete records and every reported quantity are unchanged and fits in
+different bases are compared directly. In ten replicates of seven simulated scenarios with 12 traits it recovered `G` where the trait-basis LKJ prior shrank it (traits sharing a size axis, relative error 0.018 against 0.83 with 600 individuals), matched or slightly improved on it where there was no such axis, and converged in every fit. Its known costs are a slightly worse `G` when heritabilities are low (about 0.1), and mean heritabilities overestimated by about 0.1 with 150 individuals.
+`prior_basis = "traits"` is the default of versions up to 0.9.1: LKJ and an
+independent beta prior on each trait heritability. With traits that share a
+size axis it shrinks the genetic correlations and heritabilities to about half
+their true values and often fails to converge at small samples. The basis is
+defined only for unstructured `G` and `E` with `correlation_prior = "lkj"`, at
+least two traits and no `model_file`. Every other model keeps its priors on the
+traits, silently when `prior_basis` is not given and with an error when a
+rotated basis is asked for by name. `lmm_animal_laplace()` follows the same
+rule. The Stan file is generated: edit `tools/make_basis_models.py`, not
+`animalModelGH2Basis.stan`.
+
 **Correlation prior.** With many traits of one structure, the true
-correlations are large and share a size axis, and the default LKJ prior pulls
-all of them toward zero: in simulations of size-dominated traits the LKJ fits
-reported about half the true genetic correlations and heritabilities, with
-`parametrization = "h2"` as well. `correlation_prior = "size"` writes each
+correlations are large and share a size axis, and an LKJ prior on the traits
+pulls all of them toward zero. The default prior basis removes most of that
+bias. `correlation_prior = "size"` is the alternative that did better for
+strongly integrated traits at small samples (relative error of `G` 0.066
+against 0.22 with 150 individuals), at up to four times the sampling time. It
+writes each
 correlation matrix as one dense size factor plus an LKJ remainder,
 `D (l l' + R) D`, with loadings `l_k = mu + sigma z_k` pooled around a mean
 loading that the data estimate (`rho = mu^2 / (1 + mu^2) ~ Beta(1, 1)`,
 `sigma ~ half-normal(0, 1)`). It is a prior on where the correlations shrink
 to, not a rank reduction. Without a size axis it estimates a small `rho` and
-loses no accuracy against LKJ in the simulations, only speed. `"shared_size"` also makes `G` and `E` share the
+loses no accuracy against LKJ on the traits in the simulations, only speed. `"shared_size"` also makes `G` and `E` share the
 standardized pattern `z`, a weak shared-development assumption on the
-direction of the size axis; it needs an unstructured `E`. Both run with
-`parametrization = "h2"` (selected when not supplied; `"variance"` is an
-error) and unstructured `G`. Sampling is about three times slower than LKJ.
+direction of the size axis; it needs an unstructured `E`. Both need an
+unstructured `G`. Sampling is about three times slower than LKJ.
 Read `integration_G` (relative eigenvalue variance of `corrG`, 0 to 1) and
 `size_loadings_G` like any other parameter: neither depends on an
-orientation. Against `size_shape()`: both remove the LKJ bias; the size prior
+orientation. Against `size_shape()`: both remove the trait-basis LKJ bias; the size prior
 keeps the raw traits, so `fit_loo()` compares it with any other raw-trait fit
 directly.
 
@@ -421,30 +443,25 @@ factor `G` with diagonal `E`, shared-factor and univariate models. LKJ(1) is
 uniform over correlation matrices, not individual correlations; their
 marginals concentrate near zero as the number of traits increases.
 
-`beta_prior` (default `c(1, 1)`) is the prior on h2 for
-`parametrization = "h2"`, on the trait heritabilities for the ordinary factor
-model, and on the factor heritabilities for
-`residual_structure = "shared_factor"`. Both priors are validated **even when the
+`beta_prior` (default `c(1, 1)`) is the prior on h2 for the univariate model,
+on the common axis heritability `h2_common` for the default unstructured model,
+on the trait heritabilities for the unstructured model with
+`prior_basis = "traits"` and the ordinary factor model,
+and on the factor heritabilities for `residual_structure = "shared_factor"`. Both priors are validated **even when the
 configuration does not use them**, and supplying an unused one warns instead of
 erroring. Do not read a warning about an unused prior as a failure.
 
-The ordinary factor model has no `parametrization` switch, because its two scales
-are tied to the phenotypic scale and the prior has to go somewhere: it writes them
-as `s_G = sqrt(h2) s_P` and `s_E = sqrt(1 - h2) s_P`, so `beta_prior` is on `h2`
-and `s_P` is the free scale. The unstructured multivariate model writes the same
-two scales when you ask for `parametrization = "h2"`, and only then. Before 0.7.2
-both multivariate models put independent half-normals on `s_G` and `s_E`, which,
-because the response is standardized and `s_G^2 + s_E^2` is therefore the
-phenotypic variance, is a prior on a circle. The density that induces on h2 is
-`1 / sqrt(h2 (1 - h2))`: about 14% of prior mass below 0.05, 14% above 0.95, and a
-moderate heritability the least likely answer a priori. A fit at a few hundred
-individuals can sit at either end of that range without the data objecting, and
-two fits of the same data can then disagree on `h2` and on every `corrG` by an
-order of magnitude. If a fit reports an `h2` whose interval touches a boundary,
-refit with `parametrization = "h2"` before reading the heritabilities, and treat
-the difference between the two fits as the share of the answer the prior was
-supplying. No sample-size threshold for that has been validated, so it is a check
-and not a rule.
+The univariate, unstructured and ordinary factor models write the genetic and
+residual scales as `s_G = sqrt(h2) s_P` and `s_E = sqrt(1 - h2) s_P`, so
+`beta_prior` is on `h2` and `s_P` is the free scale. Versions up to 0.9.1 could
+instead put independent half-normals on `s_G` and `s_E`
+(`parametrization = "variance"`, then the default), which, because the response
+is standardized and `s_G^2 + s_E^2` is therefore the phenotypic variance, is a
+prior on a circle. The density that induces on h2 is `1 / sqrt(h2 (1 - h2))`:
+about 14% of prior mass below 0.05, 14% above 0.95, and a moderate heritability
+the least likely answer a priori. That option and its argument were removed, so
+a call that passes `parametrization` now fails as an unknown argument, and
+results from older versions can differ from a refit for this reason alone.
 
 ### 5. What is actually identified
 
@@ -486,7 +503,9 @@ Both `plot_prior_posterior()` and `plot_forest()` reconstruct the prior for
 unstructured (including `correlation_prior = "size"` and `"shared_size"`) and
 ordinary factor-G animal fits with complete recorded metadata;
 `animal_prior_draws(k, correlation_prior = "size")` simulates the size prior
-on its own.
+on its own. A fit with a rotated basis, the default, is compared with the prior
+of that basis (`animal_prior_draws(k, prior_basis = attr(fit, "prior_basis"))`),
+which depends on the data through the basis.
 For factor G, they simulate the fitted horseshoe and column decay; `lkj_prior`
 does not set genetic correlations. Shared-factor or custom fits, bare draws
 and older fits missing metadata need explicit `prior` draws in the

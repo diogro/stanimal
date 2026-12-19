@@ -127,10 +127,12 @@ plot_corr(draws_mean(fit, "corrG"), "Posterior mean corrG") +
 
 Size plus the three shape axes span the same space as the four traits, so this
 is the same model in another parametrisation: same number of traits, same `X`
-and `A`. The prior is not invariant, though: the LKJ prior now acts on
-correlations between size and shape rather than between the raw traits, and the
-shape axes are principal components, so their correlations are expected to be
-small. `lkj_prior` stays at 2 to keep the two fits comparable.
+and `A`. With the default `prior_basis` the priors of both fits act on the
+principal axes of the residual phenotypic covariance, so the prior is nearly
+the same in the two parametrisations as well, and they differ only through the
+standardization of the responses. With `prior_basis = "traits"` the LKJ prior
+would act on correlations between size and shape in one fit and between the
+raw traits in the other. `lkj_prior` stays at 2 to keep the two fits comparable.
 
 ```{r size-shape, message = FALSE}
 ss <- size_shape(dat[traits], n_shape = length(traits) - 1L)

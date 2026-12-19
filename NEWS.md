@@ -1,3 +1,51 @@
+# stanimal 0.10.0
+
+* The `parametrization` argument of `lmm_animal()` and `lmm_animal_laplace()`
+  is removed. Every model now writes the genetic and residual scales as a
+  phenotypic scale and a heritability and puts `beta_prior` on the
+  heritability, which was `parametrization = "h2"`. The half-normal priors on
+  the genetic and residual standard deviations (`"variance"`, the old default)
+  are gone, together with the two warnings that recommended switching away
+  from them. This changes the default prior of the univariate and unstructured
+  multivariate models: an unstructured or univariate fit made without the
+  argument now has a flat Beta(1, 1) prior on each heritability instead of the
+  arcsine prior the half-normals implied. In ten replicates of seven simulated
+  scenarios the two priors gave the same recovery and coverage with 600
+  individuals, and the prior on the heritability sampled faster everywhere and
+  was more accurate in most scenarios with 150. A call that still passes
+  `parametrization` fails as an unknown argument: drop it from calls that used
+  `"h2"`, which are otherwise unchanged. Fits no longer record a
+  `parametrization` attribute, and `plot_prior_posterior()` does not rebuild
+  the prior of a fit stored with `"variance"` by an older version, so pass
+  `prior` for those.
+* `animal_prior_draws()` defaults to `beta_prior = c(1, 1)`, the prior of a
+  default fit, and no longer accepts `beta_prior = NULL`, which drew the
+  half-normal ratio.
+* The default prior of the unstructured multivariate model changes.
+  `lmm_animal()` and `lmm_animal_laplace()` gain `prior_basis`, and its default
+  `"phenotypic"` places the scale and LKJ priors on the principal axes of the
+  residual phenotypic covariance, `G = T G_b T'` and `E = T E_b T'`, so the
+  priors shrink `G` toward the shape of `P` and not toward uncorrelated traits.
+  The heritabilities of the axes are pooled toward a common value,
+  `logit(h2_basis) = logit(h2_common) + tau_h2 z`, with `beta_prior` on
+  `h2_common` and `tau_h2 ~ half-normal(0, 0.5)`. The likelihood stays on the
+  traits, so incomplete records, `fit_loo()` and every reported quantity are
+  unchanged, and fits in different bases are compared directly. In ten
+  replicates of seven simulated scenarios with 12 traits the new default
+  recovered `G` where the old one shrank it (traits sharing a size axis:
+  relative error 0.018 against 0.83 with 600 individuals), matched or slightly
+  improved on it without a size axis, and converged in every fit, at the same
+  sampling time. It was slightly worse when heritabilities were near 0.1 (0.34
+  against 0.31) and overestimated mean heritability by about 0.1 with 150
+  individuals. `prior_basis = "traits"` gives the previous default, LKJ and an
+  independent beta prior on each trait heritability. The basis applies to
+  unstructured `G` and `E` with `correlation_prior = "lkj"`, at least two
+  traits and no `model_file`; every other model keeps its priors on the traits.
+  A numeric matrix is used as the basis itself. The matrix used is returned in
+  `attr(fit, "prior_basis")`.
+* `animal_prior_draws()` gains `prior_basis`, and `plot_prior_posterior()` and
+  `plot_forest()` use it to draw the prior of a fit with a rotated basis.
+
 # stanimal 0.9.1
 
 * The package now sits at the root of the repository instead of in `package/`,

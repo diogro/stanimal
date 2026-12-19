@@ -36,15 +36,16 @@ runs <- list(read_run("R/results/size_shape_mixing.csv", 600L),
 common <- Reduce(intersect, lapply(runs, names))
 rows <- do.call(rbind, lapply(runs, `[`, common))
 arm_labels <- c(raw = "raw traits, unstructured",
-                "raw h2" = "raw traits, prior on h2",
                 "raw factor M3" = "raw traits, three factors",
                 "raw size" = "raw traits, size prior",
                 "raw shared size" = "raw traits, shared size prior",
                 ss = "size and shape, LKJ(2)",
                 "ss LKJ(4)" = "size and shape, LKJ(4)")
-arm_colours <- c("#B2182B", "#8C510A", "#EF8A62", "#1B7837", "#7FBF7B",
+arm_colours <- c("#B2182B", "#EF8A62", "#1B7837", "#7FBF7B",
                  "#2166AC", "#67A9CF")
 names(arm_colours) <- arm_labels
+# result files written before the h2 control arm was dropped still carry it
+rows <- rows[rows$arm %in% names(arm_labels), ]
 rows$arm <- factor(arm_labels[rows$arm], arm_labels)
 rows$h2_ratio <- rows$h2_mean_est / rows$h2_mean_true
 rows$rG_ratio <- rows$abs_rG_mean_est / rows$abs_rG_mean_true

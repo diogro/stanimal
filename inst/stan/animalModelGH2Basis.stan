@@ -1,4 +1,41 @@
-// Multivariate animal model parametrized directly by G and E.
+// animalModelGH2.stan with the priors applied in a rotated basis.
+//
+// The data give a K x K matrix `basis` (T), and the covariances are
+//   G = T G_b T',   E = T E_b T',
+// with the scale and LKJ priors of animalModelGH2.stan on G_b and E_b. With T the
+// scaled eigenvectors of the residual phenotypic covariance, G_b + E_b is close
+// to the identity, so the priors shrink G toward the shape of P instead of
+// toward uncorrelated traits.
+//
+// The heritabilities of the basis axes are pooled toward a common value,
+//   logit(h2_basis[k]) = logit(h2_common) + tau_h2 * z_h2[k],  z_h2 ~ N(0, 1),
+// with the beta prior on h2_common and tau_h2 ~ half-normal(0, 0.5). With
+// independent beta priors the likelihood sends the leading axes of P to G and
+// the trailing ones to E at small sample sizes. At tau_h2 = 0 every axis has
+// the same heritability and G is proportional to P. The likelihood is still that of the traits:
+// lambda G + E = T (lambda G_b + E_b) T', so the residuals are rotated by
+// T^{-1} and the log determinant of T is added once per individual. Missing
+// values stay parameters on the trait scale.
+//
+// Generated from animalModelGH2.stan by tools/make_basis_models.py: edit that file or the
+// script, not this one.
+//
+// Multivariate animal model parametrized directly by G and E, with the
+// heritability as a parameter.
+//
+// The genetic and residual scales are written as s_G = sqrt(h2) s_P and
+// s_E = sqrt(1 - h2) s_P, and the beta prior goes on h2. The response is
+// standardized trait by trait, so s_G^2 + s_E^2 is the phenotypic variance of
+// the trait and the data pin it near 1. Independent half-normal priors on s_G
+// and s_E would therefore be priors on a circle, which in terms of h2 is
+// p(h2) ~ 1 / sqrt(h2 (1 - h2)), an arcsine density that piles mass at 0 and
+// at 1.
+//
+// animalModelGH2Basis.stan is generated from this file by
+// tools/make_basis_models.py, and animalModelGH2Size.stan shares its
+// likelihood, missing-data handling and log_lik block, so a change to any of
+// those has to reach all three.
+//
 // Breeding values are marginalized: with A = Q diag(lambda) Q', the rotated
 // records are independent, y*_i ~ MVN(X*_i beta, lambda_i G + E).
 //
@@ -46,8 +83,10 @@ data {
   matrix[N, N] Q; // eigenvectors of the relationship matrix A, as columns
   vector<lower=0>[N] lambda; // matching eigenvalues of A, floored at 0
   real<lower=0> lkj_prior; // LKJ shape for the correlation matrices
+  matrix[K, K] basis; // T: standardized traits = T * basis coordinates
   vector[J] x_mean_weight; // X * x_mean_weight is a column of ones
   int<lower=0, upper=1> unstructured_E; // 1: full residual covariance, 0: diagonal
+  vector<lower=0>[2] beta_prior; // beta prior on the trait heritabilities
 }
 transformed data {
   int E_dim = unstructured_E ? K : 0;
@@ -61,6 +100,8 @@ transformed data {
   vector[J] x_constant_value;
   matrix[N, K] Ys_observed; // rotated standardized responses, gaps at zero
   matrix[N, J] Xs;
+  matrix[K, K] basis_inv_t = inverse(basis)';
+  real log_det_basis = log_determinant(basis);
 
   {
     matrix[N, K] Y_std;
@@ -114,13 +155,22 @@ transformed data {
 }
 parameters {
   matrix[K, J] beta_scaled; // fixed effects on scaled predictors
-  vector<lower=0>[K] s_G; // genetic sds, standardized response scale
+  real<lower=0, upper=1> h2_common; // heritability the axes are pooled toward
+  real<lower=0> tau_h2; // spread of the axis heritabilities, logit scale
+  vector[K] z_h2;
+  vector<lower=0>[K] s_P; // phenotypic sds, standardized response scale
   vector[n_missing] Y_mis; // the gaps, on the standardized response scale
-  vector<lower=0>[K] s_E; // residual sds, standardized response scale
   cholesky_factor_corr[K] L_Omega_G;
   cholesky_factor_corr[E_dim] L_Omega_E;
 }
 transformed parameters {
+  // The two scale vectors, rebuilt from the parameters so that every later
+  // expression keeps its meaning. They are non-negative by construction, so
+  // they carry no lower bound of their own.
+  // heritability of each basis axis, pooled toward h2_common
+  vector<lower=0, upper=1>[K] h2_basis = inv_logit(logit(h2_common) + tau_h2 * z_h2);
+  vector[K] s_G = sqrt(h2_basis) .* s_P; // genetic sds, basis scale
+  vector[K] s_E = sqrt(1 - h2_basis) .* s_P; // residual sds, basis scale
   matrix[K, J] beta; // fixed effects on original predictor and response scales
   for (k in 1:K) {
     for (j in 1:J) {
@@ -181,7 +231,7 @@ model {
     // Fast path: rotate once into the eigenvectors of E^{-1/2} G E^{-1/2}.
     // Column n of W is L_E^{-1} r_n, and Z[n, k] = u_k' L_E^{-1} r_n.
     matrix[K, K] U = eigenvectors_sym(M);
-    matrix[N, K] resid = Ys - Xs * beta_scaled';
+    matrix[N, K] resid = (Ys - Xs * beta_scaled') * basis_inv_t;
     matrix[K, N] W = mdivide_left_tri_low(L_E, resid');
     matrix[N, K] Z = W' * U;
 
@@ -193,17 +243,20 @@ model {
                       + sum(square(Z) ./ denom));
   } else {
     // Robust fallback: per-individual Cholesky of lambda_n G + E.
-    matrix[N, K] mu = Xs * beta_scaled';
+    matrix[N, K] resid = (Ys - Xs * beta_scaled') * basis_inv_t;
     for (n in 1:N)
-      target += multi_normal_cholesky_lpdf(Ys[n] | mu[n],
+      target += multi_normal_cholesky_lpdf(resid[n] | rep_row_vector(0, K),
                                            cholesky_decompose(lambda[n] * G + E));
   }
+  target += -N * log_det_basis; // Jacobian of the rotation, per individual
 
   for (k in 1:K)
     for (j in 1:J)
       beta_scaled[k, j] ~ normal(0, beta_prior_sd[j]);
-  s_G ~ normal(0, 1);
-  s_E ~ normal(0, 1);
+  s_P ~ normal(0, 1);
+  h2_common ~ beta(beta_prior[1], beta_prior[2]);
+  tau_h2 ~ normal(0, 0.5);
+  z_h2 ~ std_normal();
   L_Omega_G ~ lkj_corr_cholesky(lkj_prior);
   if (unstructured_E)
     L_Omega_E ~ lkj_corr_cholesky(lkj_prior);
@@ -212,23 +265,28 @@ generated quantities {
   matrix[K, K] G; // additive genetic covariance, original response scale
   matrix[K, K] E; // residual covariance, original response scale
   matrix[K, K] P; // phenotypic covariance
-  corr_matrix[K] corrG;
-  vector[K] sigma_G = y_sd .* s_G;
-  vector[K] sigma_E = y_sd .* s_E;
-  vector[K] h2;
+  matrix[K, K] corrG;
+  vector[K] sigma_G;
+  vector[K] sigma_E;
+  vector[K] h2; // trait heritability
   vector[N] log_lik;
-  matrix[K, K] G_std = multiply_lower_tri_self_transpose(diag_pre_multiply(s_G, L_Omega_G));
+  // basis-scale covariances, then rotated to the standardized traits
+  matrix[K, K] G_std = quad_form_sym(multiply_lower_tri_self_transpose(diag_pre_multiply(s_G, L_Omega_G)), basis');
   matrix[K, K] E_std;
   if (unstructured_E)
-    E_std = multiply_lower_tri_self_transpose(diag_pre_multiply(s_E, L_Omega_E));
+    E_std = quad_form_sym(multiply_lower_tri_self_transpose(diag_pre_multiply(s_E, L_Omega_E)), basis');
   else
-    E_std = diag_matrix(square(s_E));
+    E_std = quad_form_sym(diag_matrix(square(s_E)), basis');
   G = quad_form_diag(G_std, y_sd);
   E = quad_form_diag(E_std, y_sd);
   P = G + E;
-  corrG = multiply_lower_tri_self_transpose(L_Omega_G);
   for (k in 1:K)
     h2[k] = G[k, k] / P[k, k];
+  sigma_G = sqrt(diagonal(G));
+  sigma_E = sqrt(diagonal(E));
+  for (i in 1:K)
+    for (j in 1:K)
+      corrG[i, j] = G[i, j] / (sigma_G[i] * sigma_G[j]);
 
   {
     // The rotated response belongs here, not to the saved quantities: it is a
@@ -258,7 +316,7 @@ generated quantities {
 
     if (gap > 1e-4 * fmax(d[K], 1.0)) {
       matrix[K, K] U = eigenvectors_sym(Mmat);
-      matrix[N, K] resid = Ys - Xs * beta_scaled';
+      matrix[N, K] resid = (Ys - Xs * beta_scaled') * basis_inv_t;
       matrix[K, N] W = mdivide_left_tri_low(L_E, resid');
       matrix[N, K] Z = W' * U;
       for (n in 1:N) {
@@ -271,7 +329,7 @@ generated quantities {
         }
         log_lik[n] = -0.5 * (K * log(2 * pi())
                              + 2 * sum(log_diag_E)
-                             + log_denom + quad);
+                             + log_denom + quad) - log_det_basis;
       }
     } else {
       matrix[N, K] mu = Xs * beta_scaled';

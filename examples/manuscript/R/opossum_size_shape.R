@@ -16,8 +16,7 @@
 # Fits per subset: unstructured G on the raw traits (LKJ(2)), on the size-shape
 # scores (LKJ(2) and LKJ(4)), a factor G with three factors on the raw traits,
 # and unstructured G on the raw traits under the two size correlation priors
-# (correlation_prior = "size" and "shared_size", stanimal >= 0.9.0, which use
-# parametrization = "h2"). The size-shape draws are back-transformed to the
+# (correlation_prior = "size" and "shared_size", stanimal >= 0.9.0). The size-shape draws are back-transformed to the
 # trait scale. LOO is
 # compared across bases with fit_loo(transform = ), which moves a size-shape
 # fit's leave-one-individual-out terms to the trait scale (stanimal >=
@@ -79,18 +78,24 @@ write.csv(data.frame(subset = rep(names(subsets), each = 12),
 
 ## Fits -------------------------------------------------------------------------
 
+# prior_basis is passed only by the arm that sets it, so every other arm gets
+# the default of its model (the rotated basis for unstructured LKJ fits).
+basis_arg <- function(arm)
+  if (is.null(arm$prior_basis)) list() else list(prior_basis = arm$prior_basis)
 fits <- list(raw = list(basis = "raw", lkj_prior = 2),
+             # the default up to stanimal 0.9.1: LKJ and beta priors on the traits
+             rawtraits = list(basis = "raw", lkj_prior = 2,
+                              prior_basis = "traits"),
              ss = list(basis = "ss", lkj_prior = 2),
              ssLKJ4 = list(basis = "ss", lkj_prior = 4),
              rawfactorM3 = list(basis = "raw", lkj_prior = 2,
                                 genetic_structure = "factor", n_factors = 3L),
              # one size factor per correlation matrix, loadings pooled around
              # a mean loading, plus an LKJ(2) remainder
-             rawsize = list(basis = "raw", lkj_prior = 2, parametrization = "h2",
+             rawsize = list(basis = "raw", lkj_prior = 2,
                             correlation_prior = "size"),
              # the same with one standardized loading pattern shared by G and E
              rawshared = list(basis = "raw", lkj_prior = 2,
-                              parametrization = "h2",
                               correlation_prior = "shared_size"))
 tasks <- expand.grid(subset = names(subsets), fit = names(fits),
                      stringsAsFactors = FALSE)
@@ -116,15 +121,15 @@ run_task <- function(t) {
   ss <- if (spec$basis == "ss") size_shape(d$Y) else NULL
   response <- if (is.null(ss)) d$Y else ss$scores
   elapsed <- system.time(
-    fit <- suppressWarnings(lmm_animal(
+    fit <- suppressWarnings(do.call(lmm_animal, c(list(
       response, d$X, d$A, lkj_prior = spec$lkj_prior, iter = iter,
       warmup = warmup, chains = chains, cores = chains, refresh = 0,
       seed = 20261106L, eigen_A = list(Q = e$vectors, lambda = e$values),
       show_messages = FALSE,
       genetic_structure = spec$genetic_structure %||% "unstructured",
       n_factors = spec$n_factors,
-      parametrization = spec$parametrization %||% "variance",
-      correlation_prior = spec$correlation_prior %||% "lkj")))[["elapsed"]]
+      correlation_prior = spec$correlation_prior %||% "lkj"),
+      basis_arg(spec)))))[["elapsed"]]
   rho <- NULL
   if (!is.null(spec$correlation_prior)) {
     reported <- fit$metadata()$stan_variables
@@ -168,13 +173,12 @@ cat(nrow(tasks), "fits,", nrow(pending), "to run\n")
 if (nrow(pending)) {
   warm <- data_for(low)
   for (f in fits)
-    invisible(suppressWarnings(lmm_animal(
+    invisible(suppressWarnings(do.call(lmm_animal, c(list(
       warm$Y[1:60, ], warm$X[1:60, ], warm$A[1:60, 1:60], iter = 20,
       warmup = 10, chains = 1, refresh = 0, seed = 1, show_messages = FALSE,
       genetic_structure = f$genetic_structure %||% "unstructured",
       n_factors = f$n_factors,
-      parametrization = f$parametrization %||% "variance",
-      correlation_prior = f$correlation_prior %||% "lkj")))
+      correlation_prior = f$correlation_prior %||% "lkj"), basis_arg(f)))))
   status <- parallel::mclapply(seq_len(nrow(pending)), function(i)
     tryCatch(run_task(pending[i, ]), error = function(e)
       paste(pending$subset[i], pending$fit[i], conditionMessage(e))),

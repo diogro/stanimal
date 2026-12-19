@@ -196,8 +196,13 @@ test_that("the animal density is the joint density of the completed data", {
     L_G[i, j] <- get(sprintf("L_Omega_G[%d,%d]", i, j))
     L_E[i, j] <- get(sprintf("L_Omega_E[%d,%d]", i, j))
   }
-  G_std <- diag(get("s_G")) %*% tcrossprod(L_G) %*% diag(get("s_G"))
-  E_std <- diag(get("s_E")) %*% tcrossprod(L_E) %*% diag(get("s_E"))
+  # the default fit has its scales and correlations on a rotated basis
+  basis <- attr(fit, "prior_basis")
+  expect_equal(dim(basis), c(k, k))
+  G_std <- basis %*% diag(get("s_G")) %*% tcrossprod(L_G) %*% diag(get("s_G")) %*%
+    t(basis)
+  E_std <- basis %*% diag(get("s_E")) %*% tcrossprod(L_E) %*% diag(get("s_E")) %*%
+    t(basis)
 
   miss <- is.na(Y)
   Y_std <- Y

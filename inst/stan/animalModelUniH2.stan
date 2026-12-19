@@ -114,8 +114,7 @@ model {
 generated quantities {
   real sigma_G = y_sd * s_total * sqrt(h2);
   real sigma_E = y_sd * s_total * sqrt(1 - h2);
-  // Pointwise log likelihood, through the same density as the variance
-  // parametrization so the two agree on the same data. Term n belongs to rotated
+  // Pointwise log likelihood. Term n belongs to rotated
   // record n, which is individual n only when A has a trivial eigenbasis.
   vector[N] log_lik;
   {

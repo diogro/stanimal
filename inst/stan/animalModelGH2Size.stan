@@ -26,9 +26,9 @@
 // patterns. It needs an unstructured E; with a diagonal E there is no residual
 // size axis and the flag is refused in R.
 //
-// Anything that is not the correlation prior is shared with animalModelGH2.stan
-// (and animalModelG.stan), so a change to the likelihood, the missing-data
-// handling or the log_lik block has to be made in all of them.
+// Anything that is not the correlation prior is shared with
+// animalModelGH2.stan, so a change to the likelihood, the missing-data handling
+// or the log_lik block has to be made in both.
 //
 functions {
   // Cholesky factor of D (l l' + L L') D, D = diag(1 / sqrt(1 + l^2)), from a

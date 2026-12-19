@@ -10,11 +10,8 @@
 #'   below 1 put mass on correlations near +/-1, and a shape of 0 or less is not
 #'   a distribution.
 #' @param trait_names Optional trait names.
-#' @param beta_prior Optional shapes of the beta prior that the
-#'   \code{parametrization = "h2"} models put on the heritability of each
-#'   trait. When given, the heritabilities come from that beta instead of the
-#'   scaled half-normal ratio, because that is the prior the fit uses. The
-#'   genetic correlations are drawn from the LKJ in either case.
+#' @param beta_prior Shapes of the beta prior on the heritability of each
+#'   trait, as in \code{\link{lmm_animal}}.
 #' @param correlation_prior Prior on the genetic correlations, as in
 #'   \code{\link{lmm_animal}}: \code{"lkj"} (default), or \code{"size"} and
 #'   \code{"shared_size"}, which draw each correlation matrix as
@@ -22,16 +19,22 @@
 #'   \eqn{l_k = \mu + \sigma z_k}, \eqn{\mu^2/(1+\mu^2) \sim} Beta(1, 1),
 #'   \eqn{\sigma \sim} half-normal(0, 1) and \eqn{z_k \sim N(0, 1)}. The two
 #'   size priors differ only in how \code{E} shares the loading pattern, so
-#'   they give the same draws here. Both are fitted only with
-#'   \code{parametrization = "h2"}, so the heritabilities come from
-#'   \code{beta_prior}, with \code{c(1, 1)} when it is \code{NULL}. They need
-#'   at least two traits.
+#'   they give the same draws here. They need at least two traits.
+#' @param prior_basis \code{NULL} (default) for priors on the traits, or the
+#'   \code{K} by \code{K} matrix \eqn{T} of a rotated basis, as returned in
+#'   \code{attr(fit, "prior_basis")} by \code{\link{lmm_animal}}. The draws are
+#'   then those of the rotated model: pooled axis heritabilities, half-normal(0,
+#'   1) phenotypic scales and LKJ correlations on the axes, with
+#'   \eqn{G = T G_b T^T} and \eqn{E = T E_b T^T}. Needs
+#'   \code{correlation_prior = "lkj"}. The prior on the traits then depends on
+#'   the data through \eqn{T}.
 #' @return A long data frame with columns \code{type} (\code{"Heritability"} or
 #'   \code{"Genetic correlation"}), \code{parameter} and \code{value}.
-#' @details Standard deviations are half-normal(0, 1) and correlation matrices
-#'   are LKJ(\code{lkj_prior}), as in the Stan models. Fits with
-#'   \code{parametrization = "variance"} use that prior unless \code{beta_prior}
-#'   is given, in which case that beta is the prior on each heritability.
+#' @details Heritabilities are Beta(\code{beta_prior}) and correlation matrices
+#'   are LKJ(\code{lkj_prior}), as in the Stan models. This is the prior on
+#'   the traits. The default unstructured fit of \code{lmm_animal} places its
+#'   priors on a rotated basis, and its prior is drawn by passing that basis as
+#'   \code{prior_basis}.
 #'
 #'   The residual correlation structure of the fit does not enter these draws:
 #'   heritability divides the genetic variance by the phenotypic variance, which
@@ -41,9 +44,10 @@
 #'   argument for it.
 #' @export
 animal_prior_draws <- function(n_traits, n = 4000, lkj_prior = 2,
-                               trait_names = NULL, beta_prior = NULL,
+                               trait_names = NULL, beta_prior = c(1, 1),
                                correlation_prior = c("lkj", "size",
-                                                     "shared_size")) {
+                                                     "shared_size"),
+                               prior_basis = NULL) {
   n_traits <- .check_count(n_traits, "n_traits")
   n <- .check_count(n, "n")
   lkj_prior <- .check_positive(lkj_prior, "lkj_prior")
@@ -54,39 +58,34 @@ animal_prior_draws <- function(n_traits, n = 4000, lkj_prior = 2,
     if (n_traits < 2L)
       stop("`correlation_prior = \"", correlation_prior, "\"` needs at least ",
            "two traits: it is a prior on correlations.", call. = FALSE)
-    # the size priors are fitted with parametrization = "h2" only
-    beta_prior <- beta_prior %||% c(1, 1)
   }
-  if (!is.null(beta_prior)) {
-    beta_prior <- .check_beta_prior(beta_prior)
-    # One beta per trait, and the correlations still come from the LKJ: that is
-    # exactly the prior of the parametrization = "h2" models.
-    h2 <- matrix(stats::rbeta(n * n_traits, beta_prior[1L], beta_prior[2L]),
-                 n, n_traits, dimnames = list(NULL, trait_names))
-    if (n_traits == 1L) return(.long_draws(h2, NULL, "prior"))
-    pairs <- .trait_pairs(trait_names)
-    cors <- matrix(NA_real_, n, nrow(pairs),
-                   dimnames = list(NULL, pairs$parameter))
-    for (i in seq_len(n)) {
-      Og <- if (size_prior) .size_prior_correlation(n_traits, lkj_prior) else
-        .rlkj(n_traits, lkj_prior)
-      cors[i, ] <- Og[cbind(pairs$i, pairs$j)]
-    }
-    return(.long_draws(h2, cors, "prior"))
+  beta_prior <- .check_beta_prior(beta_prior)
+  if (!is.null(prior_basis)) {
+    if (!is.numeric(prior_basis) || !is.matrix(prior_basis) ||
+        any(dim(prior_basis) != n_traits) || any(!is.finite(prior_basis)) ||
+        n_traits < 2L)
+      stop("`prior_basis` must be NULL or a finite ", n_traits, " by ",
+           n_traits, " matrix, for at least two traits.", call. = FALSE)
+    if (size_prior)
+      stop("`prior_basis` cannot be combined with `correlation_prior = \"",
+           correlation_prior, "\"`.", call. = FALSE)
+    return(.basis_prior_draws(n_traits, n, lkj_prior, trait_names, beta_prior,
+                              prior_basis))
   }
-  h2 <- matrix(NA_real_, n, n_traits, dimnames = list(NULL, trait_names))
+  # One beta per trait, and the correlations still come from the LKJ: that is
+  # the prior of the Stan models.
+  h2 <- matrix(stats::rbeta(n * n_traits, beta_prior[1L], beta_prior[2L]),
+               n, n_traits, dimnames = list(NULL, trait_names))
+  if (n_traits == 1L) return(.long_draws(h2, NULL, "prior"))
   pairs <- .trait_pairs(trait_names)
-  cors <- matrix(NA_real_, n, nrow(pairs), dimnames = list(NULL, pairs$parameter))
+  cors <- matrix(NA_real_, n, nrow(pairs),
+                 dimnames = list(NULL, pairs$parameter))
   for (i in seq_len(n)) {
-    sG <- abs(stats::rnorm(n_traits))
-    sE <- abs(stats::rnorm(n_traits))
-    Og <- .rlkj(n_traits, lkj_prior)
-    Gv <- sG^2
-    h2[i, ] <- Gv / (Gv + sE^2)
-    if (n_traits > 1L)
-      cors[i, ] <- Og[cbind(pairs$i, pairs$j)]
+    Og <- if (size_prior) .size_prior_correlation(n_traits, lkj_prior) else
+      .rlkj(n_traits, lkj_prior)
+    cors[i, ] <- Og[cbind(pairs$i, pairs$j)]
   }
-  .long_draws(h2, if (n_traits > 1L) cors, "prior")
+  .long_draws(h2, cors, "prior")
 }
 
 #' Heritability and genetic correlation draws from a fit
@@ -156,20 +155,21 @@ animal_parameter_draws <- function(fit, trait_names = NULL) {
 #' @details Where prior and posterior overlap, the data add little information.
 #'
 #'   The prior is drawn from the model configuration recorded by
-#'   \code{\link{lmm_animal}}, so an \code{"h2"} fit is compared with its beta
-#'   prior on the heritability and an unstructured fit with the LKJ shape it was
-#'   given. A fit with \code{correlation_prior = "size"} or
+#'   \code{\link{lmm_animal}}, so a fit is compared with the beta prior on the
+#'   heritability and the LKJ shape it was given. A fit with \code{correlation_prior = "size"} or
 #'   \code{"shared_size"} is compared with the size-factor prior on its genetic
 #'   correlations (see \code{\link{animal_prior_draws}}); fits made before that
 #'   argument existed are read as LKJ fits. For ordinary factor \code{G}, it simulates the regularized horseshoe
 #'   loadings using the recorded factor count, global scale, slab and column
-#'   decay, then constructs the genetic correlations. The current model uses
-#'   the recorded beta prior on trait heritability; older factor fits recorded as
-#'   \code{"variance"} use independent half-normal genetic and residual scales.
+#'   decay, then constructs the genetic correlations, with the recorded beta
+#'   prior on the trait heritabilities.
 #'   These prior draws use R's random number generator.
 #'
-#'   The shared-factor model and a fit sampled from a custom \code{model_file}
-#'   cannot be reconstructed here. Bare draws and older fits missing configuration
+#'   The shared-factor model, a fit sampled from a custom \code{model_file}
+#'   and a fit stored by a version up to 0.9.1 with half-normal scale priors
+#'   cannot be reconstructed here. A fit with a rotated \code{prior_basis}, the
+#'   default of the unstructured model, is compared with the prior of that
+#'   basis, which depends on the data through the basis. Bare draws and older fits missing configuration
 #'   metadata cannot establish which prior was used either. In each case pass
 #'   \code{prior} with draws from the prior you used, using the same trait names
 #'   as the posterior. The same rules apply to \code{plot_forest()}.
@@ -246,14 +246,13 @@ plot_forest <- function(fit, trait_names = NULL, lkj_prior = NULL,
         (config$factor && any(vapply(config[c("n_factors", "hs_global_scale",
                                              "hs_slab_scale", "column_decay")],
                                     is.null, logical(1)))) ||
-        (identical(config$parametrization, "h2") && is.null(config$h2_prior)))
+        is.null(config$h2_prior))
       stop("The prior cannot be reconstructed: the fit is missing or has ",
            "unrecognized model configuration metadata. Pass `prior` with draws ",
            "from the prior used by the fit.", call. = FALSE)
     if (!config$factor && !is.null(config$lkj_prior))
       config$lkj_prior <- .check_positive(config$lkj_prior, "lkj_prior")
-    if (!is.null(config$h2_prior))
-      config$h2_prior <- .check_beta_prior(config$h2_prior)
+    config$h2_prior <- .check_beta_prior(config$h2_prior)
     if (!is.null(lkj_prior)) {
       if (config$factor)
         warning("`lkj_prior` is ignored for the factor-G prior; genetic ",
@@ -275,7 +274,8 @@ plot_forest <- function(fit, trait_names = NULL, lkj_prior = NULL,
       prior <- animal_prior_draws(length(parameters), n_prior,
                                   lkj_prior %||% config$lkj_prior %||% 2,
                                   parameters, beta_prior = config$h2_prior,
-                                  correlation_prior = config$correlation_prior)
+                                  correlation_prior = config$correlation_prior,
+                                  prior_basis = config$prior_basis)
     }
   } else {
     if (!is.null(lkj_prior))
@@ -294,18 +294,19 @@ plot_forest <- function(fit, trait_names = NULL, lkj_prior = NULL,
 .fit_prior_config <- function(fit) {
   genetic <- attr(fit, "genetic_structure")
   residual <- attr(fit, "residual_structure")
-  parametrization <- attr(fit, "parametrization")
   custom <- attr(fit, "custom_model")
   list(factor = identical(genetic, "factor"),
        shared_factor = identical(residual, "shared_factor"),
        custom = isTRUE(custom),
        known = (identical(genetic, "unstructured") || identical(genetic, "factor")) &&
          (identical(residual, "unstructured") || identical(residual, "diagonal")) &&
-         (identical(parametrization, "variance") || identical(parametrization, "h2")) &&
+         # fits stored by versions up to 0.9.1 could use half-normal scale
+         # priors, which are not the prior simulated below
+         !identical(attr(fit, "parametrization"), "variance") &&
          (attr(fit, "correlation_prior") %||% "lkj") %in%
            c("lkj", "size", "shared_size") &&
          identical(custom, FALSE),
-       parametrization = parametrization,
+       prior_basis = attr(fit, "prior_basis"),
        n_factors = attr(fit, "n_factors"),
        hs_global_scale = attr(fit, "hs_global_scale"),
        hs_slab_scale = attr(fit, "hs_slab_scale"),
@@ -313,7 +314,32 @@ plot_forest <- function(fit, trait_names = NULL, lkj_prior = NULL,
        lkj_prior = attr(fit, "lkj_prior"),
        # fits from before the argument existed all used the LKJ prior
        correlation_prior = attr(fit, "correlation_prior") %||% "lkj",
-       h2_prior = if (identical(parametrization, "h2")) attr(fit, "beta_prior"))
+       h2_prior = attr(fit, "beta_prior"))
+}
+
+# Draws from the prior of animalModelGH2Basis.stan: axis heritabilities pooled
+# on the logit scale, half-normal(0, 1) phenotypic scales and LKJ correlations
+# on the axes, rotated to the traits by the basis. Standardizing the traits
+# rescales rows and columns of G and E, which changes neither heritabilities
+# nor correlations.
+.basis_prior_draws <- function(k, n, eta, traits, beta_prior, basis) {
+  pairs <- .trait_pairs(traits)
+  h2 <- matrix(NA_real_, n, k, dimnames = list(NULL, traits))
+  cors <- matrix(NA_real_, n, nrow(pairs),
+                 dimnames = list(NULL, pairs$parameter))
+  for (i in seq_len(n)) {
+    common <- stats::rbeta(1, beta_prior[1L], beta_prior[2L])
+    h2_axis <- stats::plogis(stats::qlogis(common) +
+                               abs(stats::rnorm(1, 0, 0.5)) * stats::rnorm(k))
+    s_P <- abs(stats::rnorm(k))
+    s_G <- sqrt(h2_axis) * s_P
+    s_E <- sqrt(1 - h2_axis) * s_P
+    G <- basis %*% (.rlkj(k, eta) * tcrossprod(s_G)) %*% t(basis)
+    E <- basis %*% (.rlkj(k, eta) * tcrossprod(s_E)) %*% t(basis)
+    h2[i, ] <- diag(G) / diag(G + E)
+    cors[i, ] <- stats::cov2cor(G)[cbind(pairs$i, pairs$j)]
+  }
+  .long_draws(h2, cors, "prior")
 }
 
 # One draw of the size-factor prior on a correlation matrix, as in
@@ -334,13 +360,7 @@ plot_forest <- function(fit, trait_names = NULL, lkj_prior = NULL,
   hs_slab_scale <- .check_positive(hs_slab_scale, "hs_slab_scale")
   column_decay <- .check_in_range(column_decay, "column_decay", 0, 1,
                                   open_low = TRUE)
-  if (is.null(beta_prior)) {
-    g <- matrix(stats::rnorm(n * k), n, k)
-    e <- matrix(stats::rnorm(n * k), n, k)
-    h2 <- g^2 / (g^2 + e^2)
-  } else {
-    h2 <- matrix(stats::rbeta(n * k, beta_prior[1L], beta_prior[2L]), n, k)
-  }
+  h2 <- matrix(stats::rbeta(n * k, beta_prior[1L], beta_prior[2L]), n, k)
   colnames(h2) <- traits
   pairs <- .trait_pairs(traits)
   cors <- matrix(NA_real_, n, nrow(pairs),

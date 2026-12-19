@@ -9,8 +9,9 @@ animal_prior_draws(
   n = 4000,
   lkj_prior = 2,
   trait_names = NULL,
-  beta_prior = NULL,
-  correlation_prior = c("lkj", "size", "shared_size")
+  beta_prior = c(1, 1),
+  correlation_prior = c("lkj", "size", "shared_size"),
+  prior_basis = NULL
 )
 }
 \arguments{
@@ -24,11 +25,8 @@ a distribution.}
 
 \item{trait_names}{Optional trait names.}
 
-\item{beta_prior}{Optional shapes of the beta prior that the
-\code{parametrization = "h2"} models put on the heritability of each
-trait. When given, the heritabilities come from that beta instead of the
-scaled half-normal ratio, because that is the prior the fit uses. The
-genetic correlations are drawn from the LKJ in either case.}
+\item{beta_prior}{Shapes of the beta prior on the heritability of each
+trait, as in \code{\link{lmm_animal}}.}
 
 \item{correlation_prior}{Prior on the genetic correlations, as in
 \code{\link{lmm_animal}}: \code{"lkj"} (default), or \code{"size"} and
@@ -37,10 +35,16 @@ genetic correlations are drawn from the LKJ in either case.}
 \eqn{l_k = \mu + \sigma z_k}, \eqn{\mu^2/(1+\mu^2) \sim} Beta(1, 1),
 \eqn{\sigma \sim} half-normal(0, 1) and \eqn{z_k \sim N(0, 1)}. The two
 size priors differ only in how \code{E} shares the loading pattern, so
-they give the same draws here. Both are fitted only with
-\code{parametrization = "h2"}, so the heritabilities come from
-\code{beta_prior}, with \code{c(1, 1)} when it is \code{NULL}. They need
-at least two traits.}
+they give the same draws here. They need at least two traits.}
+
+\item{prior_basis}{\code{NULL} (default) for priors on the traits, or the
+\code{K} by \code{K} matrix \eqn{T} of a rotated basis, as returned in
+\code{attr(fit, "prior_basis")} by \code{\link{lmm_animal}}. The draws are
+then those of the rotated model: pooled axis heritabilities, half-normal(0,
+1) phenotypic scales and LKJ correlations on the axes, with
+\eqn{G = T G_b T^T} and \eqn{E = T E_b T^T}. Needs
+\code{correlation_prior = "lkj"}. The prior on the traits then depends on
+the data through \eqn{T}.}
 }
 \value{
 A long data frame with columns \code{type} (\code{"Heritability"} or
@@ -52,10 +56,11 @@ residual covariance matrices and summarises them as heritabilities and
 genetic correlations, which do not depend on the scale of the data.
 }
 \details{
-Standard deviations are half-normal(0, 1) and correlation matrices
-  are LKJ(\code{lkj_prior}), as in the Stan models. Fits with
-  \code{parametrization = "variance"} use that prior unless \code{beta_prior}
-  is given, in which case that beta is the prior on each heritability.
+Heritabilities are Beta(\code{beta_prior}) and correlation matrices
+  are LKJ(\code{lkj_prior}), as in the Stan models. This is the prior on
+  the traits. The default unstructured fit of \code{lmm_animal} places its
+  priors on a rotated basis, and its prior is drawn by passing that basis as
+  \code{prior_basis}.
 
   The residual correlation structure of the fit does not enter these draws:
   heritability divides the genetic variance by the phenotypic variance, which

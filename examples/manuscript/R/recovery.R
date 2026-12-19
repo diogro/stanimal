@@ -92,10 +92,12 @@ model_code <- function(file) {
                   warn = FALSE), collapse = "\n")
 }
 
-cat("Compiling the three Stan programs once, so the timings below measure\n")
+cat("Compiling the four Stan programs once, so the timings below measure\n")
 cat("sampling and not one-time compilation:\n")
-for (file in c("animalModelG.stan", "animalModelGFactor.stan",
-               "animalModelGSharedFactor.stan")) {
+# animalModelGH2Basis.stan is the default unstructured model (prior_basis =
+# "phenotypic"), animalModelGH2.stan the one with the priors on the traits.
+for (file in c("animalModelGH2Basis.stan", "animalModelGH2.stan",
+               "animalModelGFactor.stan", "animalModelGSharedFactor.stan")) {
   stan_file <- cmdstanr::write_stan_file(model_code(file),
                                          dir = stanimal::stan_cache_dir())
   t <- system.time(cmdstanr::cmdstan_model(stan_file))[["elapsed"]]

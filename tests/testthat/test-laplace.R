@@ -171,10 +171,9 @@ test_that("both Laplace fitters match sampler model code and data", {
   )
   cases <- list(
     list(Y = d$Y[, 1, drop = FALSE], args = list()),
-    list(Y = d$Y[, 1, drop = FALSE], args = list(parametrization = "h2",
-                                                  beta_prior = c(2, 5))),
+    list(Y = d$Y[, 1, drop = FALSE], args = list(beta_prior = c(2, 5))),
     list(Y = d$Y, args = list()),
-    list(Y = d$Y, args = list(parametrization = "h2", beta_prior = c(2, 5),
+    list(Y = d$Y, args = list(beta_prior = c(2, 5),
                                residual_structure = "diagonal")),
     list(Y = d$Y, args = list(genetic_structure = "factor", n_factors = 1)),
     list(Y = d$Y, args = list(genetic_structure = "factor", n_factors = 1,
@@ -205,9 +204,10 @@ test_that("Laplace fitters warn about unused model arguments", {
   d <- small_animal_data()
   local_mocked_bindings(.laplace_fit = function(...) stop("capture"),
                         .package = "stanimal")
-  expect_warning(expect_error(lmm_animal_laplace(d$Y, d$X, d$A,
-                                                   beta_prior = c(2, 2)),
-                              "capture"), "`beta_prior`")
+  # every animal model has a beta prior on a heritability, so it is never unused
+  expect_no_warning(expect_error(lmm_animal_laplace(d$Y, d$X, d$A,
+                                                      beta_prior = c(2, 2)),
+                                 "capture"))
   expect_no_warning(expect_error(lmm_animal_laplace(
     d$Y, d$X, d$A, residual_structure = "diagonal", lkj_prior = 3),
     "capture"))
@@ -218,9 +218,6 @@ test_that("Laplace fitters warn about unused model arguments", {
     d$Y, d$X, d$A, genetic_structure = "factor", n_factors = 1,
     residual_structure = "shared_factor", lkj_prior = 3), "capture"),
     "`lkj_prior`")
-  expect_warning(expect_error(lmm_animal_laplace(
-    d$Y, d$X, d$A, genetic_structure = "factor", n_factors = 1,
-    parametrization = "h2"), "capture"), "`parametrization`")
 })
 
 test_that("LKJ use reflects both genetic and residual structures in both fitters", {
@@ -270,7 +267,7 @@ test_that("additional Laplace model structures run with missing responses", {
   d <- small_animal_data()
   d$Y[1, 1] <- NA_real_
   uni <- lmm_animal_laplace(d$Y[, 1, drop = FALSE], d$X, d$A,
-                            parametrization = "h2", draws = 100, seed = 1)
+                            draws = 100, seed = 1)
   expect_true("h2" %in% uni$summary$quantity)
   diagonal <- lmm_animal_laplace(d$Y, d$X, d$A,
                                  residual_structure = "diagonal",

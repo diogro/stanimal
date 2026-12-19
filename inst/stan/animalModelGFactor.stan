@@ -1,7 +1,7 @@
 // Multivariate animal model with a sparse factor structure for G.
 // G = diag(s_G) (Lambda Lambda' + Psi) diag(s_G), with regularized-horseshoe
 // priors on the loadings on the correlation scale.
-// E remains unstructured or diagonal, as in animalModelG.stan.
+// E remains unstructured or diagonal, as in animalModelGH2.stan.
 //
 // The two scale vectors are a reparameterisation of a phenotypic scale and a
 // heritability: s_G = sqrt(h2) s_P and s_E = sqrt(1 - h2) s_P. The response is
@@ -12,7 +12,7 @@
 // 1 and makes a moderate heritability the least likely answer a priori. The
 // parameters below are s_P and h2 instead, so beta_prior is the prior on h2.
 functions {
-  // The rotated response with the gaps filled in. See animalModelG.stan for why
+  // The rotated response with the gaps filled in. See animalModelGH2.stan for why
   // incomplete traits need parameters here instead of per-pattern marginals: a
   // missing value in individual n shifts every rotated record by Q[n, i].
   matrix rotated_response(matrix Ys_observed, matrix Q, vector Y_mis,

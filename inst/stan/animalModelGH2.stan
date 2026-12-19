@@ -1,20 +1,18 @@
 // Multivariate animal model parametrized directly by G and E, with the
 // heritability as a parameter.
 //
-// This file is animalModelG.stan with one change: the genetic and residual
-// scales are written as s_G = sqrt(h2) s_P and s_E = sqrt(1 - h2) s_P, and the
-// beta prior goes on h2. The response is standardized trait by trait, so
-// s_G^2 + s_E^2 is the phenotypic variance of the trait and the data pin it
-// near 1; independent half-normal priors on s_G and s_E are therefore priors on
-// a circle, which in terms of h2 is p(h2) ~ 1 / sqrt(h2 (1 - h2)), an arcsine
-// density that piles mass at 0 and at 1 and makes a moderate heritability the
-// least likely answer a priori. With few individuals the likelihood is too weak
-// to override that, and the fit reports where the prior is dense rather than
-// what the data say.
+// The genetic and residual scales are written as s_G = sqrt(h2) s_P and
+// s_E = sqrt(1 - h2) s_P, and the beta prior goes on h2. The response is
+// standardized trait by trait, so s_G^2 + s_E^2 is the phenotypic variance of
+// the trait and the data pin it near 1. Independent half-normal priors on s_G
+// and s_E would therefore be priors on a circle, which in terms of h2 is
+// p(h2) ~ 1 / sqrt(h2 (1 - h2)), an arcsine density that piles mass at 0 and
+// at 1.
 //
-// Anything that is not the parameterisation is shared with animalModelG.stan,
-// so a change to the likelihood, the missing-data handling or the log_lik block
-// has to be made in both files.
+// animalModelGH2Basis.stan is generated from this file by
+// tools/make_basis_models.py, and animalModelGH2Size.stan shares its
+// likelihood, missing-data handling and log_lik block, so a change to any of
+// those has to reach all three.
 //
 // Breeding values are marginalized: with A = Q diag(lambda) Q', the rotated
 // records are independent, y*_i ~ MVN(X*_i beta, lambda_i G + E).

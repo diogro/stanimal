@@ -1,6 +1,6 @@
 # Every number the opossum section of the Results quotes
 #
-# Reads the five fits cached by R/opossum.R and the two size-shape and two
+# Reads the four fits cached by R/opossum.R and the two size-shape and two
 # size-prior fits of the same traits exported by R/opossum_size_shape.R, and
 # writes, in long format, each
 # quantity the text, the table and the captions use, so none is copied by hand:
@@ -9,9 +9,7 @@
 #   R/results/opossum12_resolved.csv  genetic correlations whose 95% interval
 #                                     excludes zero, per fit
 #   R/results/opossum12_loadings.csv  sign-aligned posterior mean loadings
-#   R/results/opossum12_h2param.csv   per-trait h2 under the two
-#                                     parametrisations of the unstructured model
-#   R/results/opossum12_loo.csv       loo_compare() over the nine fits
+#   R/results/opossum12_loo.csv       loo_compare() over the eight fits
 #
 # The size-shape fits are on the trait scale (back-transformed draws, and LOO
 # terms moved to the trait scale with fit_loo(transform = )), so every
@@ -26,8 +24,8 @@ suppressMessages(library(stanimal))
 
 traits <- readLines("R/results/opossum12_traits.txt")
 K <- length(traits)
-labels <- c("unstructured", "unstructured-lkj1", "unstructured-h2",
-            "factor-M2", "factor-M3", "size-shape", "size-shape-lkj4",
+labels <- c("unstructured", "unstructured-lkj1", "factor-M2",
+            "factor-M3", "size-shape", "size-shape-lkj4",
             "size-prior", "shared-size-prior")
 fits <- lapply(setNames(labels, labels), function(l)
   readRDS(file.path(cache_dir, sprintf("opossum12_%s.rds", l))))
@@ -237,26 +235,6 @@ write.csv(loadings, "R/results/opossum12_loadings.csv", row.names = FALSE)
 cat("Largest Rhat per fit:\n")
 print(fit_rows[, c("fit", "max_rhat", "max_rhat_variable")], row.names = FALSE)
 
-## h2 under the two parametrisations -------------------------------------------
-
-h2_summary <- function(l) {
-  d <- posterior::as_draws_matrix(
-    posterior::subset_draws(fits[[l]]$draws, variable = "h2"))
-  data.frame(mean = colMeans(d),
-             low = apply(d, 2, stats::quantile, 0.025, names = FALSE),
-             high = apply(d, 2, stats::quantile, 0.975, names = FALSE))
-}
-v <- h2_summary("unstructured")
-h <- h2_summary("unstructured-h2")
-h2param <- data.frame(
-  trait = traits,
-  variance = sprintf("%.3f [%.3f, %.3f]", v$mean, v$low, v$high),
-  h2_param = sprintf("%.3f [%.3f, %.3f]", h$mean, h$low, h$high),
-  shift = h$mean - v$mean)
-write.csv(h2param, "R/results/opossum12_h2param.csv", row.names = FALSE)
-cat(sprintf("\nh2 parametrisation: largest shift %s by %.3f\n",
-            traits[which.max(abs(h2param$shift))], max(abs(h2param$shift))))
-
 ## Predictive comparison --------------------------------------------------------
 
 comparison <- as.data.frame(loo::loo_compare(lapply(fits, `[[`, "loo")))
@@ -279,4 +257,4 @@ names(wide) <- sub("^value\\.", "", names(wide))
 print(wide, row.names = FALSE, digits = 3)
 cat("\n")
 print(comparison, row.names = FALSE, digits = 3)
-cat("\nWrote R/results/opossum12_{numbers,resolved,loadings,h2param,loo}.csv\n")
+cat("\nWrote R/results/opossum12_{numbers,resolved,loadings,loo}.csv\n")

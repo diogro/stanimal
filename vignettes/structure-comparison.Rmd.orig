@@ -76,8 +76,9 @@ colnames(Y) <- traits
 ## Fitting the five structures
 
 Every fit uses the same chain settings, the unstructured parts the same LKJ
-prior and the factor parts the same horseshoe, so differences reflect the
-structure. `A` is decomposed once and passed to every fit as `eigen_A`.
+shape and the factor parts the same horseshoe, so differences reflect the
+structure. The fit with unstructured `G` and `E` has its priors on the default
+rotated basis (`prior_basis`), and every other structure has them on the traits. `A` is decomposed once and passed to every fit as `eigen_A`.
 
 ```{r fits, message = FALSE, warning = FALSE}
 e <- eigen(A, symmetric = TRUE)

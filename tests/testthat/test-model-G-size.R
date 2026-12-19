@@ -30,7 +30,6 @@ size_prior_test_fit <- function() {
     matrix(rep(c(0.1, 0.2, 0.3), each = 20), 20, dimnames = list(NULL, vars)))
   attr(fit, "genetic_structure") <- "unstructured"
   attr(fit, "residual_structure") <- "unstructured"
-  attr(fit, "parametrization") <- "h2"
   attr(fit, "custom_model") <- FALSE
   attr(fit, "lkj_prior") <- 2
   attr(fit, "beta_prior") <- c(2, 8)
@@ -54,8 +53,6 @@ test_that("the size priors are refused where they are not defined", {
                "residual_structure = \"unstructured\"")
   expect_error(call(correlation_prior = "size", model_file = "x.stan"),
                "cannot be combined with `model_file`")
-  expect_error(call(correlation_prior = "size", parametrization = "variance"),
-               "only available with `parametrization = \"h2\"`")
   expect_error(call(correlation_prior = "uniform"), "should be one of")
 })
 
@@ -69,11 +66,10 @@ test_that("a size fit uses the h2 model, records its prior and reports the size 
       warns <<- c(warns, conditionMessage(w))
       invokeRestart("muffleWarning")
     })
-  # lkj_prior and beta_prior are both used here, and parametrization was set
+  # lkj_prior and beta_prior are both used here
   expect_false(any(grepl("ignored", warns)))
   expect_clean_fit(fit)
   expect_equal(attr(fit, "correlation_prior"), "size")
-  expect_equal(attr(fit, "parametrization"), "h2")
 
   vars <- fit$metadata()$stan_variables
   expect_true(all(c("rho_G", "rho_E", "sigma_size_G", "sigma_size_E",
@@ -169,7 +165,7 @@ test_that("the size prior draws are the model's prior", {
   q <- animal_prior_draws(4, 4000, lkj_prior = 2, beta_prior = c(2, 8),
                           correlation_prior = "shared_size")
   expect_equal(p$value, q$value)
-  # the size priors only exist with the h2 parametrization: Beta(1, 1) default
+  # Beta(1, 1) is the default prior on the heritabilities
   set.seed(7)
   flat <- animal_prior_draws(3, 4000, correlation_prior = "size")
   expect_lt(abs(mean(flat$value[flat$type == "Heritability"]) - 0.5), 0.02)
@@ -217,8 +213,4 @@ test_that("the Laplace approximation takes the size priors", {
   q <- fit$summary$quantity
   expect_true(all(c("rho_G", "rho_E[1]", "integration_G", "size_loadings_G[a]",
                     "size_loadings_E[d]") %in% q))
-  expect_error(lmm_animal_laplace(sim$Y, sim$X, sim$A,
-                                  correlation_prior = "size",
-                                  parametrization = "variance"),
-               "only available")
 })

@@ -27,7 +27,6 @@ test_that("lmm_animal validates A and flags", {
   expect_error(lmm_animal(Y, X, Asing), "positive definite")
   expect_error(lmm_animal(Y, X, A, blend_A = NA), "blend_A")
   expect_error(lmm_animal(Y, X, A, residual_structure = "bad"), "should be one of")
-  expect_error(lmm_animal(Y, X, A, parametrization = "bad"), "should be one of")
 })
 
 test_that("constant traits are rejected before the model is fitted", {
@@ -104,7 +103,7 @@ test_that("custom model files are read and missing defaults error", {
   f <- tempfile(fileext = ".stan")
   writeLines("parameters { real x; } model { x ~ normal(0, 1); }", f)
   expect_match(stanimal:::.read_animal_model_code(f), "normal\\(0, 1\\)")
-  expect_match(stanimal:::.read_animal_model_code(NULL, "animalModelG.stan"),
+  expect_match(stanimal:::.read_animal_model_code(NULL, "animalModelGH2.stan"),
                "lkj_corr_cholesky")
   expect_match(stanimal:::.read_animal_model_code(NULL, "phenotypicModel.stan"),
                "sigma_P")
@@ -113,9 +112,9 @@ test_that("custom model files are read and missing defaults error", {
 })
 
 test_that("all shipped Stan files are discoverable", {
-  for (f in c("animalModelG.stan", "animalModelGH2.stan",
+  for (f in c("animalModelGH2.stan", "animalModelGH2Basis.stan",
               "animalModelGH2Size.stan", "animalModelGFactor.stan",
-              "animalModelGSharedFactor.stan", "animalModelUni.stan",
+              "animalModelGSharedFactor.stan",
               "animalModelUniH2.stan", "phenotypicModel.stan",
               "phenotypicModelFactor.stan"))
     expect_true(nzchar(stanimal:::.read_animal_model_code(NULL, f)))
@@ -147,8 +146,6 @@ test_that("the sampler arguments are checked the same way everywhere", {
   }
   expect_error(lmm_animal(Y, X, A, blend_A = "yes"), "`blend_A`")
   expect_error(lmm_animal(Y, X, A, chains = 2, cores = 4), "`cores` must not exceed")
-  expect_error(lmm_animal(Y, X, A, parametrization = "h2", beta_prior = 0),
-               "`beta_prior`")
   expect_error(lmm_animal(Y, X, A, beta_prior = 0), "`beta_prior`")
 })
 
@@ -181,23 +178,3 @@ test_that("errors are raised without a call, so they name the argument", {
   expect_null(conditionCall(err))
 })
 
-test_that("a heritability at a boundary suggests the h2 parametrization", {
-  fake <- function(...) {
-    d <- cbind(...)
-    colnames(d) <- paste0("h2[", seq_len(ncol(d)), "]")
-    list(draws = function(variables, format) posterior::as_draws_matrix(d))
-  }
-  expect_warning(stanimal:::.warn_h2_boundary(
-    fake(rep(0.01, 200), rep(0.01, 200))), "parametrization")
-  expect_warning(stanimal:::.warn_h2_boundary(
-    fake(rep(0.99, 200), rep(0.99, 200))), "parametrization")
-  expect_warning(stanimal:::.warn_h2_boundary(
-    fake(rep(0.01, 200), rep(0.4, 200))), "1 of 2")
-  expect_silent(stanimal:::.warn_h2_boundary(
-    fake(rep(0.4, 200), rep(0.4, 200))))
-  # a fit with no h2 in it is not an error
-  expect_silent(stanimal:::.warn_h2_boundary(
-    list(draws = function(variables, format) {
-      posterior::as_draws_matrix(cbind(G = 1:200))
-    })))
-})

@@ -1,9 +1,7 @@
 # Opossum: unstructured against two and three factors, twelve traits
 #
-# Five fits on the same data: unstructured G (LKJ(2), the default), unstructured
-# G with LKJ(1), unstructured G with the h2 parametrisation (a beta prior on the
-# heritabilities instead of half-normals on the two scales), and factor G with
-# two and three factors. Every fit records its leave-one-individual-out LOO
+# Four fits on the same data: unstructured G (LKJ(2), the default), unstructured
+# G with LKJ(1), and factor G with two and three factors. Every fit records its leave-one-individual-out LOO
 # (fit_loo(), stanimal > 0.8.1) and its convergence diagnostics, including the
 # largest Rhat and the parameter it belongs to.
 #
@@ -32,7 +30,7 @@
 # Run from the manuscript root:
 #   Rscript R/opossum.R
 # Writes R/results/opossum12_fits.csv, R/results/opossum12_traits.txt and
-# R/results/opossum12_meta.csv, and caches the five fits as
+# R/results/opossum12_meta.csv, and caches the four fits as
 # $STANIMAL_MS_CACHE/opossum12_<label>.rds. R/opossum_numbers.R and
 # R/opossum_figures.R read those caches.
 
@@ -183,7 +181,8 @@ write.csv(data.frame(stanimal = as.character(packageVersion("stanimal")),
           "R/results/opossum12_meta.csv", row.names = FALSE)
 run("unstructured")
 run("unstructured-lkj1", lkj_prior = 1)
-run("unstructured-h2", parametrization = "h2")
+# the default up to stanimal 0.9.1: LKJ(2) and beta priors on the traits
+run("unstructured-traits", prior_basis = "traits")
 run("factor-M2", genetic_structure = "factor", n_factors = 2)
 run("factor-M3", genetic_structure = "factor", n_factors = 3)
 

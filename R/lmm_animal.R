@@ -31,15 +31,11 @@
 }
 
 # The size priors replace the LKJ prior on the correlations of an unstructured
-# G (and E). They were developed and validated on top of the h2
-# parametrization only, which is also the one with a sensible prior on h2, so
-# there is a single Stan file for them. An unsupplied parametrization becomes
-# "h2" and an explicit "variance" is refused rather than silently changed.
+# G (and E).
 .check_correlation_prior <- function(correlation_prior, k, genetic_structure,
-                                     residual_structure, parametrization,
-                                     parametrization_supplied, model_file) {
+                                     residual_structure, model_file) {
   if (correlation_prior == "lkj")
-    return(list(size = FALSE, shared = FALSE, parametrization = parametrization))
+    return(list(size = FALSE, shared = FALSE))
   what <- paste0("`correlation_prior = \"", correlation_prior, "\"`")
   if (k < 2L)
     stop(what, " needs at least two traits: it is a prior on correlations.",
@@ -53,11 +49,7 @@
          "`correlation_prior = \"size\"`.", call. = FALSE)
   if (!is.null(model_file))
     stop(what, " cannot be combined with `model_file`.", call. = FALSE)
-  if (parametrization_supplied && parametrization != "h2")
-    stop(what, " is only available with `parametrization = \"h2\"`, which ",
-         "it uses when `parametrization` is not supplied.", call. = FALSE)
-  list(size = TRUE, shared = correlation_prior == "shared_size",
-       parametrization = "h2")
+  list(size = TRUE, shared = correlation_prior == "shared_size")
 }
 
 #' Fit linear mixed animal model
@@ -67,8 +59,7 @@
 #' @param X Optional finite numeric fixed-effects matrix with the same rows as Y and full column rank. The default \code{NULL} fits an intercept-only model: one column of ones, named \code{"(Intercept)"}. A matrix must be able to represent a constant (an intercept column, or the 0/1 indicators of every level of a factor), so that the mean of the response can be reported. Continuous columns are centered and scaled internally; returned beta draws use original X units.
 #' @param A Finite symmetric positive-definite relationship matrix matching the rows of Y. A matrix that is only positive semidefinite (duplicated individuals, for example) is rejected; set \code{blend_A = TRUE} to regularize it. When \code{A} and \code{Y} both have row names, they are used to put \code{A} in the order of \code{Y}; names that disagree are an error. Without names the rows are matched by position.
 #' @param lkj_prior Positive shape parameter of the LKJ prior. \code{1} is uniform over correlation matrices, not over each pairwise correlation: their marginal distribution concentrates increasingly around zero as dimension increases. Larger shapes add shrinkage toward zero. For multivariate models it applies to unstructured \code{G}, including with diagonal \code{E}, and to unstructured \code{E}, including with factor \code{G}. It is unused for factor \code{G} with diagonal \code{E}, shared-factor and univariate models; explicitly supplying it there warns.
-#' @param beta_prior Parameters of the beta prior on h2. Used by the univariate model with \code{parametrization = "h2"}, by the unstructured multivariate model with \code{parametrization = "h2"}, by the ordinary factor model for the trait heritabilities, and by the shared-factor model for the factor heritabilities. The default \code{c(1, 1)} is flat on h2 and on each factor heritability. It is validated for every model; explicitly supplying it where it is not used warns that it is ignored.
-#' @param parametrization Which parameters carry the prior. \code{"variance"} (default) estimates the genetic and residual standard deviations with half-normal priors and derives h2. \code{"h2"} estimates a phenotypic standard deviation and a heritability per trait, and puts the beta prior (\code{beta_prior}) on h2. It is available for the univariate models and for the unstructured multivariate model, and the two differ only in the prior they imply on h2: because the response is standardized trait by trait, \eqn{s_G^2 + s_E^2} is the phenotypic variance, so the half-normal priors of \code{"variance"} are priors on a circle and they induce \eqn{p(h^2) \propto 1/\sqrt{h^2(1-h^2)}}, a density whose mass sits at the two ends. The two parameterizations agree when the data are informative and separate when they are not, so prefer \code{"h2"} when there are few individuals relative to the number of traits, when h2 is the object of inference rather than \code{G}, or when a \code{"variance"} fit puts its heritabilities against 0 or 1. No sample-size threshold has been validated, so treat that as a reason to check rather than a rule. The ordinary factor model has no switch: its scales are locked to the phenotypic scale and it always puts the beta prior on the trait heritabilities. Supplying this argument for the factor or shared-factor model warns that it is ignored, and a univariate \code{"variance"} fit with low E-BFMI already warns and suggests \code{"h2"}.
+#' @param beta_prior Parameters of the beta prior on h2. Used by the univariate model, the unstructured multivariate model and the ordinary factor model for the trait heritabilities, and by the shared-factor model for the factor heritabilities. The default \code{c(1, 1)} is flat on h2 and on each factor heritability. With a rotated \code{prior_basis}, the default of the unstructured multivariate model, it is the prior on the common heritability that the basis axes are pooled toward.
 #' @param iter Number of MCMC iterations, a whole number.
 #' @param warmup Number of warmup iterations, a whole number smaller than \code{iter}.
 #' @param chains Number of chains to run, a whole number.
@@ -77,13 +68,14 @@
 #' @param control Named list of sampler controls, passed to whichever engine runs: \code{adapt_delta}, \code{adapt_engaged}, \code{max_treedepth}, \code{step_size} (rstan's \code{stepsize} is accepted), \code{init_buffer}, \code{term_buffer}, \code{window} and \code{metric}. Any other name is an error, so a control is never silently ignored. The default \code{NULL} uses \code{list(adapt_delta = 0.9)} for \code{genetic_structure = "factor"} with an unstructured or diagonal residual, and \code{list(adapt_delta = 0.99)} otherwise: unstructured \code{G} on small samples and shared-factor fits diverge at 0.9. A list you supply replaces the default entirely.
 #' @param cmd_stan Logical, use cmdstanr. If FALSE, uses rstan. Both engines are suggested packages: when cmdstanr is not installed the fit falls back to rstan with a warning, and when neither is installed the fit errors.
 #' @param blend_A If TRUE, replace A with 0.99 * A + 0.01 * I before fitting, making singular A positive definite.
-#' @param eigen_A Optional eigendecomposition of \code{A}, a list with elements \code{Q} (the \eqn{N \times N} orthonormal eigenvectors, as columns) and \code{lambda} (the \code{N} matching eigenvalues), for example \code{e <- eigen(A, symmetric = TRUE); list(Q = e$vectors, lambda = e$values)}. The models never decompose \code{A} themselves: without \code{eigen_A} it is decomposed once per fit in R. Supplying it skips that step, so a caller that fits many models on the same relationship matrix (one per trait subset, say) pays the \code{O(N^3)} decomposition once. It must be the decomposition of \code{A} in the row order of \code{A} as passed; rows are reordered along with \code{A} when \code{A} and \code{Y} are matched by name, and \code{blend_A} is applied to the eigenvalues. Eigenvalues and eigenvectors need only be consistently paired, not in any particular order, though the order sets the order of the rotated records that \code{log_lik} refers to. The pair is checked against \code{A} (reconstruction and orthonormality, on two probe vectors) before fitting. Works with every structure and parametrization.
+#' @param eigen_A Optional eigendecomposition of \code{A}, a list with elements \code{Q} (the \eqn{N \times N} orthonormal eigenvectors, as columns) and \code{lambda} (the \code{N} matching eigenvalues), for example \code{e <- eigen(A, symmetric = TRUE); list(Q = e$vectors, lambda = e$values)}. The models never decompose \code{A} themselves: without \code{eigen_A} it is decomposed once per fit in R. Supplying it skips that step, so a caller that fits many models on the same relationship matrix (one per trait subset, say) pays the \code{O(N^3)} decomposition once. It must be the decomposition of \code{A} in the row order of \code{A} as passed; rows are reordered along with \code{A} when \code{A} and \code{Y} are matched by name, and \code{blend_A} is applied to the eigenvalues. Eigenvalues and eigenvectors need only be consistently paired, not in any particular order, though the order sets the order of the rotated records that \code{log_lik} refers to. The pair is checked against \code{A} (reconstruction and orthonormality, on two probe vectors) before fitting. Works with every structure.
 #' @param residual_structure Residual covariance for multivariate fits: "unstructured" (default, full covariance between traits), "diagonal", or "shared_factor". With a diagonal residual, environmental covariances between traits are absorbed into the genetic covariance and inflate heritability, so "unstructured" is recommended when estimating G without a factor model. "shared_factor" requires \code{genetic_structure = "factor"} and fits the shared-factor model \eqn{G = \Lambda \mathrm{diag}(h^2_\text{factor}) \Lambda^T + \Psi_G}, \eqn{E = \Lambda \mathrm{diag}(1 - h^2_\text{factor}) \Lambda^T + \Psi_E}, so the same latent factors explain genetic and residual covariance and each factor has a heritability.
 #' @param genetic_structure Genetic covariance for multivariate fits: "unstructured" (default, direct scales and LKJ correlation) or "factor", which uses the sparse factor model \eqn{G = \mathrm{diag}(s_G)(\Lambda\Lambda^T + \Psi)\mathrm{diag}(s_G)} on the correlation scale. The factor model gives loadings regularized-horseshoe priors for automatic shrinkage; loadings are not exactly zero. The ordinary factor model reports \code{loadings}, \code{factor_magnitude}, \code{uniqueness}, \code{communality} and \code{s_G}. With \code{residual_structure = "shared_factor"} the same loadings also structure E, and the fit reports \code{loadings}, \code{factor_magnitude}, \code{factor_heritability}, \code{genetic_uniqueness}, \code{residual_uniqueness}, \code{uniqueness} and \code{communality}. It is available only for multivariate fits and is not compatible with \code{model_file}.
 #' @param n_factors Number of factors when \code{genetic_structure = "factor"}; for \code{residual_structure = "shared_factor"} these are shared by \code{G} and \code{E}. It is a whole number between 1 and the number of traits minus one. If \code{NULL}, the factor model falls back to \code{min(K - 1, max(2, floor(sqrt(K))), 20)} and warns with the value; that fallback depends only on the number of traits, so use \code{\link{suggest_n_factors}} to choose it from the data when the factors themselves are meant to be interpreted. Ignored otherwise.
 #' @param hs_global_scale,hs_slab_scale Positive scales of the regularized-horseshoe prior on factor loadings: the global half-Cauchy scale and the slab scale, which limits the loading's prior standard deviation rather than bounding its realized value. For ordinary factor G, communality is \eqn{q/(1+q)}, where \eqn{q} is the random sum of squared unnormalized loadings. Its prior distribution depends on both scales, the local scales, the number of factors and column decay; it is not determined by the slab alone. The shared-factor model does not row-normalize its loadings, so its communality is a sum of squares on the standardized response scale, not a correlation-scale proportion. Report the settings, especially where data are weak. These arguments are only used by \code{genetic_structure = "factor"}; explicitly supplying them elsewhere warns. See Piironen and Vehtari (2017) on choosing the global scale.
 #' @param column_decay Standard-deviation multiplier for successive factor columns, between 0 and 1. Column \code{m} is multiplied by \code{column_decay^(m - 1)}, so values below 1 favour decreasing factor magnitudes and make the factor labels interpretable. The default 0.8 orders the columns without forcing a strict hierarchy; with \code{column_decay = 1} the columns are exchangeable a priori and their labels are free to swap between chains. How strong the decay needs to be depends on how many columns have to be told apart: with two columns of comparable size 0.8 is often too mild and 0.5 is what separates them, while a strong decay works against a model with many columns, because \code{0.5^(m - 1)} cuts the prior of the fifth column to a sixteenth of the first. This is a deterministic prior on the column order, not a learned decay parameter; it is used by both factor structures, including the shared-factor model. Explicitly supplying it outside \code{genetic_structure = "factor"} warns that it is ignored.
-#' @param correlation_prior Prior on the genetic and residual correlation matrices of the unstructured multivariate model. \code{"lkj"} (default) is LKJ(\code{lkj_prior}), which shrinks every correlation toward zero. \code{"size"} writes each correlation matrix as one dense size factor plus an LKJ remainder, \eqn{\Omega = D(ll^T + R)D} with \eqn{R \sim} LKJ(\code{lkj_prior}) and \eqn{D} the row normalisation, and estimates where the correlations are shrunk to: the size loadings \eqn{l_k = \mu + \sigma z_k} are pooled around a mean loading with \eqn{\rho = \mu^2/(1+\mu^2) \sim} Beta(1, 1), \eqn{\sigma \sim} half-normal(0, 1) and \eqn{z_k \sim N(0, 1)}. \code{G} and \code{E} each get their own. \code{"shared_size"} is the same with one standardized pattern \eqn{z} shared by \code{G} and \code{E}, so the genetic and residual size axes deviate from equal loadings in the same direction, each with its own mean loading and spread; it needs \code{residual_structure = "unstructured"}. Neither lowers the rank: the factor moves the point the prior shrinks toward, and with \eqn{\rho = \sigma = 0} the prior is the LKJ one. Use them for traits that share a size axis (many measurements of one structure), where LKJ pulls large correlations, and with them the heritabilities, toward zero. Both need \code{genetic_structure = "unstructured"}, cannot be combined with \code{model_file}, and use \code{parametrization = "h2"}: leaving \code{parametrization} unset selects it, and asking for \code{"variance"} is an error. The fits add \code{rho_G}, \code{rho_E}, \code{sigma_size_G}, \code{sigma_size_E}, the size loadings on the correlation scale \code{size_loadings_G} and \code{size_loadings_E}, and \code{integration_G} and \code{integration_E}, the relative eigenvalue variance of each correlation matrix (0 for no correlation, 1 for a single axis). Sampling is slower than with \code{"lkj"}, about three times in the tests.
+#' @param prior_basis The axes on which the scale and LKJ priors of the unstructured multivariate model act. \code{"phenotypic"} (default) is the principal axes of the residual phenotypic covariance: \eqn{G = T G_b T^T} and \eqn{E = T E_b T^T}, with \eqn{T} the eigenvectors of the residual phenotypic covariance of the standardized traits scaled by the square roots of their eigenvalues, and the priors on \eqn{G_b} and \eqn{E_b}. Because \eqn{G_b + E_b} is then close to the identity, the priors shrink \code{G} toward the shape of \code{P} rather than toward uncorrelated traits, which is what the LKJ prior does to strongly integrated traits when it acts on the traits themselves. The heritabilities of the axes (\code{h2_basis}) are pooled toward a common value: \eqn{\mathrm{logit}(h^2_k) = \mathrm{logit}(h^2_c) + \tau z_k} with \eqn{z_k \sim N(0, 1)}, \eqn{h^2_c \sim} Beta(\code{beta_prior}) (\code{h2_common}) and \eqn{\tau \sim} half-normal(0, 0.5) (\code{tau_h2}). The trait heritabilities \code{h2} are derived. The likelihood is unchanged and stays on the traits, so incomplete records, \code{fit_loo()} and every reported quantity are those of the traits, and fits in different bases are compared directly. \code{"traits"} puts the priors on the traits themselves, with an independent Beta(\code{beta_prior}) prior on each trait heritability, which was the default up to version 0.9.1. A numeric \code{K} by \code{K} matrix is used as \eqn{T} itself, on the scale of the standardized traits. A rotated basis needs unstructured \code{G} and \code{E}, \code{correlation_prior = "lkj"}, at least two traits and no \code{model_file}. Every other model has its priors on the traits, and for those the default is \code{"traits"}. With incomplete records \code{"phenotypic"} needs every pair of traits observed together in at least two individuals. The matrix used is returned in \code{attr(fit, "prior_basis")}.
+#' @param correlation_prior Prior on the genetic and residual correlation matrices of the unstructured multivariate model. \code{"lkj"} (default) is LKJ(\code{lkj_prior}), which shrinks every correlation toward zero. \code{"size"} writes each correlation matrix as one dense size factor plus an LKJ remainder, \eqn{\Omega = D(ll^T + R)D} with \eqn{R \sim} LKJ(\code{lkj_prior}) and \eqn{D} the row normalisation, and estimates where the correlations are shrunk to: the size loadings \eqn{l_k = \mu + \sigma z_k} are pooled around a mean loading with \eqn{\rho = \mu^2/(1+\mu^2) \sim} Beta(1, 1), \eqn{\sigma \sim} half-normal(0, 1) and \eqn{z_k \sim N(0, 1)}. \code{G} and \code{E} each get their own. \code{"shared_size"} is the same with one standardized pattern \eqn{z} shared by \code{G} and \code{E}, so the genetic and residual size axes deviate from equal loadings in the same direction, each with its own mean loading and spread; it needs \code{residual_structure = "unstructured"}. Neither lowers the rank: the factor moves the point the prior shrinks toward, and with \eqn{\rho = \sigma = 0} the prior is the LKJ one. Use them for traits that share a size axis (many measurements of one structure), where LKJ pulls large correlations, and with them the heritabilities, toward zero. Both need \code{genetic_structure = "unstructured"} and cannot be combined with \code{model_file}. The fits add \code{rho_G}, \code{rho_E}, \code{sigma_size_G}, \code{sigma_size_E}, the size loadings on the correlation scale \code{size_loadings_G} and \code{size_loadings_E}, and \code{integration_G} and \code{integration_E}, the relative eigenvalue variance of each correlation matrix (0 for no correlation, 1 for a single axis). Sampling is slower than with \code{"lkj"}, about three times in the tests.
 #' @param ... additional parameters for stan sampling
 #' @return With \code{cmd_stan = TRUE}, a \code{CmdStanMCMC} object from cmdstanr: use \code{fit$draws()} (a \code{posterior} draws array) and \code{fit$summary()}, and pass these, or the fit itself, to bayesplot (e.g. \code{bayesplot::mcmc_trace(fit$draws("h2"))}, \code{bayesplot::nuts_params(fit)}). Fixed effects are \code{beta[j]} (univariate) or \code{beta[trait,j]} for column \code{j} of \code{X}; use \code{\link{rename_beta}} to get draws named after the columns of \code{X}. Use \code{\link{fit_draws}} to reshape the draws into trait by trait by draw arrays, and \code{\link{draws_mean}} or \code{\link{draws_quantile}} for posterior summaries that are already matrices. Factor fits also expose \code{loadings}, \code{factor_magnitude}, \code{uniqueness} and \code{communality}; shared-factor fits add \code{factor_heritability}, \code{genetic_uniqueness} and \code{residual_uniqueness}. With \code{cmd_stan = FALSE}, a \code{stanfit} object whose \code{beta} draws are named after the columns of \code{X}.
 #' Multivariate fits report \code{G}, \code{E}, \code{P = G + E}, \code{corrG},
@@ -154,9 +146,9 @@
 #' \code{factor_magnitude} as factor by draw matrices, and the uniqueness and
 #' communality vectors as trait by draw matrices.
 #'
-#' @details By default the models estimate the additive genetic and residual standard deviations (\code{sigma_G}, \code{sigma_E}) directly, with half-normal priors on the standardized response scale, and report \code{h2} as a derived quantity. With \code{parametrization = "h2"}, and always in the ordinary factor model, the two scales are written as \eqn{s_G = \sqrt{h^2}s_P} and \eqn{s_E = \sqrt{1-h^2}s_P} instead, so \code{beta_prior} is a prior on the trait heritabilities and \eqn{s_P} is the phenotypic scale. The multivariate model estimates the additive genetic covariance matrix \code{G} and the residual covariance \code{E} directly, each as scales times an LKJ-distributed correlation matrix (\code{lkj_prior}), with half-normal priors on the scales of the standardized responses. With \code{genetic_structure = "factor"}, \code{G} is instead \eqn{\mathrm{diag}(s_G)(\Lambda\Lambda^T + \Psi)\mathrm{diag}(s_G)}, where the loadings \eqn{\Lambda} have regularized-horseshoe priors and \eqn{\Psi} is diagonal on the correlation scale; the default global shrinkage is \code{hs_global_scale = 1}. With \code{residual_structure = "shared_factor"}, the same loadings enter both covariances: \eqn{G = \Lambda\mathrm{diag}(h^2_\text{factor})\Lambda^T + \mathrm{diag}(\psi_G)} and \eqn{E = \Lambda\mathrm{diag}(1 - h^2_\text{factor})\Lambda^T + \mathrm{diag}(\psi_E)}, with the beta prior on the factor heritabilities controlled by \code{beta_prior}. The optional \code{column_decay} multiplies the prior standard deviation of factor column \eqn{m} by \code{column_decay^(m - 1)}, which favours factors in decreasing order without adding a learned decay parameter. Breeding values are marginalized using the eigendecomposition of \code{A}: the response and the design are rotated by its eigenvectors and the likelihood is computed on the rotated records, with the eigenvalues entering through the per-record covariance. No per-individual random effects are needed, which is why a singular \code{A} can be fitted once it is regularized with \code{blend_A = TRUE}. Returned quantities (original response scale) are \code{G}, \code{E}, \code{P = G + E}, \code{corrG}, \code{sigma_G}, \code{sigma_E} and \code{h2 = diag(G) / diag(P)}.
+#' @details Every model writes the genetic and residual scales of the standardized response as \eqn{s_G = \sqrt{h^2}s_P} and \eqn{s_E = \sqrt{1-h^2}s_P}, with a half-normal prior on the phenotypic scale \eqn{s_P} and \code{beta_prior} on the heritability. The multivariate model estimates the additive genetic covariance matrix \code{G} and the residual covariance \code{E} directly, each as scales times an LKJ-distributed correlation matrix (\code{lkj_prior}), with the scales as above. With \code{genetic_structure = "factor"}, \code{G} is instead \eqn{\mathrm{diag}(s_G)(\Lambda\Lambda^T + \Psi)\mathrm{diag}(s_G)}, where the loadings \eqn{\Lambda} have regularized-horseshoe priors and \eqn{\Psi} is diagonal on the correlation scale; the default global shrinkage is \code{hs_global_scale = 1}. With \code{residual_structure = "shared_factor"}, the same loadings enter both covariances: \eqn{G = \Lambda\mathrm{diag}(h^2_\text{factor})\Lambda^T + \mathrm{diag}(\psi_G)} and \eqn{E = \Lambda\mathrm{diag}(1 - h^2_\text{factor})\Lambda^T + \mathrm{diag}(\psi_E)}, with the beta prior on the factor heritabilities controlled by \code{beta_prior}. The optional \code{column_decay} multiplies the prior standard deviation of factor column \eqn{m} by \code{column_decay^(m - 1)}, which favours factors in decreasing order without adding a learned decay parameter. Breeding values are marginalized using the eigendecomposition of \code{A}: the response and the design are rotated by its eigenvectors and the likelihood is computed on the rotated records, with the eigenvalues entering through the per-record covariance. No per-individual random effects are needed, which is why a singular \code{A} can be fitted once it is regularized with \code{blend_A = TRUE}. Returned quantities (original response scale) are \code{G}, \code{E}, \code{P = G + E}, \code{corrG}, \code{sigma_G}, \code{sigma_E} and \code{h2 = diag(G) / diag(P)}.
 #'
-#' With \code{parametrization = "h2"}, and always in the ordinary factor model, the scales are written as a phenotypic scale and a heritability rather than as two standard deviations, because the response is standardized trait by trait and the two scales are tied to its variance. That makes \eqn{s_G^2 + s_E^2} the phenotypic variance of the trait and fixes it near 1, so half-normal priors on \eqn{s_G} and on \eqn{s_E} are priors on a circle. The density they induce on \eqn{h^2} is proportional to \eqn{1/\sqrt{h^2(1-h^2)}}, an arcsine prior that puts about 14 percent of its mass below 0.05 and 14 percent above 0.95, which makes a moderate heritability the least likely answer a priori. With few individuals the likelihood is weak enough for that to show through, and a fit can then sit at either end of the interval. Writing the scales as \eqn{s_G = \sqrt{h^2}s_P} and \eqn{s_E = \sqrt{1-h^2}s_P} puts \code{beta_prior} on \eqn{h^2} directly, so the prior applied is the one that was asked for, and \eqn{s_P} is the well-determined quantity that is left.
+#' The prior goes on the heritability because the response is standardized trait by trait, which makes \eqn{s_G^2 + s_E^2} the phenotypic variance of the trait and fixes it near 1. Independent half-normal priors on \eqn{s_G} and \eqn{s_E}, which versions up to 0.9.1 used by default, are then priors on a circle, and the density they induce on \eqn{h^2} is proportional to \eqn{1/\sqrt{h^2(1-h^2)}}, with about 14 percent of its mass below 0.05 and 14 percent above 0.95. In simulations the two gave the same answers with 600 individuals, and the prior on the heritability sampled faster and was more accurate with 150.
 #'
 #' The per-individual likelihoods are whitened by the residual Cholesky factor and rotated into a single eigendecomposition of \code{E^{-1/2} G E^{-1/2}}, so each evaluation costs \code{O(N K^2 + K^3)} rather than \code{O(N K^3)}. This lets the multivariate model scale to dozens of traits without a Cholesky factorization per individual. When the eigenvalues of that matrix are nearly coincident (for example at initialization, or when \code{G} is roughly proportional to \code{E}) the model automatically falls back to a per-individual Cholesky evaluation, which has a well-behaved gradient.
 #'
@@ -211,8 +203,8 @@
 #' fit$summary(c("G", "E", "h2"))
 #' round(draws_mean(fit, "G"), 2)
 #'
-#' # Univariate model with the h2 parametrization
-#' fit_h2 <- lmm_animal(Y[, 1], X, A, parametrization = "h2",
+#' # Univariate model, with an informative prior on the heritability
+#' fit_h2 <- lmm_animal(Y[, 1], X, A, beta_prior = c(2, 2),
 #'                      iter = 1000, warmup = 500,
 #'                      chains = 2, cores = 2)
 #'
@@ -233,7 +225,6 @@
 #' @export
 #' @author Diogo Melo
 lmm_animal = function(Y, X = NULL, A, lkj_prior = 2, beta_prior = c(1, 1),
-                      parametrization = c("variance", "h2"),
                       iter = 3000, warmup = floor(iter/2), 
                       chains = 4, cores = chains, model_file = NULL, control = NULL, 
                       cmd_stan = TRUE, blend_A = FALSE,
@@ -244,16 +235,15 @@ lmm_animal = function(Y, X = NULL, A, lkj_prior = 2, beta_prior = c(1, 1),
                       hs_slab_scale = 1, column_decay = 0.8,
                       eigen_A = NULL,
                       correlation_prior = c("lkj", "size", "shared_size"),
+                      prior_basis = "phenotypic",
                       ...){
-  beta_prior_supplied <- !missing(beta_prior)
+  prior_basis_supplied <- !missing(prior_basis)
   lkj_prior_supplied <- !missing(lkj_prior)
   hs_global_scale_supplied <- !missing(hs_global_scale)
   hs_slab_scale_supplied <- !missing(hs_slab_scale)
   column_decay_supplied <- !missing(column_decay)
-  parametrization_supplied <- !missing(parametrization)
   residual_structure <- match.arg(residual_structure)
   genetic_structure <- match.arg(genetic_structure)
-  parametrization <- match.arg(parametrization)
   correlation_prior <- match.arg(correlation_prior)
   # adapt_delta 0.9 only where it was clean: factor G fits ran 2-3x faster
   # with no divergences. Unstructured G diverged at 0.9 in about half of the
@@ -285,13 +275,18 @@ lmm_animal = function(Y, X = NULL, A, lkj_prior = 2, beta_prior = c(1, 1),
   shared_factor_model <- factor_model && residual_structure == "shared_factor"
   size_prior <- .check_correlation_prior(correlation_prior, ncol(Y),
                                         genetic_structure, residual_structure,
-                                        parametrization, parametrization_supplied,
                                         model_file)
-  parametrization <- size_prior$parametrization
-  # The ordinary factor model has no choice about its parameters, so this only
-  # distinguishes the two parameterisations of the unstructured multivariate
-  # model. Trait h2 is what the beta prior is about either way.
-  h2_param <- ncol(Y) > 1L && !factor_model && parametrization == "h2"
+  # The rotated basis is the default of the unstructured multivariate model
+  # with the LKJ prior, the only model it is defined for. Every other model
+  # keeps its priors on the traits unless a basis was asked for by name, which
+  # then fails with the reason.
+  if (!prior_basis_supplied &&
+      (ncol(Y) < 2L || genetic_structure != "unstructured" ||
+       residual_structure != "unstructured" || correlation_prior != "lkj" ||
+       !is.null(model_file)))
+    prior_basis <- "traits"
+  basis <- .check_prior_basis(prior_basis, Y, X, missing, genetic_structure,
+                              residual_structure, correlation_prior, model_file)
   if (factor_model) {
     if (ncol(Y) < 2L)
       stop("`genetic_structure = \"factor\"` needs at least two traits.",
@@ -315,15 +310,9 @@ lmm_animal = function(Y, X = NULL, A, lkj_prior = 2, beta_prior = c(1, 1),
            call. = FALSE)
   }
 
-  beta_used <- (ncol(Y) == 1L && parametrization == "h2") || factor_model ||
-    h2_param
   lkj_used <- .animal_lkj_used(ncol(Y), genetic_structure, residual_structure)
   factor_used <- factor_model
-  .warn_ignored(beta_prior_supplied, beta_used, "beta_prior")
   .warn_ignored(lkj_prior_supplied, lkj_used, "lkj_prior")
-  # the factor model has no choice of parameterisation, so the argument applies
-  # to every other fit, univariate or not
-  .warn_ignored(parametrization_supplied, !factor_model, "parametrization")
   .warn_ignored(hs_global_scale_supplied, factor_used, "hs_global_scale")
   .warn_ignored(hs_slab_scale_supplied, factor_used, "hs_slab_scale")
   .warn_ignored(column_decay_supplied, factor_used, "column_decay")
@@ -345,9 +334,8 @@ lmm_animal = function(Y, X = NULL, A, lkj_prior = 2, beta_prior = c(1, 1),
                      n_missing = missing$n_missing,
                      mis_row = as.array(missing$mis_row),
                      x_mean_weight = YX$x_mean_weight)
-    uni_file <- if(parametrization == "h2") "animalModelUniH2.stan" else "animalModelUni.stan"
-    if(parametrization == "h2")
-      stan_data$beta_prior <- beta_prior
+    uni_file <- "animalModelUniH2.stan"
+    stan_data$beta_prior <- beta_prior
     # a custom model may still declare A; extra data are ignored
     if (!is.null(model_file)) stan_data$A <- A
     model_code <- .read_animal_model_code(model_file, uni_file)
@@ -365,10 +353,6 @@ lmm_animal = function(Y, X = NULL, A, lkj_prior = 2, beta_prior = c(1, 1),
       )
       fit = .rstan_sample(model, stan_data, iter, warmup, chains, control, ...)
       fit <- .rename_fixed_effect_draws(fit, X, ncol(Y))
-    }
-    if(parametrization == "variance") {
-      .warn_low_bfmi(fit)
-      .warn_h2_boundary(fit)
     }
   } else{
     stan_data = list(K = ncol(Y),
@@ -395,7 +379,8 @@ lmm_animal = function(Y, X = NULL, A, lkj_prior = 2, beta_prior = c(1, 1),
     } else {
       stan_data$lkj_prior <- lkj_prior
       stan_data$unstructured_E <- as.integer(residual_structure == "unstructured")
-      if (h2_param) stan_data$beta_prior <- beta_prior
+      if (!is.null(basis)) stan_data$basis <- basis
+      if (!factor_model) stan_data$beta_prior <- beta_prior
       if (size_prior$size) stan_data$shared_pattern <- as.integer(size_prior$shared)
       if (factor_model) {
         stan_data$M <- n_factors
@@ -414,10 +399,10 @@ lmm_animal = function(Y, X = NULL, A, lkj_prior = 2, beta_prior = c(1, 1),
       "animalModelGFactor.stan"
     } else if (size_prior$size) {
       "animalModelGH2Size.stan"
-    } else if (h2_param) {
+    } else if (is.null(basis)) {
       "animalModelGH2.stan"
     } else {
-      "animalModelG.stan"
+      "animalModelGH2Basis.stan"
     }
     # a custom model may still declare A; extra data are ignored
     if (!is.null(model_file)) stan_data$A <- A
@@ -434,10 +419,10 @@ lmm_animal = function(Y, X = NULL, A, lkj_prior = 2, beta_prior = c(1, 1),
         "animalModelGFactor"
       } else if (size_prior$size) {
         "animalModelGH2Size"
-      } else if (h2_param) {
+      } else if (is.null(basis)) {
         "animalModelGH2"
       } else {
-        "animalModelG"
+        "animalModelGH2Basis"
       }
       model <- .get_rstan_model(
         model_code,
@@ -447,12 +432,6 @@ lmm_animal = function(Y, X = NULL, A, lkj_prior = 2, beta_prior = c(1, 1),
       fit = .rstan_sample(model, stan_data, iter, warmup, chains, control, ...)
       fit <- .rename_fixed_effect_draws(fit, X, ncol(Y))
     }
-    # Only the variance parametrization of the unstructured model implies the
-    # arcsine prior this check is about. The ordinary factor model already puts a
-    # beta prior on h2, and the shared-factor model puts one on the factor
-    # heritabilities, so there is nothing to suggest for either.
-    if (!factor_model && parametrization == "variance")
-      .warn_h2_boundary(fit)
   }
   # the names are what fit_draws() labels its arrays with, so they have to be
   # recorded for both backends, not just the cmdstanr path
@@ -460,22 +439,10 @@ lmm_animal = function(Y, X = NULL, A, lkj_prior = 2, beta_prior = c(1, 1),
   attr(fit, "y_names") <- colnames(Y)
   attr(fit, "genetic_structure") <- genetic_structure
   attr(fit, "residual_structure") <- residual_structure
-  # the parametrization only means something where the model has a choice, so
-  # record what the model actually used rather than what was passed. The
-  # ordinary factor model has none: its two scales are tied to the phenotypic
-  # scale, so it always puts the prior on h2, and "h2" is what it ran.
-  attr(fit, "parametrization") <- if (ncol(Y) == 1L) {
-    parametrization
-  } else if (factor_model && !shared_factor_model) {
-    "h2"
-  } else if (h2_param) {
-    "h2"
-  } else {
-    "variance"
-  }
   attr(fit, "lkj_prior") <- lkj_prior
   attr(fit, "beta_prior") <- beta_prior
   attr(fit, "correlation_prior") <- correlation_prior
+  attr(fit, "prior_basis") <- basis
   # a custom Stan file can use any prior it likes, so nothing below can be
   # recovered from the recorded arguments alone
   attr(fit, "custom_model") <- !is.null(model_file)
@@ -628,48 +595,6 @@ lmm_animal = function(Y, X = NULL, A, lkj_prior = 2, beta_prior = c(1, 1),
   A[y_ids, y_ids, drop = FALSE]
 }
 
-.warn_low_bfmi <- function(fit, threshold = 0.3) {
-  bfmi <- tryCatch(
-    if (inherits(fit, "stanfit")) rstan::get_bfmi(fit) else
-      fit$diagnostic_summary(quiet = TRUE)$ebfmi,
-    error = function(e) NULL)
-  if (length(bfmi) && any(bfmi < threshold, na.rm = TRUE))
-    warning(sum(bfmi < threshold, na.rm = TRUE), " of ", length(bfmi),
-            " chains had E-BFMI below ", threshold, ". The variance ",
-            "parametrization can sample poorly when the genetic variance is ",
-            "weakly identified; consider parametrization = \"h2\".",
-            call. = FALSE)
-  invisible(fit)
-}
-
-# The variance parametrization puts half-normal priors on two standard
-# deviations that are constrained to the phenotypic scale, which is a prior on a
-# circle and induces p(h2) proportional to 1 / sqrt(h2 (1 - h2)) on each trait.
-# That density is about three times higher at h2 = 0.05 than at 0.5, so a
-# posterior mean against either boundary is compatible with the prior having
-# decided the answer. The check reports the count rather than a verdict, because
-# a trait with no additive variance legitimately sits at zero.
-.warn_h2_boundary <- function(fit, low = 0.05, high = 0.95) {
-  h2 <- tryCatch({
-    d <- if (inherits(fit, "stanfit"))
-      posterior::as_draws_matrix(fit) else
-        fit$draws("h2", format = "draws_matrix")
-    d[, grep("^h2\\[", posterior::variables(d)), drop = FALSE]
-  }, error = function(e) NULL)
-  if (is.null(h2) || !ncol(h2))
-    return(invisible(fit))
-  mean_h2 <- colMeans(as.matrix(h2))
-  at_edge <- mean_h2 < low | mean_h2 > high
-  if (any(at_edge))
-    warning("h2 has a posterior mean below ", low, " or above ", high, " for ",
-            sum(at_edge), " of ", length(mean_h2), " traits. The variance ",
-            "parametrization implies a Beta(1/2, 1/2) prior on h2, which is ",
-            "densest near 0 and near 1, so an answer at a boundary may be the ",
-            "prior rather than the data: refit with parametrization = \"h2\" ",
-            "before reading the heritabilities.", call. = FALSE)
-  invisible(fit)
-}
-
 .beta_names <- function(x_names, n_traits) {
   if (n_traits == 1L)
     return(list(old = paste0("beta[", seq_along(x_names), "]"), new = paste0("beta[", x_names, "]")))
@@ -721,7 +646,7 @@ rename_beta <- function(fit, variables = NULL, ...) {
   draws
 }
 
-.read_animal_model_code <- function(model_file, default = "animalModelG.stan") {
+.read_animal_model_code <- function(model_file, default = "animalModelGH2.stan") {
   if (!is.null(model_file))
     return(readChar(model_file, file.info(model_file)$size))
 
@@ -765,4 +690,54 @@ rename_beta <- function(fit, variables = NULL, ...) {
   args <- list(object = model, data = stan_data, iter = iter, warmup = warmup,
                chains = chains, control = control, init_r = 1)
   do.call(rstan::sampling, utils::modifyList(args, list(...)))
+}
+
+# The matrix T of `prior_basis`, on the scale of the standardized traits, or
+# NULL for the default basis. "phenotypic" takes the residual phenotypic
+# covariance of the traits, each divided by the standard deviation of its
+# observed values as the Stan program does, from the pairwise complete
+# residuals of a least squares fit per trait, and returns its eigenvectors
+# scaled by the square roots of the eigenvalues. Eigenvalues are floored at
+# 1e-6 of the largest, because a pairwise matrix need not be positive definite.
+.check_prior_basis <- function(prior_basis, Y, X, missing, genetic_structure,
+                               residual_structure, correlation_prior,
+                               model_file) {
+  k <- ncol(Y)
+  if (is.character(prior_basis)) {
+    prior_basis <- match.arg(prior_basis, c("traits", "phenotypic"))
+    if (prior_basis == "traits") return(NULL)
+  } else if (!is.numeric(prior_basis) || !is.matrix(prior_basis) ||
+             any(dim(prior_basis) != k) || any(!is.finite(prior_basis))) {
+    stop("`prior_basis` must be \"traits\", \"phenotypic\" or a finite ", k,
+         " by ", k, " matrix.", call. = FALSE)
+  }
+  if (k < 2L)
+    stop("`prior_basis` needs at least two traits.", call. = FALSE)
+  if (genetic_structure != "unstructured" || residual_structure != "unstructured")
+    stop("`prior_basis` needs unstructured `G` and `E`.", call. = FALSE)
+  if (correlation_prior != "lkj")
+    stop("`prior_basis` cannot be combined with `correlation_prior = \"",
+         correlation_prior, "\"`.", call. = FALSE)
+  if (!is.null(model_file))
+    stop("`prior_basis` cannot be combined with `model_file`.", call. = FALSE)
+  if (is.matrix(prior_basis)) {
+    if (abs(det(prior_basis)) < 1e-12)
+      stop("`prior_basis` must be an invertible matrix.", call. = FALSE)
+    return(unname(prior_basis))
+  }
+  observed <- if (is.null(missing$miss)) matrix(TRUE, nrow(Y), k) else
+    matrix(missing$miss == 0, nrow(Y), k)
+  residuals <- matrix(NA_real_, nrow(Y), k)
+  for (j in seq_len(k)) {
+    rows <- observed[, j]
+    y <- Y[rows, j] / stats::sd(Y[rows, j])
+    residuals[rows, j] <- stats::lm.fit(X[rows, , drop = FALSE], y)$residuals
+  }
+  P <- stats::cov(residuals, use = "pairwise.complete.obs")
+  if (anyNA(P))
+    stop("`prior_basis = \"phenotypic\"` needs every pair of traits observed ",
+         "together in at least two individuals.", call. = FALSE)
+  e <- eigen(P, symmetric = TRUE)
+  values <- pmax(e$values, 1e-6 * e$values[1L])
+  e$vectors %*% diag(sqrt(values), k)
 }

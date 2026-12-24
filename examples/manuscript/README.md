@@ -37,6 +37,7 @@ figures to `R/figures/`, neither of which is committed here.
 | `opossum_timing16.R` | timing of the same analysis at 16 traits |
 | `package_comparison.R` | the same model in stanimal, brms, MCMCglmm, BGLR, sommer, ASReml-R and WOMBAT |
 | `eigengap_share.R` | how often the likelihood takes its fallback route |
+| `number_of_factors.R` | what `suggest_n_factors()` returns on the recovery replicates, and the prior of the communality; it fits no models |
 
 The full studies fit several hundred models. Each script takes `--reps`,
 `--iter`, `--warmup` and `--chains` for a small trial run.

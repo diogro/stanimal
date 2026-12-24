@@ -24,7 +24,8 @@ suppressMessages(library(stanimal))
 
 traits <- readLines("R/results/opossum12_traits.txt")
 K <- length(traits)
-labels <- c("unstructured", "unstructured-lkj1", "factor-M2",
+# "unstructured-traits" is the old prior: LKJ and beta priors on the traits
+labels <- c("unstructured", "unstructured-lkj1", "unstructured-traits", "factor-M2",
             "factor-M3", "size-shape", "size-shape-lkj4",
             "size-prior", "shared-size-prior")
 fits <- lapply(setNames(labels, labels), function(l)
@@ -88,6 +89,18 @@ set.seed(20261114)
 size_prior <- animal_prior_draws(K, 4000, lkj_prior = 2, correlation_prior = "size")
 put("prior", "size_prior_mean_abs_r",
     mean(abs(size_prior$value[size_prior$type == "Genetic correlation"])))
+# The default prior acts on the principal axes of the residual phenotypic
+# covariance, so what it implies for the traits depends on these data. The basis
+# is rebuilt here as lmm_animal() builds it (attr(fit, "prior_basis")).
+e_P <- eigen(stats::cov(stats::lm.fit(X, sweep(Y, 2, apply(Y, 2, stats::sd), "/"))$residuals),
+             symmetric = TRUE)
+basis <- e_P$vectors %*% diag(sqrt(e_P$values), K)
+for (eta in 2:1) {
+  set.seed(20261223)
+  default_prior <- animal_prior_draws(K, 4000, lkj_prior = eta, prior_basis = basis)
+  put("prior", sprintf("default_lkj%d_mean_abs_r", eta),
+      mean(abs(default_prior$value[default_prior$type == "Genetic correlation"])))
+}
 
 ## Per fit ---------------------------------------------------------------------
 
@@ -212,6 +225,7 @@ pairwise <- function(a, b) {
   put(sprintf("%s_vs_%s", b, a), "elpd_diff", sum(d))
   put(sprintf("%s_vs_%s", b, a), "se_diff", sqrt(length(d)) * stats::sd(d))
 }
+pairwise("unstructured-traits", "unstructured")
 pairwise("unstructured", "size-shape")
 pairwise("unstructured", "size-shape-lkj4")
 pairwise("unstructured", "size-prior")

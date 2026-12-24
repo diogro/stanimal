@@ -2,7 +2,8 @@
 #
 # Reads the per-fit rows written by R/size_shape_mixing.R at N = 600 (two
 # integration levels, seven arms, 20 replicates) and at N = 1,200 and 2,400
-# (integration 0.6, raw and size-shape, 10 replicates), and draws
+# (integration 0.6; the default, the old prior and size-shape; 10 replicates),
+# and draws
 #
 #   A  recovery at N = 600: relative MSE of G, the genetic correlations and h2
 #   B  direction of the error at integration 0.6 as N grows: the estimated
@@ -35,13 +36,16 @@ runs <- list(read_run("R/results/size_shape_mixing.csv", 600L),
 # the N = 600 run has the size-prior columns (rho, integration) as well
 common <- Reduce(intersect, lapply(runs, names))
 rows <- do.call(rbind, lapply(runs, `[`, common))
+# "raw" has the default prior basis; "raw traits" has prior_basis = "traits",
+# LKJ and beta priors on the traits themselves (the old prior).
 arm_labels <- c(raw = "raw traits, unstructured",
+                "raw traits" = "raw traits, LKJ on the traits",
                 "raw factor M3" = "raw traits, three factors",
                 "raw size" = "raw traits, size prior",
                 "raw shared size" = "raw traits, shared size prior",
                 ss = "size and shape, LKJ(2)",
                 "ss LKJ(4)" = "size and shape, LKJ(4)")
-arm_colours <- c("#B2182B", "#EF8A62", "#1B7837", "#7FBF7B",
+arm_colours <- c("#B2182B", "#4D4D4D", "#EF8A62", "#1B7837", "#7FBF7B",
                  "#2166AC", "#67A9CF")
 names(arm_colours) <- arm_labels
 # result files written before the h2 control arm was dropped still carry it
@@ -85,7 +89,7 @@ panel_a <- ggplot(mse, aes(level, value, colour = arm)) +
 
 ## B: direction of the error as N grows ----------------------------------------
 
-high <- rows[rows$level == 0.6 & rows$arm %in% arm_labels[c("raw", "ss")], ]
+high <- rows[rows$level == 0.6 & rows$arm %in% arm_labels[c("raw", "raw traits", "ss")], ]
 bias <- rbind(
   data.frame(high[, c("N", "arm")], quantity = "mean heritability",
              value = high$h2_ratio),

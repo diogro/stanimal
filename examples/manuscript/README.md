@@ -20,11 +20,16 @@ figures to `R/figures/`, neither of which is committed here.
 |---|---|
 | `recovery_simulation.R` | the two simulated truths and one replicate's data (sourced by the others) |
 | `recovery_replicates.R` | 20 replicates of each recovery scenario, four or three structures each |
-| `recovery.R` | the first replicate of Scenario A under five structures, including misstated residuals |
+| `recovery.R` | one further data set of Scenario A under five structures, including misstated residuals |
 | `partial_condition.R` | condition numbers of the partial-correlation construction |
 | `size_shape_mixing.R` | integrated traits under seven combinations of prior and basis; `--n_breed` sets the sample size |
 | `size_shape_figures.R` | the figure and table of that study |
-| `opossum.R` | trait selection and four fits to the opossum data |
+| `prior_basis_replicates.R` | LKJ on the traits and the size prior over seven scenarios, ten replicates each |
+| `pooled_basis_replicates.R` | the default prior on the same data; `--label pool05` fits it, `--collect` writes the table |
+| `prior_basis_few_traits.R` | LKJ on the traits against the default for 2 to 12 integrated traits |
+| `prior_limits.R` | five priors, inverse-Wishart included, over 21 cases that vary heritability, sample size, trait number, integration and the shape of G and P |
+| `prior_limits_figures.R` | the figure and the tables of that comparison |
+| `opossum.R` | trait selection and five fits to the opossum data |
 | `opossum_size_shape.R` | the size and shape fits and the size-prior fits to the opossum data |
 | `opossum_numbers.R`, `opossum_figures.R` | every number, figure and table of the opossum example |
 | `opossum_timing16.R` | timing of the same analysis at 16 traits |

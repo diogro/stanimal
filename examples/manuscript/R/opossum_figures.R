@@ -3,7 +3,7 @@
 # Reads the fits cached by R/opossum.R (and the size-shape fit, back-transformed
 # to the traits, and the two size-prior fits exported by R/opossum_size_shape.R)
 # and draws the genetic correlation matrices with the package's own
-# plot_corr(), which fixes the scale to [-1, 1] so the six panels are directly
+# plot_corr(), which fixes the scale to [-1, 1] so the seven panels are directly
 # comparable, plus a heritability figure and a table of the fit summaries.
 #
 # Run from the manuscript root, after R/opossum.R:
@@ -19,7 +19,10 @@ library(patchwork)
 # fit that is cached rather than a copy of the list kept in step by hand.
 traits <- readLines("R/results/opossum12_traits.txt")
 
-labels <- c(unstructured = "unstructured", "factor-M2" = "two factors",
+labels <- c(unstructured = "unstructured",
+            # the old prior: LKJ and beta priors on the traits
+            "unstructured-traits" = "LKJ on the traits",
+            "factor-M2" = "two factors",
             "factor-M3" = "three factors", "size-shape" = "size and shape",
             "size-prior" = "size prior",
             "shared-size-prior" = "shared size prior")
@@ -40,14 +43,14 @@ panels <- lapply(names(fits), function(lab) {
           axis.text.y = element_text(size = 7))
 })
 
-# The six panels share the fixed [-1, 1] scale, so one colour bar serves all.
+# The seven panels share the fixed [-1, 1] scale, so one colour bar serves all.
 corr_figure <- wrap_plots(panels, nrow = 2) +
   plot_layout(guides = "collect") +
   plot_annotation(tag_levels = "A") &
   theme(legend.position = "bottom",
         legend.key.width = unit(1.6, "cm"))
-ggsave("R/figures/opossum_corrG.pdf", corr_figure, width = 14.4, height = 10.4)
-ggsave("R/figures/opossum_corrG.svg", corr_figure, width = 14.4, height = 10.4)
+ggsave("R/figures/opossum_corrG.pdf", corr_figure, width = 19.2, height = 10.4)
+ggsave("R/figures/opossum_corrG.svg", corr_figure, width = 19.2, height = 10.4)
 
 ## Heritabilities -------------------------------------------------------------
 
@@ -55,6 +58,7 @@ ggsave("R/figures/opossum_corrG.svg", corr_figure, width = 14.4, height = 10.4)
 # heritabilities of the size-shape axes, so its prior on the trait h2 is not
 # the same one.
 h2_labels <- c("unstructured" = "unstructured",
+               "unstructured-traits" = "LKJ on the traits",
                "factor-M2" = "two factors", "factor-M3" = "three factors",
                "size-shape" = "size and shape", "size-prior" = "size prior",
                "shared-size-prior" = "shared size prior")
@@ -105,7 +109,8 @@ summary_table <- rbind(read.csv("R/results/opossum12_fits.csv"),
                        read.csv("R/results/opossum12_ss_fits.csv"))
 # the sensitivity fit (unstructured-lkj1) is in the CSV for the record but not
 # part of this comparison
-summary_table <- summary_table[summary_table$fit %in% names(labels), ]
+# in the order of `fits`, because the columns below are filled by position
+summary_table <- summary_table[match(names(labels), summary_table$fit), ]
 cs <- lapply(fits, corrG_summary, traits = traits)
 summary_table$corrG_mean_abs <- vapply(names(fits), function(l)
   cs[[l]][["mean_abs"]], 0)

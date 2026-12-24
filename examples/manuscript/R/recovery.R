@@ -1,6 +1,6 @@
 # Recovery: a factor-structured G with correlated residuals
 #
-# Takes replicate 1 of Scenario A of R/recovery_replicates.R (12 traits, a
+# Simulates one data set under Scenario A of R/recovery_replicates.R (12 traits, a
 # three-factor genetic covariance with overlapping factors, and a correlated
 # residual covariance), fits the five multivariate structures of lmm_animal()
 # and compares them three ways:
@@ -52,10 +52,12 @@ cache_dir <- Sys.getenv("STANIMAL_MS_CACHE", path.expand("~/.cache/stanimal-manu
 dir.create(cache_dir, recursive = TRUE, showWarnings = FALSE)
 
 ## Simulation ----------------------------------------------------------------
-# The data of replicate 1 of Scenario A in R/recovery_replicates.R: a fixed
+# One data set of Scenario A, which is not one of the 20 replicates of
+# R/recovery_replicates.R: that script draws its data under the L'Ecuyer
+# generator and this one under R's default, so the same seed gives other data. A fixed
 # three-factor G with overlapping factors (see R/recovery_simulation.R), an
 # LKJ(2) residual covariance, a five-generation pedigree of 600 and fixed
-# effects for sex and age. So this is one replicate of that study, fitted with
+# effects for sex and age. So this is one more draw from that scenario, fitted with
 # every residual structure as well.
 
 source("R/recovery_simulation.R")
@@ -369,10 +371,10 @@ ggplot2::ggsave(file.path(figure_dir, "recovery_rmse.svg"), p_rmse,
 # The recovered genetic correlations, drawn with the package's plot_corr():
 # one row per scenario, each with the simulated matrix, a factor fit and the
 # unstructured fit, sharing one color bar on the same fixed [-1, 1] scale.
-# Row A is this replicate (factor M = 3 is the generating model). Row B is
-# replicate 1 of Scenario B of R/recovery_replicates.R, whose G has no factor
+# Row A is this data set (factor M = 3 is the generating model). Row B is
+# one data set of Scenario B, also not one of the 20 replicates, whose G has no factor
 # structure; it is fitted here with the generating unstructured G and with
-# M = 5, the factor model that does best there. Those two fits are cached
+# M = 5, the better of the two factor models there. Those two fits are cached
 # separately, as posterior mean correlation matrices.
 
 example_B_file <- file.path(

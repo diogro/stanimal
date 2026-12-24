@@ -1,8 +1,8 @@
 # Recovery replicates: two scenarios, twenty replicates each
 #
-# The single-seed study in R/recovery.R fits the generating structure with the
-# true number of factors to one data set whose factors are distinct and
-# non-overlapping. This script asks how the structures do across replicates and
+# The single-seed study in R/recovery.R fits five structures to one data set of
+# Scenario A, simulated under another random number generator and so not one of
+# the replicates here. This script asks how the structures do across replicates and
 # under truths that are less convenient for the factor model.
 #
 #   Scenario A, factor G, less favourable. A fixed three-factor G with

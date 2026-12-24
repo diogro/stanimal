@@ -3,8 +3,9 @@
 # The two recovery truths and the simulation of one replicate. Scenario A is a
 # fixed three-factor G with overlapping factors; Scenario B draws an
 # unstructured G per replicate. simulate_replicate(scenario, rep) is
-# deterministic in its two arguments, so R/recovery.R fits its five structures
-# to exactly the data of replicate 1 of Scenario A.
+# deterministic in its two arguments for a given RNGkind(). The workers of
+# R/recovery_replicates.R use L'Ecuyer-CMRG and R/recovery.R uses R's default, so
+# the data set of R/recovery.R is not replicate 1 of that study.
 #
 # Needs library(stanimal) to be attached.
 
@@ -37,7 +38,7 @@ draw_G_B <- function(bound = 1e4) {
 }
 
 ## Simulation of one replicate --------------------------------------------------
-# Deterministic in (scenario, replicate), so a fit can rebuild its data in a
+# Deterministic in (scenario, replicate) for a given RNGkind(), so a fit can rebuild its data in a
 # forked worker without anything being passed but the two labels.
 
 simulate_replicate <- function(scenario, rep) {

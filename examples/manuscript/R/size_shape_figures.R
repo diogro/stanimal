@@ -2,17 +2,19 @@
 #
 # Reads the per-fit rows written by R/size_shape_mixing.R at N = 600 (two
 # integration levels, six arms, 20 replicates) and at N = 1,200 and 2,400
-# (integration 0.6; the default, the old prior and size-shape; 10 replicates),
-# and draws
+# (integration 0.6; the default, the LKJ prior on the traits and size-shape; 10
+# replicates), and draws, for the default and four alternatives in each of the
+# four conditions,
 #
-#   A  recovery at N = 600: relative MSE of G, the genetic correlations and h2
-#   B  direction of the error at integration 0.6 as N grows: the estimated
-#      over the true trait-average h2 and mean absolute genetic correlation
-#   C  sampling efficiency: minimum bulk ESS of G per 1,000 gradient
-#      evaluations, relative to the raw fit of the same replicate. Per
-#      gradient rather than per second, because wall time depends on what else
-#      the machine is running (the per-second ratios moved by 10-30% between
-#      two runs of the same seeds); the two agree in direction everywhere.
+#   A  relative MSE of G
+#   B  direction of the error: the estimated over the true trait-average h2 and
+#      mean absolute genetic correlation
+#   C  coverage: share of the 95% intervals that contain the true value
+#   D  sampling efficiency: minimum bulk ESS of G per 1,000 gradient
+#      evaluations. Per gradient rather than per second, because wall time
+#      depends on what else the machine is running.
+#
+# LKJ(4) on the size and shape scores is only in the table.
 #
 # and writes the medians quoted in the text as R/results/size_shape_table.csv.
 #
@@ -36,17 +38,18 @@ runs <- list(read_run("R/results/size_shape_mixing.csv", 600L),
 # the N = 600 run has the size-prior columns (rho, integration) as well
 common <- Reduce(intersect, lapply(runs, names))
 rows <- do.call(rbind, lapply(runs, `[`, common))
-# "raw" has the default prior basis; "raw traits" has prior_basis = "traits",
-# LKJ and beta priors on the traits themselves (the old prior).
-arm_labels <- c(raw = "raw traits, unstructured",
-                "raw traits" = "raw traits, LKJ on the traits",
-                "raw factor M3" = "raw traits, three factors",
-                "raw size" = "raw traits, size prior",
-                ss = "size and shape, LKJ(2)",
-                "ss LKJ(4)" = "size and shape, LKJ(4)")
-arm_colours <- c("#B2182B", "#4D4D4D", "#EF8A62", "#1B7837",
-                 "#2166AC", "#67A9CF")
-names(arm_colours) <- arm_labels
+# "raw" is the default model; "raw traits" has prior_basis = "traits", LKJ and
+# beta priors on the traits themselves. Default first, everywhere.
+arm_labels <- c(raw = "default",
+                "raw traits" = "LKJ on the traits",
+                "raw size" = "size prior",
+                "raw factor M3" = "three factors",
+                ss = "size and shape scores",
+                "ss LKJ(4)" = "size and shape scores, LKJ(4)")
+# the first three as in R/prior_limits_figures.R
+arm_colours <- c("#B2182B", "#4D4D4D", "#1B7837", "#E08214", "#762A83")
+arm_shapes <- c(16, 15, 17, 6, 1)
+names(arm_colours) <- names(arm_shapes) <- arm_labels[1:5]
 # the stored results also hold a shared size prior, removed from stanimal in
 # 0.10.0
 rows <- rows[rows$arm %in% names(arm_labels), ]
@@ -54,81 +57,57 @@ rows$arm <- factor(arm_labels[rows$arm], arm_labels)
 rows$h2_ratio <- rows$h2_mean_est / rows$h2_mean_true
 rows$rG_ratio <- rows$abs_rG_mean_est / rows$abs_rG_mean_true
 
-dodge <- position_dodge(width = 0.7)
-jitter <- position_jitterdodge(jitter.width = 0.12, dodge.width = 0.7,
-                               seed = 1)
-points <- function(...)
-  # show.legend = TRUE draws a key for every arm even in panels that lack
-  # some, so the three legends are identical and patchwork collects one
-  list(geom_point(position = jitter, alpha = 0.45, size = 0.9,
-                  show.legend = TRUE, ...),
-       stat_summary(fun = stats::median, geom = "point", shape = 95,
-                    size = 9, position = dodge, show.legend = FALSE))
-colours <- scale_colour_manual(values = arm_colours, limits = unname(arm_labels),
-                               drop = FALSE)
+shown <- rows[rows$arm %in% arm_labels[1:5], ]
+shown$arm <- droplevels(shown$arm)
+conditions <- c("0.2\n600", "0.6\n600", "0.6\n1,200", "0.6\n2,400")
+shown$condition <- factor(sprintf("%.1f\n%s", shown$level,
+                                  format(shown$N, big.mark = ",", trim = TRUE)), conditions)
+long <- function(columns, labels) do.call(rbind, lapply(seq_along(columns), function(i)
+  data.frame(shown[c("condition", "arm")], quantity = factor(labels[i], labels),
+             value = shown[[columns[i]]])))
 
-## A: recovery at N = 600 -------------------------------------------------------
+dodge <- position_dodge(width = 0.75)
+jitter <- position_jitterdodge(jitter.width = 0.1, dodge.width = 0.75, seed = 1)
+scales <- list(scale_colour_manual(values = arm_colours, drop = FALSE),
+               scale_shape_manual(values = arm_shapes, drop = FALSE),
+               labs(x = "integration, individuals", colour = NULL, shape = NULL),
+               theme_bw(), theme(panel.grid.major.x = element_blank()))
+# replicates as small dots, their median as the symbol of the fit
+replicates <- list(
+  geom_point(aes(group = arm), position = jitter, shape = 16, size = 0.6, alpha = 0.35,
+             show.legend = FALSE),
+  stat_summary(aes(shape = arm), fun = stats::median, geom = "point", size = 2.1,
+               position = dodge))
 
-n600 <- rows[rows$N == 600L, ]
-mse <- rbind(
-  data.frame(n600[, c("level", "arm")], quantity = "G",
-             value = n600$G_relative_mse),
-  data.frame(n600[, c("level", "arm")], quantity = "genetic correlations",
-             value = n600$corrG_relative_mse),
-  data.frame(n600[, c("level", "arm")], quantity = "heritabilities",
-             value = n600$h2_relative_mse))
-mse$quantity <- factor(mse$quantity, unique(mse$quantity))
-mse$level <- factor(sprintf("%.1f", mse$level))
-panel_a <- ggplot(mse, aes(level, value, colour = arm)) +
-  points() + colours +
-  scale_y_log10() +
-  facet_wrap(~quantity, nrow = 1) +
-  labs(x = "integration", y = "relative MSE", colour = NULL,
-       title = "Recovery, 600 individuals") +
-  theme_bw()
+panel_a <- ggplot(shown, aes(condition, G_relative_mse, colour = arm)) +
+  replicates + scale_y_log10() + scales + labs(y = "relative MSE of G")
 
-## B: direction of the error as N grows ----------------------------------------
-
-high <- rows[rows$level == 0.6 & rows$arm %in% arm_labels[c("raw", "raw traits", "ss")], ]
-bias <- rbind(
-  data.frame(high[, c("N", "arm")], quantity = "mean heritability",
-             value = high$h2_ratio),
-  data.frame(high[, c("N", "arm")], quantity = "mean |genetic correlation|",
-             value = high$rG_ratio))
-bias$quantity <- factor(bias$quantity, unique(bias$quantity))
-bias$N <- factor(format(bias$N, big.mark = ","), c("  600", "1,200", "2,400"))
-panel_b <- ggplot(bias, aes(N, value, colour = arm)) +
+panel_b <- ggplot(long(c("h2_ratio", "rG_ratio"),
+                       c("heritability", "|genetic correlation|")),
+                  aes(condition, value, colour = arm)) +
   geom_hline(yintercept = 1, linetype = 2) +
-  points() + colours +
-  facet_wrap(~quantity, nrow = 1) +
-  coord_cartesian(ylim = c(0, NA)) +
-  labs(x = "individuals", y = "estimate / truth", colour = NULL,
-       title = "Integration 0.6") +
-  theme_bw()
+  replicates + facet_wrap(~quantity, nrow = 1) + scales +
+  labs(y = "estimate / truth")
 
-## C: sampling efficiency -------------------------------------------------------
+# over all intervals of a condition, so one value per fit
+coverage <- aggregate(value ~ condition + arm + quantity,
+                      long(c("h2_coverage", "corrG_coverage"),
+                           c("heritabilities", "genetic correlations")), mean)
+panel_c <- ggplot(coverage, aes(condition, 100 * value, colour = arm, shape = arm)) +
+  geom_hline(yintercept = 95, linetype = 2) +
+  geom_point(position = dodge, size = 2.1) + facet_wrap(~quantity, nrow = 1) + scales +
+  coord_cartesian(ylim = c(0, 100)) + labs(y = "coverage of 95% intervals (%)")
 
-eff <- rows[rows$arm != arm_labels[["raw"]], ]
-eff$setting <- factor(sprintf("%.1f, N = %s", eff$level,
-                              format(eff$N, big.mark = ",", trim = TRUE)),
-                      c("0.2, N = 600", "0.6, N = 600", "0.6, N = 1,200",
-                        "0.6, N = 2,400"))
-panel_c <- ggplot(eff, aes(setting, G_ess_per_kgrad_ratio, colour = arm)) +
-  geom_hline(yintercept = 1, linetype = 2) +
-  points() + colours +
-  scale_y_log10() +
-  labs(x = "integration, individuals",
-       y = "ESS of G per gradient / raw", colour = NULL,
-       title = "Sampling efficiency") +
-  theme_bw()
+panel_d <- ggplot(shown, aes(condition, G_ess_per_kgrad, colour = arm)) +
+  replicates + scale_y_log10() + scales +
+  labs(y = "minimum ESS of G\nper 1,000 gradients")
 
-figure <- panel_a / (panel_b | panel_c) +
-  plot_layout(guides = "collect", heights = c(1, 1)) +
+figure <- (panel_a | panel_b) / (panel_c | panel_d) +
+  plot_layout(guides = "collect") +
   plot_annotation(tag_levels = "A") &
-  theme(legend.position = "bottom") &
-  guides(colour = guide_legend(nrow = 2, override.aes = list(size = 2.5, alpha = 1)))
-ggsave("R/figures/size_shape.pdf", figure, width = 11, height = 8.6)
-ggsave("R/figures/size_shape.svg", figure, width = 11, height = 8.6)
+  theme(legend.position = "bottom")
+ggsave("R/figures/size_shape.pdf", figure, width = 9.6, height = 7.4)
+ggsave("R/figures/size_shape.svg", figure, width = 9.6, height = 7.4)
 
 ## Table -------------------------------------------------------------------------
 

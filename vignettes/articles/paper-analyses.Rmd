@@ -187,11 +187,11 @@ the axes of the phenotypic covariance, recovers both. The size prior and the
 size and shape basis also recover them but do not improve on the default
 consistently, and the size and shape basis samples fastest.
 
-![Twelve integrated traits fitted on the raw scale and in size and shape
-coordinates. (A) Relative MSE with 600 individuals at integration 0.2 and 0.6.
-(B) Estimated over true heritability and mean absolute genetic correlation as
-the sample grows. (C) Effective sample size per gradient evaluation relative to
-the raw fit.](paper-figures/size_shape.png)
+![The default prior and four alternatives fitted to twelve integrated traits, at
+integration 0.2 and 0.6 with 600 individuals and at 0.6 with 1,200 and 2,400.
+(A) Relative MSE of G. (B) Estimated over true heritability and mean absolute
+genetic correlation. (C) Coverage of the 95% intervals. (D) Minimum effective
+sample size of G per 1,000 gradient evaluations.](paper-figures/size_shape.png)
 
 Scripts: `size_shape_mixing.R` (run again with `--n_breed 240` and
 `--n_breed 480` for 1,200 and 2,400 individuals) and `size_shape_figures.R`.

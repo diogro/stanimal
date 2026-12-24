@@ -73,8 +73,7 @@ lmm_animal_laplace <- function(Y, X = NULL, A,
                                n_factors = NULL, hs_global_scale = 1,
                                hs_slab_scale = 1, column_decay = 0.8,
                                draws = 2000, seed = NULL,
-                               correlation_prior = c("lkj", "size",
-                                                     "shared_size"),
+                               correlation_prior = c("lkj", "size"),
                                prior_basis = "phenotypic", ...) {
   call <- match.call()
   .warn_dots(...)
@@ -181,8 +180,6 @@ lmm_animal_laplace <- function(Y, X = NULL, A,
         as.integer(residual_structure == "unstructured")
       if (!is.null(basis)) stan_data$basis <- basis
       if (!factor_model) stan_data$beta_prior <- beta_prior
-      if (size_prior$size)
-        stan_data$shared_pattern <- as.integer(size_prior$shared)
       if (factor_model) {
         stan_data$M <- n_factors
         stan_data$hs_global_scale <- hs_global_scale
@@ -195,7 +192,7 @@ lmm_animal_laplace <- function(Y, X = NULL, A,
       "animalModelGSharedFactor.stan"
     } else if (factor_model) {
       "animalModelGFactor.stan"
-    } else if (size_prior$size) {
+    } else if (size_prior) {
       "animalModelGH2Size.stan"
     } else if (is.null(basis)) {
       "animalModelGH2.stan"
@@ -213,7 +210,7 @@ lmm_animal_laplace <- function(Y, X = NULL, A,
     } else if (factor_model) {
       quantities <- c(quantities, "loadings", "uniqueness", "communality",
                       "factor_magnitude")
-    } else if (size_prior$size) {
+    } else if (size_prior) {
       quantities <- c(quantities, "rho_G", "sigma_size_G", "size_loadings_G",
                       "integration_G", "integration_E")
       if (residual_structure == "unstructured")

@@ -10,7 +10,7 @@ animal_prior_draws(
   lkj_prior = 2,
   trait_names = NULL,
   beta_prior = c(1, 1),
-  correlation_prior = c("lkj", "size", "shared_size"),
+  correlation_prior = c("lkj", "size"),
   prior_basis = NULL
 )
 }
@@ -29,13 +29,12 @@ a distribution.}
 trait, as in \code{\link{lmm_animal}}.}
 
 \item{correlation_prior}{Prior on the genetic correlations, as in
-\code{\link{lmm_animal}}: \code{"lkj"} (default), or \code{"size"} and
-\code{"shared_size"}, which draw each correlation matrix as
+\code{\link{lmm_animal}}: \code{"lkj"} (default), or \code{"size"},
+which draws each correlation matrix as
 \eqn{D(ll^T + R)D} with \eqn{R \sim} LKJ(\code{lkj_prior}), size loadings
 \eqn{l_k = \mu + \sigma z_k}, \eqn{\mu^2/(1+\mu^2) \sim} Beta(1, 1),
-\eqn{\sigma \sim} half-normal(0, 1) and \eqn{z_k \sim N(0, 1)}. The two
-size priors differ only in how \code{E} shares the loading pattern, so
-they give the same draws here. They need at least two traits.}
+\eqn{\sigma \sim} half-normal(0, 1) and \eqn{z_k \sim N(0, 1)}. It
+needs at least two traits.}
 
 \item{prior_basis}{\code{NULL} (default) for priors on the traits, or the
 \code{K} by \code{K} matrix \eqn{T} of a rotated basis, as returned in

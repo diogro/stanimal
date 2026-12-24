@@ -1,4 +1,4 @@
-# correlation_prior = "size" / "shared_size": the size-factor prior on the
+# correlation_prior = "size": the size-factor prior on the
 # correlations of the unstructured h2 model (animalModelGH2Size.stan).
 
 # Four traits on one strong size axis, in G and in E, in families of full sibs.
@@ -37,10 +37,7 @@ size_prior_test_fit <- function() {
   fit
 }
 
-# loadings on the correlation scale back to l = mu + sigma z
-raw_loading <- function(s) s / sqrt(1 - s^2)
-
-test_that("the size priors are refused where they are not defined", {
+test_that("the size prior is refused where it is not defined", {
   sim <- simulate_animal(n_fam = 5, size = 4, G = G3, E = E3, seed = 3)
   call <- function(...) lmm_animal(sim$Y, sim$X, sim$A, iter = 10, ...)
   expect_error(lmm_animal(sim$Y[, 1], sim$X, sim$A, correlation_prior = "size"),
@@ -48,12 +45,11 @@ test_that("the size priors are refused where they are not defined", {
   expect_error(call(correlation_prior = "size", genetic_structure = "factor",
                     n_factors = 1),
                "genetic_structure = \"unstructured\"")
-  expect_error(call(correlation_prior = "shared_size",
-                    residual_structure = "diagonal"),
-               "residual_structure = \"unstructured\"")
   expect_error(call(correlation_prior = "size", model_file = "x.stan"),
                "cannot be combined with `model_file`")
   expect_error(call(correlation_prior = "uniform"), "should be one of")
+  # removed in 0.10.0
+  expect_error(call(correlation_prior = "shared_size"), "should be one of")
 })
 
 test_that("a size fit uses the h2 model, records its prior and reports the size axis", {
@@ -118,27 +114,6 @@ test_that("the QR construction is the correlation matrix D (l l' + R) D", {
   expect_lt(max(err), 1e-5)
 })
 
-test_that("shared_size gives G and E one standardized loading pattern", {
-  skip_if_no_cmdstan()
-  sim <- size_sim(seed = 13)
-  fit <- suppressWarnings(size_fit(sim, "shared_size"))
-  expect_clean_fit(fit)
-  expect_equal(attr(fit, "correlation_prior"), "shared_size")
-  vars <- fit$metadata()$stan_variables
-  expect_true("z_size_G" %in% vars)
-  dm <- unclass(as.matrix(fit$draws(format = "draws_matrix")))
-  expect_false(any(grepl("^z_size_E", colnames(dm))))
-  # (l_G - mu_G) / sigma_G and (l_E - mu_E) / sigma_E are the same vector z
-  z <- function(m) {
-    s <- dm[, sprintf("size_loadings_%s[%d]", m, 1:4)]
-    rho <- dm[, if (m == "G") "rho_G" else "rho_E[1]"]
-    sigma <- dm[, if (m == "G") "sigma_size_G" else "sigma_size_E[1]"]
-    (raw_loading(s) - sqrt(rho / (1 - rho))) / sigma
-  }
-  keep <- dm[, "sigma_size_G"] > 0.05 & dm[, "sigma_size_E[1]"] > 0.05
-  expect_lt(max(abs(z("G")[keep, ] - z("E")[keep, ])), 1e-3)
-})
-
 test_that("the size prior draws are the model's prior", {
   set.seed(5)
   p <- animal_prior_draws(4, 4000, lkj_prior = 2, beta_prior = c(2, 8),
@@ -160,11 +135,6 @@ test_that("the size prior draws are the model's prior", {
   expect_lt(abs(sd(r) - sd(ref)), 0.03)
   # and it is not the LKJ prior, which is centred on zero
   expect_gt(mean(r), 0.3)
-  # shared_size has the same marginal prior on G
-  set.seed(5)
-  q <- animal_prior_draws(4, 4000, lkj_prior = 2, beta_prior = c(2, 8),
-                          correlation_prior = "shared_size")
-  expect_equal(p$value, q$value)
   # Beta(1, 1) is the default prior on the heritabilities
   set.seed(7)
   flat <- animal_prior_draws(3, 4000, correlation_prior = "size")
@@ -194,7 +164,7 @@ test_that("plot_prior_posterior rebuilds the size prior a fit recorded", {
 test_that("plot_prior_posterior works on a sampled size fit", {
   skip_if_no_cmdstan()
   sim <- size_sim(seed = 14, n_fam = 20)
-  fit <- suppressWarnings(size_fit(sim, "shared_size", iter = 200, warmup = 100,
+  fit <- suppressWarnings(size_fit(sim, "size", iter = 200, warmup = 100,
                                    beta_prior = c(2, 8)))
   set.seed(9)
   d <- stanimal:::.prior_posterior(fit, NULL, NULL, 2000, NULL)
@@ -204,11 +174,11 @@ test_that("plot_prior_posterior works on a sampled size fit", {
   expect_s3_class(plot_prior_posterior(fit, n_prior = 200), "ggplot")
 })
 
-test_that("the Laplace approximation takes the size priors", {
+test_that("the Laplace approximation takes the size prior", {
   skip_if_no_cmdstan()
   sim <- size_sim(seed = 15, n_fam = 20)
   fit <- suppressWarnings(lmm_animal_laplace(sim$Y, sim$X, sim$A,
-                                             correlation_prior = "shared_size",
+                                             correlation_prior = "size",
                                              draws = 200, seed = 1))
   q <- fit$summary$quantity
   expect_true(all(c("rho_G", "rho_E[1]", "integration_G", "size_loadings_G[a]",

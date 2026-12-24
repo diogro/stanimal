@@ -61,8 +61,8 @@ Where prior and posterior overlap, the data add little information.
 
   The prior is drawn from the model configuration recorded by
   \code{\link{lmm_animal}}, so a fit is compared with the beta prior on the
-  heritability and the LKJ shape it was given. A fit with \code{correlation_prior = "size"} or
-  \code{"shared_size"} is compared with the size-factor prior on its genetic
+  heritability and the LKJ shape it was given. A fit with \code{correlation_prior = "size"}
+  is compared with the size-factor prior on its genetic
   correlations (see \code{\link{animal_prior_draws}}); fits made before that
   argument existed are read as LKJ fits. For ordinary factor \code{G}, it simulates the regularized horseshoe
   loadings using the recorded factor count, global scale, slab and column

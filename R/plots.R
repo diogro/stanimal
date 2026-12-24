@@ -13,13 +13,12 @@
 #' @param beta_prior Shapes of the beta prior on the heritability of each
 #'   trait, as in \code{\link{lmm_animal}}.
 #' @param correlation_prior Prior on the genetic correlations, as in
-#'   \code{\link{lmm_animal}}: \code{"lkj"} (default), or \code{"size"} and
-#'   \code{"shared_size"}, which draw each correlation matrix as
+#'   \code{\link{lmm_animal}}: \code{"lkj"} (default), or \code{"size"},
+#'   which draws each correlation matrix as
 #'   \eqn{D(ll^T + R)D} with \eqn{R \sim} LKJ(\code{lkj_prior}), size loadings
 #'   \eqn{l_k = \mu + \sigma z_k}, \eqn{\mu^2/(1+\mu^2) \sim} Beta(1, 1),
-#'   \eqn{\sigma \sim} half-normal(0, 1) and \eqn{z_k \sim N(0, 1)}. The two
-#'   size priors differ only in how \code{E} shares the loading pattern, so
-#'   they give the same draws here. They need at least two traits.
+#'   \eqn{\sigma \sim} half-normal(0, 1) and \eqn{z_k \sim N(0, 1)}. It
+#'   needs at least two traits.
 #' @param prior_basis \code{NULL} (default) for priors on the traits, or the
 #'   \code{K} by \code{K} matrix \eqn{T} of a rotated basis, as returned in
 #'   \code{attr(fit, "prior_basis")} by \code{\link{lmm_animal}}. The draws are
@@ -45,8 +44,7 @@
 #' @export
 animal_prior_draws <- function(n_traits, n = 4000, lkj_prior = 2,
                                trait_names = NULL, beta_prior = c(1, 1),
-                               correlation_prior = c("lkj", "size",
-                                                     "shared_size"),
+                               correlation_prior = c("lkj", "size"),
                                prior_basis = NULL) {
   n_traits <- .check_count(n_traits, "n_traits")
   n <- .check_count(n, "n")
@@ -156,8 +154,8 @@ animal_parameter_draws <- function(fit, trait_names = NULL) {
 #'
 #'   The prior is drawn from the model configuration recorded by
 #'   \code{\link{lmm_animal}}, so a fit is compared with the beta prior on the
-#'   heritability and the LKJ shape it was given. A fit with \code{correlation_prior = "size"} or
-#'   \code{"shared_size"} is compared with the size-factor prior on its genetic
+#'   heritability and the LKJ shape it was given. A fit with \code{correlation_prior = "size"}
+#'   is compared with the size-factor prior on its genetic
 #'   correlations (see \code{\link{animal_prior_draws}}); fits made before that
 #'   argument existed are read as LKJ fits. For ordinary factor \code{G}, it simulates the regularized horseshoe
 #'   loadings using the recorded factor count, global scale, slab and column
@@ -304,7 +302,7 @@ plot_forest <- function(fit, trait_names = NULL, lkj_prior = NULL,
          # priors, which are not the prior simulated below
          !identical(attr(fit, "parametrization"), "variance") &&
          (attr(fit, "correlation_prior") %||% "lkj") %in%
-           c("lkj", "size", "shared_size") &&
+           c("lkj", "size") &&
          identical(custom, FALSE),
        prior_basis = attr(fit, "prior_basis"),
        n_factors = attr(fit, "n_factors"),

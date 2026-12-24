@@ -30,12 +30,12 @@
     (genetic_structure == "unstructured" || residual_structure == "unstructured")
 }
 
-# The size priors replace the LKJ prior on the correlations of an unstructured
-# G (and E).
+# The size prior replaces the LKJ prior on the correlations of an unstructured
+# G (and E). TRUE when it is used.
 .check_correlation_prior <- function(correlation_prior, k, genetic_structure,
                                      residual_structure, model_file) {
   if (correlation_prior == "lkj")
-    return(list(size = FALSE, shared = FALSE))
+    return(FALSE)
   what <- paste0("`correlation_prior = \"", correlation_prior, "\"`")
   if (k < 2L)
     stop(what, " needs at least two traits: it is a prior on correlations.",
@@ -43,13 +43,9 @@
   if (genetic_structure != "unstructured")
     stop(what, " needs `genetic_structure = \"unstructured\"`. The factor ",
          "models have their own prior on the correlations.", call. = FALSE)
-  if (correlation_prior == "shared_size" && residual_structure != "unstructured")
-    stop(what, " needs `residual_structure = \"unstructured\"`: a diagonal ",
-         "residual has no size axis to share a loading pattern with. Use ",
-         "`correlation_prior = \"size\"`.", call. = FALSE)
   if (!is.null(model_file))
     stop(what, " cannot be combined with `model_file`.", call. = FALSE)
-  list(size = TRUE, shared = correlation_prior == "shared_size")
+  TRUE
 }
 
 #' Fit linear mixed animal model
@@ -75,7 +71,7 @@
 #' @param hs_global_scale,hs_slab_scale Positive scales of the regularized-horseshoe prior on factor loadings: the global half-Cauchy scale and the slab scale, which limits the loading's prior standard deviation rather than bounding its realized value. For ordinary factor G, communality is \eqn{q/(1+q)}, where \eqn{q} is the random sum of squared unnormalized loadings. Its prior distribution depends on both scales, the local scales, the number of factors and column decay; it is not determined by the slab alone. The shared-factor model does not row-normalize its loadings, so its communality is a sum of squares on the standardized response scale, not a correlation-scale proportion. Report the settings, especially where data are weak. These arguments are only used by \code{genetic_structure = "factor"}; explicitly supplying them elsewhere warns. See Piironen and Vehtari (2017) on choosing the global scale.
 #' @param column_decay Standard-deviation multiplier for successive factor columns, between 0 and 1. Column \code{m} is multiplied by \code{column_decay^(m - 1)}, so values below 1 favour decreasing factor magnitudes and make the factor labels interpretable. The default 0.8 orders the columns without forcing a strict hierarchy; with \code{column_decay = 1} the columns are exchangeable a priori and their labels are free to swap between chains. How strong the decay needs to be depends on how many columns have to be told apart: with two columns of comparable size 0.8 is often too mild and 0.5 is what separates them, while a strong decay works against a model with many columns, because \code{0.5^(m - 1)} cuts the prior of the fifth column to a sixteenth of the first. This is a deterministic prior on the column order, not a learned decay parameter; it is used by both factor structures, including the shared-factor model. Explicitly supplying it outside \code{genetic_structure = "factor"} warns that it is ignored.
 #' @param prior_basis The axes on which the scale and LKJ priors of the unstructured multivariate model act. \code{"phenotypic"} (default) is the principal axes of the residual phenotypic covariance: \eqn{G = T G_b T^T} and \eqn{E = T E_b T^T}, with \eqn{T} the eigenvectors of the residual phenotypic covariance of the standardized traits scaled by the square roots of their eigenvalues, and the priors on \eqn{G_b} and \eqn{E_b}. Because \eqn{G_b + E_b} is then close to the identity, the priors shrink \code{G} toward the shape of \code{P} rather than toward uncorrelated traits, which is what the LKJ prior does to strongly integrated traits when it acts on the traits themselves. The heritabilities of the axes (\code{h2_basis}) are pooled toward a common value: \eqn{\mathrm{logit}(h^2_k) = \mathrm{logit}(h^2_c) + \tau z_k} with \eqn{z_k \sim N(0, 1)}, \eqn{h^2_c \sim} Beta(\code{beta_prior}) (\code{h2_common}) and \eqn{\tau \sim} half-normal(0, 0.5) (\code{tau_h2}). The trait heritabilities \code{h2} are derived. The likelihood is unchanged and stays on the traits, so incomplete records, \code{fit_loo()} and every reported quantity are those of the traits, and fits in different bases are compared directly. \code{"traits"} puts the priors on the traits themselves, with an independent Beta(\code{beta_prior}) prior on each trait heritability, which was the default up to version 0.9.1. A numeric \code{K} by \code{K} matrix is used as \eqn{T} itself, on the scale of the standardized traits. A rotated basis needs unstructured \code{G} and \code{E}, \code{correlation_prior = "lkj"}, at least two traits and no \code{model_file}. Every other model has its priors on the traits, and for those the default is \code{"traits"}. With incomplete records \code{"phenotypic"} needs every pair of traits observed together in at least two individuals. The matrix used is returned in \code{attr(fit, "prior_basis")}.
-#' @param correlation_prior Prior on the genetic and residual correlation matrices of the unstructured multivariate model. \code{"lkj"} (default) is LKJ(\code{lkj_prior}), which shrinks every correlation toward zero. \code{"size"} writes each correlation matrix as one dense size factor plus an LKJ remainder, \eqn{\Omega = D(ll^T + R)D} with \eqn{R \sim} LKJ(\code{lkj_prior}) and \eqn{D} the row normalisation, and estimates where the correlations are shrunk to: the size loadings \eqn{l_k = \mu + \sigma z_k} are pooled around a mean loading with \eqn{\rho = \mu^2/(1+\mu^2) \sim} Beta(1, 1), \eqn{\sigma \sim} half-normal(0, 1) and \eqn{z_k \sim N(0, 1)}. \code{G} and \code{E} each get their own. \code{"shared_size"} is the same with one standardized pattern \eqn{z} shared by \code{G} and \code{E}, so the genetic and residual size axes deviate from equal loadings in the same direction, each with its own mean loading and spread; it needs \code{residual_structure = "unstructured"}. Neither lowers the rank: the factor moves the point the prior shrinks toward, and with \eqn{\rho = \sigma = 0} the prior is the LKJ one. Use them for traits that share a size axis (many measurements of one structure), where LKJ pulls large correlations, and with them the heritabilities, toward zero. Both need \code{genetic_structure = "unstructured"} and cannot be combined with \code{model_file}. The fits add \code{rho_G}, \code{rho_E}, \code{sigma_size_G}, \code{sigma_size_E}, the size loadings on the correlation scale \code{size_loadings_G} and \code{size_loadings_E}, and \code{integration_G} and \code{integration_E}, the relative eigenvalue variance of each correlation matrix (0 for no correlation, 1 for a single axis). Sampling is slower than with \code{"lkj"}, about three times in the tests.
+#' @param correlation_prior Prior on the genetic and residual correlation matrices of the unstructured multivariate model. \code{"lkj"} (default) is LKJ(\code{lkj_prior}), which shrinks every correlation toward zero. \code{"size"} writes each correlation matrix as one dense size factor plus an LKJ remainder, \eqn{\Omega = D(ll^T + R)D} with \eqn{R \sim} LKJ(\code{lkj_prior}) and \eqn{D} the row normalisation, and estimates where the correlations are shrunk to: the size loadings \eqn{l_k = \mu + \sigma z_k} are pooled around a mean loading with \eqn{\rho = \mu^2/(1+\mu^2) \sim} Beta(1, 1), \eqn{\sigma \sim} half-normal(0, 1) and \eqn{z_k \sim N(0, 1)}. \code{G} and \code{E} each get their own. It does not lower the rank: the factor moves the point the prior shrinks toward, and with \eqn{\rho = \sigma = 0} the prior is the LKJ one. With the default \code{prior_basis} it is not needed to avoid the shrinkage that an LKJ prior on the traits causes when traits share a size axis. Use it to check whether \code{G} depends on the prior. With few individuals and low heritabilities it overestimates the heritabilities and the genetic correlations. It needs \code{genetic_structure = "unstructured"} and cannot be combined with \code{model_file}. The fits add \code{rho_G}, \code{rho_E}, \code{sigma_size_G}, \code{sigma_size_E}, the size loadings on the correlation scale \code{size_loadings_G} and \code{size_loadings_E}, and \code{integration_G} and \code{integration_E}, the relative eigenvalue variance of each correlation matrix (0 for no correlation, 1 for a single axis). Sampling is slower than with \code{"lkj"}, about three times in the tests.
 #' @param ... additional parameters for stan sampling
 #' @return With \code{cmd_stan = TRUE}, a \code{CmdStanMCMC} object from cmdstanr: use \code{fit$draws()} (a \code{posterior} draws array) and \code{fit$summary()}, and pass these, or the fit itself, to bayesplot (e.g. \code{bayesplot::mcmc_trace(fit$draws("h2"))}, \code{bayesplot::nuts_params(fit)}). Fixed effects are \code{beta[j]} (univariate) or \code{beta[trait,j]} for column \code{j} of \code{X}; use \code{\link{rename_beta}} to get draws named after the columns of \code{X}. Use \code{\link{fit_draws}} to reshape the draws into trait by trait by draw arrays, and \code{\link{draws_mean}} or \code{\link{draws_quantile}} for posterior summaries that are already matrices. Factor fits also expose \code{loadings}, \code{factor_magnitude}, \code{uniqueness} and \code{communality}; shared-factor fits add \code{factor_heritability}, \code{genetic_uniqueness} and \code{residual_uniqueness}. With \code{cmd_stan = FALSE}, a \code{stanfit} object whose \code{beta} draws are named after the columns of \code{X}.
 #' Multivariate fits report \code{G}, \code{E}, \code{P = G + E}, \code{corrG},
@@ -234,7 +230,7 @@ lmm_animal = function(Y, X = NULL, A, lkj_prior = 2, beta_prior = c(1, 1),
                       n_factors = NULL, hs_global_scale = 1,
                       hs_slab_scale = 1, column_decay = 0.8,
                       eigen_A = NULL,
-                      correlation_prior = c("lkj", "size", "shared_size"),
+                      correlation_prior = c("lkj", "size"),
                       prior_basis = "phenotypic",
                       ...){
   prior_basis_supplied <- !missing(prior_basis)
@@ -381,7 +377,6 @@ lmm_animal = function(Y, X = NULL, A, lkj_prior = 2, beta_prior = c(1, 1),
       stan_data$unstructured_E <- as.integer(residual_structure == "unstructured")
       if (!is.null(basis)) stan_data$basis <- basis
       if (!factor_model) stan_data$beta_prior <- beta_prior
-      if (size_prior$size) stan_data$shared_pattern <- as.integer(size_prior$shared)
       if (factor_model) {
         stan_data$M <- n_factors
         stan_data$hs_global_scale <- hs_global_scale
@@ -397,7 +392,7 @@ lmm_animal = function(Y, X = NULL, A, lkj_prior = 2, beta_prior = c(1, 1),
       "animalModelGSharedFactor.stan"
     } else if (factor_model) {
       "animalModelGFactor.stan"
-    } else if (size_prior$size) {
+    } else if (size_prior) {
       "animalModelGH2Size.stan"
     } else if (is.null(basis)) {
       "animalModelGH2.stan"
@@ -417,7 +412,7 @@ lmm_animal = function(Y, X = NULL, A, lkj_prior = 2, beta_prior = c(1, 1),
         "animalModelGSharedFactor"
       } else if (factor_model) {
         "animalModelGFactor"
-      } else if (size_prior$size) {
+      } else if (size_prior) {
         "animalModelGH2Size"
       } else if (is.null(basis)) {
         "animalModelGH2"

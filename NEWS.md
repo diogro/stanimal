@@ -47,6 +47,19 @@
   traits and no `model_file`; every other model keeps its priors on the traits.
   A numeric matrix is used as the basis itself. The matrix used is returned in
   `attr(fit, "prior_basis")`.
+* `correlation_prior = "shared_size"` is removed from `lmm_animal()`,
+  `lmm_animal_laplace()` and `animal_prior_draws()`. The default prior already
+  shrinks `G` toward the shape of `P`, which is a similar assumption, and the
+  shared size prior showed no clear advantage over it in the simulations or in
+  the opossum data. `"size"` is unchanged. `plot_prior_posterior()` and
+  `plot_forest()` do not rebuild the prior of a stored fit that used
+  `"shared_size"`, so pass `prior` for those. For latent factors shared by `G`
+  and `E`, use `residual_structure = "shared_factor"`.
+* The documentation now presents `correlation_prior = "size"` as a check on the
+  default prior and not as a remedy for traits that share a size axis, which
+  the default handles. In simulations with 150 individuals and heritabilities
+  of 0.05 to 0.1 it had the largest error of five priors. The model did not
+  change.
 * `animal_prior_draws()` gains `prior_basis`, and `plot_prior_posterior()` and
   `plot_forest()` use it to draw the prior of a fit with a rotated basis.
 

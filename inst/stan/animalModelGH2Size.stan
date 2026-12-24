@@ -1,5 +1,5 @@
 // Multivariate animal model with a size-factor prior on the correlations
-// (lmm_animal(correlation_prior = "size" or "shared_size")).
+// (lmm_animal(correlation_prior = "size")).
 //
 // This is animalModelGH2.stan with one change: each correlation matrix is one
 // dense factor plus an LKJ remainder, normalised by row,
@@ -18,13 +18,7 @@
 // traits the LKJ fits halved the genetic correlations and the heritabilities;
 // this prior lets the data set where the correlations are pulled to.
 //
-// G and E get their own rho, sigma and LKJ remainder. With shared_pattern = 1
-// they also share z, so the genetic and residual size axes deviate from equal
-// loadings in the same direction, with their own strength: a weak
-// shared-development assumption about the direction of size only. On the
-// opossum skull data it improved leave-one-out prediction over independent
-// patterns. It needs an unstructured E; with a diagonal E there is no residual
-// size axis and the flag is refused in R.
+// G and E get their own rho, sigma, loadings and LKJ remainder.
 //
 // Anything that is not the correlation prior is shared with
 // animalModelGH2.stan, so a change to the likelihood, the missing-data handling
@@ -77,11 +71,9 @@ data {
   vector[J] x_mean_weight; // X * x_mean_weight is a column of ones
   int<lower=0, upper=1> unstructured_E; // 1: full residual covariance, 0: diagonal
   vector<lower=0>[2] beta_prior; // beta prior on the trait heritabilities
-  int<lower=0, upper=1> shared_pattern; // 1: G and E share the size pattern z
 }
 transformed data {
   int E_dim = unstructured_E ? K : 0;
-  int z_E_dim = shared_pattern ? 0 : E_dim; // E's own pattern, if not shared
   vector[K] y_sd;
   vector[K] y_mean;
   vector[J] x_center;
@@ -154,8 +146,8 @@ parameters {
   array[unstructured_E] real<lower=0, upper=1> rho_E; // same for Omega_E
   real<lower=0> sigma_size_G; // spread of the size loadings around their mean
   array[unstructured_E] real<lower=0> sigma_size_E;
-  vector[K] z_size_G; // standardised size loadings (also E's when shared)
-  vector[z_E_dim] z_size_E;
+  vector[K] z_size_G; // standardised size loadings
+  vector[E_dim] z_size_E;
 }
 transformed parameters {
   // The two scale vectors, rebuilt from the parameters so that every later
@@ -189,8 +181,7 @@ transformed parameters {
   matrix[K, K] L_Omega_G = mixed_cholesky(l_G, L_R_G);
   matrix[E_dim, E_dim] L_Omega_E;
   if (unstructured_E) {
-    l_E = sqrt(rho_E[1] / (1 - rho_E[1]))
-          + sigma_size_E[1] * (shared_pattern ? z_size_G : z_size_E);
+    l_E = sqrt(rho_E[1] / (1 - rho_E[1])) + sigma_size_E[1] * z_size_E;
     L_Omega_E = mixed_cholesky(l_E, L_R_E);
   }
 }

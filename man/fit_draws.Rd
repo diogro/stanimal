@@ -26,7 +26,7 @@ A list of class \code{fit_draws}, with one element per quantity
   \code{corrP} as trait by trait by draw arrays, \code{h2}, \code{sigma_G},
   \code{sigma_E}, \code{sigma_P}, \code{uniqueness}, \code{communality},
   \code{genetic_uniqueness}, \code{residual_uniqueness}, \code{s_G} and,
-  for \code{correlation_prior = "size"} or \code{"shared_size"} fits,
+  for \code{correlation_prior = "size"} fits,
   \code{size_loadings_G} and \code{size_loadings_E} as trait by draw
   matrices, \code{loadings} as a trait by factor by draw array
   for factor fits, \code{factor_heritability} and \code{factor_magnitude}

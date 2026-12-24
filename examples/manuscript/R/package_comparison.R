@@ -1,8 +1,8 @@
-# Package comparison: six engines, six traits, twenty simulated data sets
+# Package comparison: seven engines, six traits, twenty simulated data sets
 #
 # Simulates six genetically correlated traits with a known G and E on a
 # five-generation pedigree of 500, then fits the same multivariate animal model
-# with stanimal, brms, MCMCglmm, BGLR (Bayesian) and sommer and ASReml-R
+# with stanimal, brms, MCMCglmm, BGLR (Bayesian) and sommer, ASReml-R and WOMBAT
 # (REML), and compares each estimate with the simulated truth. G and E are the
 # same in every replicate; each replicate draws its own pedigree, fixed-effect
 # design and data. Replicate 1 reproduces the single data set of earlier
@@ -27,6 +27,12 @@
 # ASReml-R has a limited number of licence seats, so its fits do not run in the
 # parallel workers: after the other engines finish, one sequential loop fits
 # ASReml-R to every replicate. Do not run ASReml elsewhere at the same time.
+#
+# WOMBAT is a standalone program for Linux and Windows. A second sequential loop
+# runs it through the engine code of the indri package, which writes its data,
+# inverse relationship and parameter files and reads its estimates. It needs
+# INDRI_SRC, a checkout of indri, and WOMBAT, the binary, and is skipped without
+# them. Only the run of the program is timed, with one thread.
 #
 # Launch with OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1, so
 # that each chain uses one core.
@@ -415,6 +421,33 @@ fit_asreml <- function(r) {
   invisible(TRUE)
 }
 
+## WOMBAT, for one replicate (run sequentially) ---------------------------------
+
+wombat_binary <- Sys.getenv("WOMBAT")
+indri_src <- Sys.getenv("INDRI_SRC")
+has_wombat <- nzchar(wombat_binary) && file.exists(wombat_binary) && dir.exists(indri_src)
+
+fit_wombat <- function(r) {
+  indri <- new.env()
+  for (f in list.files(file.path(indri_src, "R"), "[.]R$", full.names = TRUE))
+    sys.source(f, indri)
+  sim <- simulate_replicate(r)
+  Y <- sim$Y
+  rownames(Y) <- rownames(sim$A) <- colnames(sim$A) <- as.character(sim$dat$id)
+  # WOMBAT refuses a covariate with zeros, so sex is centered at 0.5
+  X <- sim$X
+  X[, "sex"] <- X[, "sex"] - 0.5
+  # starting values: half of the phenotypic variance to each effect
+  half <- diag(apply(stats::lm.fit(X, Y)$residuals, 2, stats::var) / 2)
+  forms <- indri$indri_a_forms(sim$A, "sparse_inverse")
+  fit <- indri$.indri_wombat_fit(
+    Y, X, forms, list(wombat = wombat_binary, init = list(G = half, E = half)))
+  out <- compare(sim, "wombat", unname(fit$G), unname(fit$E), elapsed = fit$time)
+  out$rep <- r
+  saveRDS(list(results = out, converged = fit$converged), rep_file(r, "wombat"))
+  invisible(TRUE)
+}
+
 ## Run ---------------------------------------------------------------------------
 
 reps <- seq_len(n_reps)
@@ -462,6 +495,13 @@ if (has_asreml) {
           "ASReml-R fits are skipped")
 }
 
+if (has_wombat) {
+  for (r in reps)
+    if (force || !file.exists(rep_file(r, "wombat"))) fit_wombat(r)
+} else {
+  message("WOMBAT or INDRI_SRC is not set, so the WOMBAT fits are skipped")
+}
+
 ## Tables ------------------------------------------------------------------------
 
 have <- file.exists(vapply(reps, rep_file, character(1)))
@@ -473,6 +513,12 @@ rows <- do.call(rbind, lapply(cached, `[[`, "results"))
 if (has_asreml)
   rows <- rbind(rows, do.call(rbind, lapply(reps, function(r)
     readRDS(rep_file(r, "asreml"))$results)))
+if (all(file.exists(vapply(reps, rep_file, "", what = "wombat")))) {
+  wombat <- lapply(reps, function(r) readRDS(rep_file(r, "wombat")))
+  cat("WOMBAT converged in", sum(vapply(wombat, `[[`, TRUE, "converged")), "of",
+      length(wombat), "replicates\n")
+  rows <- rbind(rows, do.call(rbind, lapply(wombat, `[[`, "results")))
+}
 rows$ess_per_s <- rows$min_ess / rows$time_s
 stan_rate <- setNames(rows$ess_per_s[rows$engine == "stanimal"],
                       rows$rep[rows$engine == "stanimal"])
@@ -502,7 +548,8 @@ bglr_order <- vapply(cached, function(x)
 cat(sprintf("BGLR sample file vs reported Omega, largest max abs difference over replicates %.3g\n",
             max(bglr_order, na.rm = TRUE)))
 
-engines <- c("stanimal", "brms", "MCMCglmm", "BGLR", "sommer", "asreml")
+engines <- c("stanimal", "brms", "MCMCglmm", "BGLR", "sommer", "asreml",
+             "wombat")
 engines <- engines[engines %in% rows$engine]
 summary_table <- do.call(rbind, lapply(engines, function(e) {
   d <- rows[rows$engine == e, ]
@@ -534,6 +581,11 @@ meta <- data.frame(
   stanimal = ver("stanimal"), cmdstan = cmdstanr::cmdstan_version(),
   brms = ver("brms"), MCMCglmm = ver("MCMCglmm"), BGLR = ver("BGLR"),
   sommer = ver("sommer"), asreml = ver("asreml"),
+  # the build date in the program's own banner
+  wombat = if (has_wombat) sub(".*WOMBAT +([0-9-]+).*", "\\1", grep(
+    "WOMBAT +[0-9]{2}-[0-9]{2}-[0-9]{4}", suppressWarnings(system2(
+      wombat_binary, c("--batch", "none.par"), stdout = TRUE, stderr = TRUE)),
+    value = TRUE)[1]) else NA_character_,
   R = as.character(getRversion()), host = Sys.info()[["nodename"]],
   n_traits = n_traits, n_individuals = simulate_replicate(1L)$n,
   chains = n_chains, reps = n_reps, parallel = parallel,

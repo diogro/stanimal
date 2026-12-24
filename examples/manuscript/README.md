@@ -29,11 +29,13 @@ figures to `R/figures/`, neither of which is committed here.
 | `prior_basis_few_traits.R` | LKJ on the traits against the default for 2 to 12 integrated traits |
 | `prior_limits.R` | five priors, inverse-Wishart included, over 21 cases that vary heritability, sample size, trait number, integration and the shape of G and P |
 | `prior_limits_figures.R` | the figure and the tables of that comparison |
+| `reml_limits.R` | when REML fails: the exact REML optimum of 10,000 simulated data sets, and ASReml-R, sommer, WOMBAT and the default prior on 440 of them |
+| `reml_limits_tables.R` | the numbers and tables of that study |
 | `opossum.R` | trait selection and five fits to the opossum data |
 | `opossum_size_shape.R` | the size and shape fits and the size-prior fits to the opossum data |
 | `opossum_numbers.R`, `opossum_figures.R` | every number, figure and table of the opossum example |
 | `opossum_timing16.R` | timing of the same analysis at 16 traits |
-| `package_comparison.R` | the same model in stanimal, brms, MCMCglmm, BGLR, sommer and ASReml-R |
+| `package_comparison.R` | the same model in stanimal, brms, MCMCglmm, BGLR, sommer, ASReml-R and WOMBAT |
 | `eigengap_share.R` | how often the likelihood takes its fallback route |
 
 The full studies fit several hundred models. Each script takes `--reps`,

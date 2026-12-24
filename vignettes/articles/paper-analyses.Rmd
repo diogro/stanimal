@@ -292,8 +292,8 @@ Scripts: `opossum.R`, `opossum_size_shape.R`, `opossum_numbers.R` and
 ## Comparison with other packages
 
 The same unstructured animal model is fitted to 20 simulated data sets of six
-traits and 500 individuals with stanimal, brms, MCMCglmm, BGLR, sommer and
-ASReml-R. The stanimal fit is the default call.
+traits and 500 individuals with stanimal, brms, MCMCglmm, BGLR, sommer,
+ASReml-R and WOMBAT. The stanimal fit is the default call.
 
 ```{r}
 design <- animal_design(cbind(t1, t2, t3, t4, t5, t6) ~ sex + age, dat,
@@ -302,10 +302,10 @@ fit <- lmm_animal(design$Y, design$X, design$A, iter = 2000, warmup = 1000,
                   chains = 4)
 ```
 
-All six packages find essentially the same `G`. The two restricted maximum
+All seven packages find essentially the same `G`. The three restricted maximum
 likelihood packages are the fastest, and among the four samplers stanimal
 delivers the most effective draws per second, 5.8 times as many as BGLR, 31 times
 as many as MCMCglmm and 177 times as many as brms.
 
 Script: `package_comparison.R`, which also has the calls and the priors used
-for the other five packages.
+for the other six packages.

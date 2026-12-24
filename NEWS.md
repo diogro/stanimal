@@ -18,6 +18,10 @@
   `parametrization` attribute, and `plot_prior_posterior()` does not rebuild
   the prior of a fit stored with `"variance"` by an older version, so pass
   `prior` for those.
+* `lmm_animal_gibbs()` gains `V` and `nu`, the scale and the degrees of freedom
+  of its inverse-Wishart priors on `G` and `R` (scale matrix `nu * V`, as in
+  MCMCglmm). The defaults are the values that were fixed before, and give the
+  same draws.
 * `animal_prior_draws()` defaults to `beta_prior = c(1, 1)`, the prior of a
   default fit, and no longer accepts `beta_prior = NULL`, which drew the
   half-normal ratio.

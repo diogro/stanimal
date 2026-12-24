@@ -58,7 +58,8 @@ lm_phen_cov(Y, X = NULL, lkj_prior = 2, iter = 3000, warmup = floor(iter/2),
             covariance_structure = c("unstructured", "factor"), n_factors = NULL,
             hs_global_scale = 1, hs_slab_scale = 1, column_decay = 0.8, ...)
 
-lmm_animal_gibbs(Y, X = NULL, A, iter = 1000, warmup = floor(iter/2), thin = 1)
+lmm_animal_gibbs(Y, X = NULL, A, iter = 1000, warmup = floor(iter/2), thin = 1,
+                 V = NULL, nu = NULL)
 ```
 
 `Y` is a numeric matrix (individuals × traits) or a vector; `X` defaults to an
@@ -390,7 +391,9 @@ See `vignette("laplace", package = "stanimal")` for a sampler comparison.
 
 **`lmm_animal_gibbs()`** is a convenience single-chain sampler with
 inverse-Wishart priors. It does **not** reproduce `lmm_animal()`; use it for
-comparison or teaching, not as a drop-in.
+comparison or teaching, not as a drop-in. The prior on `G` and on `E` has scale
+matrix `nu * V` on the scale of `Y` (defaults `diag(K) / 2` and `K + 1`), so
+scale the traits first or set `V`.
 
 ## Prior choices, hardest first
 

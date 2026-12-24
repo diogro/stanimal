@@ -28,3 +28,20 @@ test_that("thinning reduces the number of stored draws", {
                           thin = 3)
   expect_equal(dim(fit$beta)[3], 100)
 })
+
+test_that("V and nu default to the documented prior and are validated", {
+  sim <- simulate_animal(n_fam = 8, size = 5, G = diag(2), E = diag(2))
+  k <- ncol(sim$Y)
+  run <- function(...) {
+    set.seed(3)
+    lmm_animal_gibbs(sim$Y, sim$X, sim$A, iter = 60, warmup = 20, ...)
+  }
+  expect_identical(run(), run(V = diag(k) / 2, nu = k + 1))
+  # a strong prior holds both matrices at V
+  strong <- run(V = 3 * diag(k), nu = 1e6)
+  expect_equal(unname(apply(strong$G, 1:2, mean)), 3 * diag(k), tolerance = 0.02)
+  expect_equal(unname(apply(strong$R, 1:2, mean)), 3 * diag(k), tolerance = 0.02)
+  expect_error(run(nu = k - 1), "`nu` must be")
+  expect_error(run(V = diag(k + 1)), "`V` must be")
+  expect_error(run(V = -diag(k)), "`V` must be")
+})

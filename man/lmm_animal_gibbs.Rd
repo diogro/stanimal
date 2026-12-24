@@ -4,7 +4,16 @@
 \alias{lmm_animal_gibbs}
 \title{Fit an animal model with a Gibbs sampler}
 \usage{
-lmm_animal_gibbs(Y, X = NULL, A, iter = 1000, warmup = floor(iter/2), thin = 1)
+lmm_animal_gibbs(
+  Y,
+  X = NULL,
+  A,
+  iter = 1000,
+  warmup = floor(iter/2),
+  thin = 1,
+  V = NULL,
+  nu = NULL
+)
 }
 \arguments{
 \item{Y}{Numeric response vector or matrix, with individuals in rows. Every
@@ -28,6 +37,15 @@ than \code{iter}.}
 
 \item{thin}{Keep every \code{thin}th iteration after burn-in, a whole number;
 \code{warmup + thin} must not exceed \code{iter}.}
+
+\item{V}{Symmetric positive-definite \code{K} by \code{K} matrix, the prior
+guess of the genetic and of the residual covariance matrix, on the scale
+of \code{Y}. The default \code{NULL} is \code{diag(K) / 2}, which suits
+traits with a variance near one: the traits are not standardized.}
+
+\item{nu}{Degrees of freedom of both inverse-Wishart priors, a number larger
+than \code{K - 1}. The default \code{NULL} is \code{K + 1}. Larger values
+hold \code{G} and \code{R} closer to \code{V}.}
 }
 \value{
 A list of posterior draws: \code{G} and \code{R} are covariance
@@ -47,8 +65,11 @@ simulations and checks; its priors differ from those in \code{lmm_animal}.
 \details{
 Fixed effects have an improper flat prior. Genetic and residual
   covariance matrices have inverse-Wishart priors with degrees of freedom
-  \code{K + 1} and scale matrix \code{(K + 1) I / 2}, where \code{K} is
-  the number of traits. These differ from the priors used by
+  \code{nu} and scale matrix \code{nu * V}, the parametrization of
+  \pkg{MCMCglmm}. By default these are \code{K + 1} and
+  \code{(K + 1) I / 2}, where \code{K} is the number of traits. The prior
+  adds \code{nu * V} to the sums of squares of the breeding values, so it
+  can inflate a small genetic variance when the data are weak. These differ from the priors used by
   \code{lmm_animal}; the resulting posterior draws are not directly
   interchangeable.
 }

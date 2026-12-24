@@ -8,7 +8,7 @@
 #
 # Run from the manuscript root:
 #   Rscript R/prior_limits_figures.R
-# Writes R/figures/prior_limits.{pdf,svg}, and prints the bodies of the tables of
+# Writes R/figures/prior_limits.{pdf,svg} and R/results/prior_limits_gaps.csv, and prints the bodies of the tables of
 # the Supporting Information.
 
 suppressMessages(library(ggplot2))
@@ -110,3 +110,29 @@ print_table(function(d) c(block(d, "G_mse", stats::median, 3),
 cat("% Table tab:prior_limits_corr\n")
 print_table(function(d) c(block(d, "r_slope", stats::median, 2), block(d, "h2_cover", mean, 0),
                           block(d, "r_cover", mean, 0)))
+
+## How far each prior moves from the default -------------------------------------
+# The size prior is suggested as a check on the default, so this asks whether the
+# distance between two fits of the same data says anything about the error of
+# the default: between conditions (medians) and within them (rank correlation
+# after ranking the replicates of each condition).
+
+wide <- reshape(rows[c("case", "rep", "arm", "G_mse", "h2_est", "r_mean_est")],
+                idvar = c("case", "rep"), timevar = "arm", direction = "wide")
+gaps <- do.call(rbind, lapply(c("size", "traits"), function(a) data.frame(
+  case = wide$case, prior = a, default_error = wide$G_mse.default,
+  r_gap = abs(wide[[paste0("r_mean_est.", a)]] - wide$r_mean_est.default),
+  h2_gap = abs(log(wide[[paste0("h2_est.", a)]] / wide$h2_est.default)))))
+within_rank <- function(d, q) {
+  r <- function(x) stats::ave(x, d$case, FUN = rank)
+  stats::cor(r(d[[q]]), r(d$default_error))
+}
+cat("Rank correlation with the error of the default, within conditions\n")
+for (a in c("size", "traits")) {
+  d <- gaps[gaps$prior == a, ]
+  cat(sprintf("  %-6s r_G %.2f, h2 %.2f\n", a, within_rank(d, "r_gap"), within_rank(d, "h2_gap")))
+}
+gap_table <- merge(unique(rows[c("case", "varied", "h2", "N", "K", "integration")]),
+                   aggregate(cbind(default_error, r_gap, h2_gap) ~ case + prior, gaps, stats::median))
+write.csv(gap_table[order(gap_table$prior, gap_table$case), ],
+          "R/results/prior_limits_gaps.csv", row.names = FALSE)

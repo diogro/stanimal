@@ -1,7 +1,7 @@
 # Figure and table for the size-and-shape simulation
 #
 # Reads the per-fit rows written by R/size_shape_mixing.R at N = 600 (two
-# integration levels, seven arms, 20 replicates) and at N = 1,200 and 2,400
+# integration levels, six arms, 20 replicates) and at N = 1,200 and 2,400
 # (integration 0.6; the default, the old prior and size-shape; 10 replicates),
 # and draws
 #
@@ -42,13 +42,13 @@ arm_labels <- c(raw = "raw traits, unstructured",
                 "raw traits" = "raw traits, LKJ on the traits",
                 "raw factor M3" = "raw traits, three factors",
                 "raw size" = "raw traits, size prior",
-                "raw shared size" = "raw traits, shared size prior",
                 ss = "size and shape, LKJ(2)",
                 "ss LKJ(4)" = "size and shape, LKJ(4)")
-arm_colours <- c("#B2182B", "#4D4D4D", "#EF8A62", "#1B7837", "#7FBF7B",
+arm_colours <- c("#B2182B", "#4D4D4D", "#EF8A62", "#1B7837",
                  "#2166AC", "#67A9CF")
 names(arm_colours) <- arm_labels
-# result files written before the h2 control arm was dropped still carry it
+# the stored results also hold a shared size prior, removed from stanimal in
+# 0.10.0
 rows <- rows[rows$arm %in% names(arm_labels), ]
 rows$arm <- factor(arm_labels[rows$arm], arm_labels)
 rows$h2_ratio <- rows$h2_mean_est / rows$h2_mean_true
@@ -126,7 +126,7 @@ figure <- panel_a / (panel_b | panel_c) +
   plot_layout(guides = "collect", heights = c(1, 1)) +
   plot_annotation(tag_levels = "A") &
   theme(legend.position = "bottom") &
-  guides(colour = guide_legend(nrow = 3, override.aes = list(size = 2.5, alpha = 1)))
+  guides(colour = guide_legend(nrow = 2, override.aes = list(size = 2.5, alpha = 1)))
 ggsave("R/figures/size_shape.pdf", figure, width = 11, height = 8.6)
 ggsave("R/figures/size_shape.svg", figure, width = 11, height = 8.6)
 

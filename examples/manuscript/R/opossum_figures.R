@@ -1,9 +1,9 @@
 # Figures and tables for the opossum comparison
 #
 # Reads the fits cached by R/opossum.R (and the size-shape fit, back-transformed
-# to the traits, and the two size-prior fits exported by R/opossum_size_shape.R)
+# to the traits, and the size-prior fit exported by R/opossum_size_shape.R)
 # and draws the genetic correlation matrices with the package's own
-# plot_corr(), which fixes the scale to [-1, 1] so the seven panels are directly
+# plot_corr(), which fixes the scale to [-1, 1] so the six panels are directly
 # comparable, plus a heritability figure and a table of the fit summaries.
 #
 # Run from the manuscript root, after R/opossum.R:
@@ -24,8 +24,7 @@ labels <- c(unstructured = "unstructured",
             "unstructured-traits" = "LKJ on the traits",
             "factor-M2" = "two factors",
             "factor-M3" = "three factors", "size-shape" = "size and shape",
-            "size-prior" = "size prior",
-            "shared-size-prior" = "shared size prior")
+            "size-prior" = "size prior")
 # The caches are lists holding the extracted draws, so what the figures work on
 # is the draws object, not a fit handle.
 fits <- lapply(names(labels), function(lab)
@@ -43,14 +42,14 @@ panels <- lapply(names(fits), function(lab) {
           axis.text.y = element_text(size = 7))
 })
 
-# The seven panels share the fixed [-1, 1] scale, so one colour bar serves all.
+# The six panels share the fixed [-1, 1] scale, so one colour bar serves all.
 corr_figure <- wrap_plots(panels, nrow = 2) +
   plot_layout(guides = "collect") +
   plot_annotation(tag_levels = "A") &
   theme(legend.position = "bottom",
         legend.key.width = unit(1.6, "cm"))
-ggsave("R/figures/opossum_corrG.pdf", corr_figure, width = 19.2, height = 10.4)
-ggsave("R/figures/opossum_corrG.svg", corr_figure, width = 19.2, height = 10.4)
+ggsave("R/figures/opossum_corrG.pdf", corr_figure, width = 14.4, height = 10.4)
+ggsave("R/figures/opossum_corrG.svg", corr_figure, width = 14.4, height = 10.4)
 
 ## Heritabilities -------------------------------------------------------------
 
@@ -60,8 +59,7 @@ ggsave("R/figures/opossum_corrG.svg", corr_figure, width = 19.2, height = 10.4)
 h2_labels <- c("unstructured" = "unstructured",
                "unstructured-traits" = "LKJ on the traits",
                "factor-M2" = "two factors", "factor-M3" = "three factors",
-               "size-shape" = "size and shape", "size-prior" = "size prior",
-               "shared-size-prior" = "shared size prior")
+               "size-shape" = "size and shape", "size-prior" = "size prior")
 h2_fits <- fits[names(h2_labels)]
 
 h2_rows <- lapply(names(h2_fits), function(lab) {

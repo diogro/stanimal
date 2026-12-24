@@ -15,8 +15,8 @@
 #
 # Fits per subset: unstructured G on the raw traits (LKJ(2)), on the size-shape
 # scores (LKJ(2) and LKJ(4)), a factor G with three factors on the raw traits,
-# and unstructured G on the raw traits under the two size correlation priors
-# (correlation_prior = "size" and "shared_size", stanimal >= 0.9.0). The size-shape draws are back-transformed to the
+# and unstructured G on the raw traits under the size prior
+# (correlation_prior = "size", stanimal >= 0.9.0). The size-shape draws are back-transformed to the
 # trait scale. LOO is
 # compared across bases with fit_loo(transform = ), which moves a size-shape
 # fit's leave-one-individual-out terms to the trait scale (stanimal >=
@@ -93,10 +93,7 @@ fits <- list(raw = list(basis = "raw", lkj_prior = 2),
              # one size factor per correlation matrix, loadings pooled around
              # a mean loading, plus an LKJ(2) remainder
              rawsize = list(basis = "raw", lkj_prior = 2,
-                            correlation_prior = "size"),
-             # the same with one standardized loading pattern shared by G and E
-             rawshared = list(basis = "raw", lkj_prior = 2,
-                              correlation_prior = "shared_size"))
+                            correlation_prior = "size"))
 tasks <- expand.grid(subset = names(subsets), fit = names(fits),
                      stringsAsFactors = FALSE)
 cache_file <- function(t)
@@ -261,7 +258,7 @@ print(rows, digits = 3, row.names = FALSE)
 ## The size-shape fits of the worked example -----------------------------------
 # The low subset is the trait set of R/opossum.R, and its raw unstructured and
 # three-factor fits here are the same fits as there (same data, priors and
-# seed, identical elpd). The two size-shape fits and the two size-prior fits of
+# seed, identical elpd). The two size-shape fits and the size-prior fit of
 # that subset are therefore
 # written in R/opossum.R's format, as $STANIMAL_MS_CACHE/opossum12_<label>.rds
 # with trait-scale G, E, h2 and corrG, and as rows of
@@ -272,7 +269,7 @@ if (!smoke) {
   K <- length(low)
   ss_rows <- list()
   export <- c(ss = "size-shape", ssLKJ4 = "size-shape-lkj4",
-              rawsize = "size-prior", rawshared = "shared-size-prior")
+              rawsize = "size-prior")
   for (id in names(export)) {
     f <- export[[id]]
     x <- readRDS(cache_file(list(subset = "low", fit = id)))

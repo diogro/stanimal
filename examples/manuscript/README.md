@@ -22,7 +22,7 @@ figures to `R/figures/`, neither of which is committed here.
 | `recovery_replicates.R` | 20 replicates of each recovery scenario, four or three structures each |
 | `recovery.R` | one further data set of Scenario A under five structures, including misstated residuals |
 | `partial_condition.R` | condition numbers of the partial-correlation construction |
-| `size_shape_mixing.R` | integrated traits under seven combinations of prior and basis; `--n_breed` sets the sample size |
+| `size_shape_mixing.R` | integrated traits under six combinations of prior and basis; `--n_breed` sets the sample size |
 | `size_shape_figures.R` | the figure and table of that study |
 | `prior_basis_replicates.R` | LKJ on the traits and the size prior over seven scenarios, ten replicates each |
 | `pooled_basis_replicates.R` | the default prior on the same data; `--label pool05` fits it, `--collect` writes the table |

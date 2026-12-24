@@ -20,6 +20,7 @@ gapshare <- function(Gd, Ed) {  # draws x K x K arrays
 arr <- function(dm, v, K) { x <- posterior::as_draws_matrix(posterior::subset_draws(dm, v)); array(as.numeric(x), c(nrow(x), K, K)) }
 rows <- list()
 for (f in list.files(cache_dir, pattern = "^opossum12_.*rds$", full.names = TRUE)) {
+  if (grepl("shared-size-prior", f)) next # prior removed in stanimal 0.10.0
   d <- readRDS(f)$draws
   if (!any(grepl("^G\\[", posterior::variables(d)))) next
   rows[[basename(f)]] <- gapshare(arr(d, "G", 12), arr(d, "E", 12))

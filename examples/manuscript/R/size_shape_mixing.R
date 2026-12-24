@@ -24,8 +24,6 @@
 #   raw size     lmm_animal(Y, X, A, correlation_prior = "size"): one size
 #                factor per correlation matrix, loadings pooled around a mean
 #                loading the data estimate, plus an LKJ(2) remainder
-#   raw shared size  the same with correlation_prior = "shared_size", one
-#                standardized loading pattern for G and E (stanimal >= 0.9.0)
 #
 # Mixing is compared on the trait scale, so the three arms are measured on the
 # same quantities: the size-shape draws are back-transformed chain by chain and
@@ -43,8 +41,8 @@
 #   Rscript R/size_shape_mixing.R --reps 1 --parallel 3 --iter 60 --warmup 30 \
 #     --chains 2 --levels 60
 # --levels takes integration levels in percent, comma separated (default
-# 20,60). --arms takes arm ids (raw, rawtraits, ss, ssLKJ4, rawfactorM3, rawsize,
-# rawsharedsize; default all). --suffix appends to every output name, so a run
+# 20,60). --arms takes arm ids (raw, rawtraits, ss, ssLKJ4, rawfactorM3, rawsize;
+# default all). --suffix appends to every output name, so a run
 # with other arms does not overwrite the results the manuscript reads.
 # --n_breed sets the animals per generation (default 120, so N = 600); any
 # other value writes its own cache and size_shape_mixing_n<N> outputs, for
@@ -141,9 +139,7 @@ arms <- list(raw = list(basis = "raw", lkj_prior = 2),
                                     genetic_structure = "factor",
                                     n_factors = 3L),
              "raw size" = list(basis = "raw", lkj_prior = 2,
-                               correlation_prior = "size"),
-             "raw shared size" = list(basis = "raw", lkj_prior = 2,
-                                      correlation_prior = "shared_size"))
+                               correlation_prior = "size"))
 arm_id <- function(a) gsub("[^A-Za-z0-9]", "", a)
 stopifnot("raw" %in% arm_ids, all(arm_ids %in% arm_id(names(arms))))
 arms <- arms[arm_id(names(arms)) %in% arm_ids]

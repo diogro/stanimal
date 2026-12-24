@@ -1,7 +1,7 @@
 # Every number the opossum section of the Results quotes
 #
-# Reads the four fits cached by R/opossum.R and the two size-shape and two
-# size-prior fits of the same traits exported by R/opossum_size_shape.R, and
+# Reads the four fits cached by R/opossum.R and the two size-shape fits and
+# the size-prior fit of the same traits exported by R/opossum_size_shape.R, and
 # writes, in long format, each
 # quantity the text, the table and the captions use, so none is copied by hand:
 #
@@ -13,7 +13,7 @@
 #
 # The size-shape fits are on the trait scale (back-transformed draws, and LOO
 # terms moved to the trait scale with fit_loo(transform = )), so every
-# quantity compares directly across all nine.
+# quantity compares directly across all eight.
 #
 # Run from the manuscript root, after R/opossum.R and R/opossum_size_shape.R:
 #   Rscript R/opossum_numbers.R
@@ -27,7 +27,7 @@ K <- length(traits)
 # "unstructured-traits" is the old prior: LKJ and beta priors on the traits
 labels <- c("unstructured", "unstructured-lkj1", "unstructured-traits", "factor-M2",
             "factor-M3", "size-shape", "size-shape-lkj4",
-            "size-prior", "shared-size-prior")
+            "size-prior")
 fits <- lapply(setNames(labels, labels), function(l)
   readRDS(file.path(cache_dir, sprintf("opossum12_%s.rds", l))))
 fit_rows <- rbind(read.csv("R/results/opossum12_fits.csv"),
@@ -174,7 +174,7 @@ for (l in labels) {
 
 ss_cache <- function(fit)
   readRDS(file.path(cache_dir, sprintf("opossum_ss_loo_low_%s.rds", fit)))
-size_fits <- c(`size-prior` = "rawsize", `shared-size-prior` = "rawshared")
+size_fits <- c(`size-prior` = "rawsize")
 for (l in names(size_fits)) {
   r <- ss_cache(size_fits[[l]])$rho
   r$variable <- sub("\\[1\\]$", "", r$variable)
@@ -186,17 +186,14 @@ for (l in names(size_fits)) {
   }
 }
 
-## Wall time of the size priors against the raw fit of the same run -------------
+## Wall time of the size prior against the raw fit of the same run -------------
 # R/opossum_size_shape.R samples its fits side by side, so its times compare
 # with one another but not with the sequential fits of R/opossum.R.
 
 ss_rows <- read.csv("R/results/opossum_size_shape.csv")
 ss_time <- function(fit) ss_rows$time_s[ss_rows$subset == "low" & ss_rows$fit == fit]
 put("size-prior", "time_ratio_vs_raw_same_run", ss_time("rawsize") / ss_time("raw"))
-put("shared-size-prior", "time_ratio_vs_raw_same_run",
-    ss_time("rawshared") / ss_time("raw"))
 put("size-prior", "time_s_same_run", ss_time("rawsize"))
-put("shared-size-prior", "time_s_same_run", ss_time("rawshared"))
 put("unstructured", "time_s_size_shape_run", ss_time("raw"))
 
 ## LKJ(4) against LKJ(2) in size and shape coordinates --------------------------
@@ -229,7 +226,6 @@ pairwise("unstructured-traits", "unstructured")
 pairwise("unstructured", "size-shape")
 pairwise("unstructured", "size-shape-lkj4")
 pairwise("unstructured", "size-prior")
-pairwise("unstructured", "shared-size-prior")
 
 numbers <- do.call(rbind, rows)
 write.csv(numbers, "R/results/opossum12_numbers.csv", row.names = FALSE)
@@ -247,7 +243,7 @@ write.csv(loadings, "R/results/opossum12_loadings.csv", row.names = FALSE)
 # the variable that reached the largest Rhat is a string, so it goes with the
 # fit rows rather than the numeric table
 cat("Largest Rhat per fit:\n")
-print(fit_rows[, c("fit", "max_rhat", "max_rhat_variable")], row.names = FALSE)
+print(fit_rows[fit_rows$fit %in% labels, c("fit", "max_rhat", "max_rhat_variable")], row.names = FALSE)
 
 ## Predictive comparison --------------------------------------------------------
 

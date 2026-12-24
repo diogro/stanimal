@@ -137,9 +137,10 @@ in the row names of the genotype matrix. With `pedigree`, `Gamma` and
 [`makeA`](https://diogro.github.io/stanimal/reference/makeA.md).
 
 If the response has three or more traits and its first principal
-component explains at least 80% of the variance, a warning suggests
-fitting size and shape scores instead (see
-[`size_shape`](https://diogro.github.io/stanimal/reference/size_shape.md));
+component explains at least 80% of the variance, a warning says so and
+points to
+[`size_shape`](https://diogro.github.io/stanimal/reference/size_shape.md),
+for when size and shape are of interest;
 [`pc1_variance_share`](https://diogro.github.io/stanimal/reference/pc1_variance_share.md)
 reports that share. If the diagnostic cannot be computed, a warning
 explains why; the design is still returned.

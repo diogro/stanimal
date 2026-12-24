@@ -44,12 +44,12 @@ A list of class `fit_draws`, with one element per quantity the fit
 holds: `G`, `E`, `P`, `corrG`, `corrE`, `corrP` as trait by trait by
 draw arrays, `h2`, `sigma_G`, `sigma_E`, `sigma_P`, `uniqueness`,
 `communality`, `genetic_uniqueness`, `residual_uniqueness`, `s_G` and,
-for `correlation_prior = "size"` or `"shared_size"` fits,
-`size_loadings_G` and `size_loadings_E` as trait by draw matrices,
-`loadings` as a trait by factor by draw array for factor fits,
-`factor_heritability` and `factor_magnitude` as factor by draw matrices,
-and `beta` as a trait by term by draw array. Every dimension is named,
-and draws are last, the same layout as
+for `correlation_prior = "size"` fits, `size_loadings_G` and
+`size_loadings_E` as trait by draw matrices, `loadings` as a trait by
+factor by draw array for factor fits, `factor_heritability` and
+`factor_magnitude` as factor by draw matrices, and `beta` as a trait by
+term by draw array. Every dimension is named, and draws are last, the
+same layout as
 [`lmm_animal_gibbs`](https://diogro.github.io/stanimal/reference/lmm_animal_gibbs.md)
 and
 [`back_transform`](https://diogro.github.io/stanimal/reference/back_transform.md).

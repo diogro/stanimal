@@ -117,26 +117,24 @@ rotated basis and not on the traits themselves (`prior_basis`, below).
   shrinks every correlation toward zero, and when the true correlations
   are large that shrinkage pulls the genetic correlations, and with them
   the heritabilities, far down. The default `prior_basis` removes most
-  of that bias, and the size prior did better still for strongly
-  integrated traits with few individuals (150), at up to four times the
-  sampling time. The size prior writes each correlation matrix as one
+  of that bias, so use the size prior as a check on the default and not
+  as a replacement: if `G` changes between the two, it depends on the
+  prior. In simulations the size prior was more accurate for 12 strongly
+  integrated traits with 150 individuals, but with the same number of
+  individuals and heritabilities of 0.05 to 0.1 it had the largest error
+  of five priors, inflating both the heritabilities and the genetic
+  correlations. The size prior writes each correlation matrix as one
   dense factor plus an LKJ remainder, \\\Omega = D(ll^\top + R)D\\, with
   \\R \sim\\ LKJ(`lkj_prior`), \\D\\ the row normalisation and loadings
   \\l_k = \mu + \sigma z_k\\ pooled around a mean loading
   (\\\mu^2/(1+\mu^2) \sim\\ Beta(1, 1), \\\sigma \sim\\ half-normal(0,
   1), \\z_k \sim N(0, 1)\\), so the data decide where the correlations
   are shrunk to. It does not lower the rank, and with \\\mu = \sigma =
-  0\\ it is the LKJ prior. `"shared_size"` lets `G` and `E` share the
-  standardized pattern \\z\\, so the genetic and residual size axes
-  deviate from equal loadings in the same direction with their own
-  strength. Both need an unstructured `G` (and `"shared_size"` an
-  unstructured `E`). The fit adds `rho_G`, `rho_E`, `sigma_size_G`,
-  `sigma_size_E`, `size_loadings_G`, `size_loadings_E` and the relative
-  eigenvalue variance of each correlation matrix, `integration_G` and
-  `integration_E`. It is the alternative to fitting
-  [`size_shape()`](https://diogro.github.io/stanimal/reference/size_shape.md)
-  scores when the traits themselves are the object of inference;
-  sampling is about three times slower than with LKJ.
+  0\\ it is the LKJ prior. It needs an unstructured `G`. The fit adds
+  `rho_G`, `rho_E`, `sigma_size_G`, `sigma_size_E`, `size_loadings_G`,
+  `size_loadings_E` and the relative eigenvalue variance of each
+  correlation matrix, `integration_G` and `integration_E`. Sampling is
+  about three times slower than with LKJ.
 - `prior_basis = "phenotypic"` (default) places these priors on the
   principal axes of the residual phenotypic covariance instead of on the
   traits, so they shrink `G` toward the shape of `P` and not toward
@@ -179,20 +177,20 @@ rotated basis and not on the traits themselves (`prior_basis`, below).
   parameters, and NUTS needs many leapfrog steps, so one fit can take an
   hour or more. Fewer `iter`, a larger `lkj_prior`, or
   `residual_structure = "diagonal"` make fits faster.
-- The number of individuals is what does not scale. `A` is dense, so the
-  models receive all \\N \times N\\ of it and each chain eigendecomposes
-  it before sampling: \\O(N^3)\\ time and \\O(N^2)\\ memory per chain,
-  about two seconds at 1,000 individuals, half a minute at 2,000 and a
-  minute at 4,000. That cost is paid once, and afterwards an evaluation
-  is linear in \\N\\: with many traits, sampling dominates and the
-  decomposition is a small fraction of the fit (at 4,000 individuals and
-  `K = 3`, about a minute out of ten), while with few traits and short
-  runs it can be most of it (at 4,000 individuals univariate, about 70%
-  of 500 iterations). The package targets many traits on hundreds to a
-  few thousand individuals. For cohorts in the tens of thousands, where
-  the dense relationship matrix is the bottleneck, use an engine that
-  works with the sparse inverse of `A`, such as
-  [ASReml](https://asreml.locustware.com/).
+- The number of individuals is what does not scale. `A` is dense, and
+  [`lmm_animal()`](https://diogro.github.io/stanimal/reference/lmm_animal.md)
+  eigendecomposes it once per fit, in R, before sampling: \\O(N^3)\\
+  time and \\O(N^2)\\ memory, about two seconds at 1,000 individuals,
+  half a minute at 2,000 and a minute at 4,000. That cost is paid once,
+  and afterwards an evaluation is linear in \\N\\: with many traits,
+  sampling dominates and the decomposition is a small fraction of the
+  fit (at 4,000 individuals and `K = 3`, about a minute out of ten),
+  while with few traits and short runs it can be most of it (at 4,000
+  individuals univariate, about 70% of 500 iterations). The package
+  targets many traits on hundreds to a few thousand individuals. For
+  cohorts in the tens of thousands, where the dense relationship matrix
+  is the bottleneck, use an engine that works with the sparse inverse of
+  `A`, such as [ASReml](https://asreml.locustware.com/).
 
 #### Sparse factor models for G and E
 
@@ -715,20 +713,23 @@ incomplete rows is cheaper, but it discards every trait that *was*
 measured on those individuals: with 20% of the entries missing at
 random, only about half the rows survive.
 
-### Size and shape reparametrization (use this when one PC dominates)
+### Size and shape reparametrization (when size and shape are of interest)
 
-**If the traits are morphometric and a single principal component
-explains most of their variance, fit size and shape scores instead of
-the raw traits.** In that situation the covariance is a long, thin
-ridge: size and shape are still estimable, but the raw parametrization
-samples poorly (divergences, low E-BFMI, many leapfrog steps) and the
-prior is spread over near-degenerate directions.
+**Fit size and shape scores when size and shape are themselves the
+traits of interest.** Morphometric traits are often dominated by one
+size axis, and the default `prior_basis` already handles them as raw
+traits: in simulations with 12 such traits, fits to the scores recovered
+`G` about as well as the default (relative error 0.061 against 0.060,
+and 0.019 against 0.016 for more integrated traits) and sampled 1.2 to
+1.6 times as efficiently. The LKJ prior on the traits
+(`prior_basis = "traits"`) is the one to avoid there.
 
-Check the share of variance in the first principal component first:
+The share of variance in the first principal component shows how much
+one axis dominates:
 
 ``` r
 
-pc1_variance_share(log_traits)   # 1 / n_traits means no dominant gradient; > 0.8 means fit size and shape
+pc1_variance_share(log_traits)   # from 1 / n_traits (no dominant axis) to 1 (a single axis)
 ```
 
 [`size_shape()`](https://diogro.github.io/stanimal/reference/size_shape.md)

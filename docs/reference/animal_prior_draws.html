@@ -89,7 +89,7 @@ genetic correlations, which do not depend on the scale of the data.</p>
 <span>  lkj_prior <span class="op">=</span> <span class="fl">2</span>,</span>
 <span>  trait_names <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  beta_prior <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">1</span><span class="op">)</span>,</span>
-<span>  correlation_prior <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"lkj"</span>, <span class="st">"size"</span>, <span class="st">"shared_size"</span><span class="op">)</span>,</span>
+<span>  correlation_prior <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"lkj"</span>, <span class="st">"size"</span><span class="op">)</span>,</span>
 <span>  prior_basis <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
@@ -123,13 +123,12 @@ trait, as in <code><a href="lmm_animal.html">lmm_animal</a></code>.</p></dd>
 
 <dt id="arg-correlation-prior">correlation_prior<a class="anchor" aria-label="anchor" href="#arg-correlation-prior"></a></dt>
 <dd><p>Prior on the genetic correlations, as in
-<code><a href="lmm_animal.html">lmm_animal</a></code>: <code>"lkj"</code> (default), or <code>"size"</code> and
-<code>"shared_size"</code>, which draw each correlation matrix as
+<code><a href="lmm_animal.html">lmm_animal</a></code>: <code>"lkj"</code> (default), or <code>"size"</code>,
+which draws each correlation matrix as
 \(D(ll^T + R)D\) with \(R \sim\) LKJ(<code>lkj_prior</code>), size loadings
 \(l_k = \mu + \sigma z_k\), \(\mu^2/(1+\mu^2) \sim\) Beta(1, 1),
-\(\sigma \sim\) half-normal(0, 1) and \(z_k \sim N(0, 1)\). The two
-size priors differ only in how <code>E</code> shares the loading pattern, so
-they give the same draws here. They need at least two traits.</p></dd>
+\(\sigma \sim\) half-normal(0, 1) and \(z_k \sim N(0, 1)\). It
+needs at least two traits.</p></dd>
 
 
 <dt id="arg-prior-basis">prior_basis<a class="anchor" aria-label="anchor" href="#arg-prior-basis"></a></dt>

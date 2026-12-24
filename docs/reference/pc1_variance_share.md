@@ -1,9 +1,11 @@
 # Share of variance explained by the first principal component
 
 Diagnostic for the size and shape reparametrization: when a single
-component dominates, the traits are mostly one size gradient plus noise,
-and fitting size and shape scores is a much better behaved model than
-fitting all of the raw traits.
+component dominates, the traits are mostly one size gradient plus noise.
+The default priors of
+[`lmm_animal`](https://diogro.github.io/stanimal/reference/lmm_animal.md)
+suit such traits, and size and shape scores are the alternative when
+size and shape are themselves of interest.
 
 ## Usage
 
@@ -30,10 +32,10 @@ single trait).
 
 The correlation matrix is used so that traits measured on different
 scales do not dominate through their units alone. A share near one means
-the traits are one gradient, which is what
+the traits are one gradient, which
 [`size_shape`](https://diogro.github.io/stanimal/reference/size_shape.md)
-is for; a share close to `1 / ncol(Y)` means the traits carry
-independent information and no reparametrization is needed.
+separates from shape, and a share close to `1 / ncol(Y)` means the
+traits carry independent information.
 
 ## See also
 

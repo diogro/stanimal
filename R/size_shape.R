@@ -160,9 +160,9 @@
 #' Share of variance explained by the first principal component
 #'
 #' Diagnostic for the size and shape reparametrization: when a single component
-#' dominates, the traits are mostly one size gradient plus noise, and fitting
-#' size and shape scores is a much better behaved model than fitting all of the
-#' raw traits.
+#' dominates, the traits are mostly one size gradient plus noise. The default
+#' priors of \code{\link{lmm_animal}} suit such traits, and size and shape scores
+#' are the alternative when size and shape are themselves of interest.
 #'
 #' @param Y Numeric matrix of traits, individuals in rows. \code{NA} is allowed
 #'   and is not discarded: the correlations are estimated from the available
@@ -172,9 +172,9 @@
 #'   and 1 (1 for a single trait).
 #' @details The correlation matrix is used so that traits measured on different
 #'   scales do not dominate through their units alone. A share near one means
-#'   the traits are one gradient, which is what \code{\link{size_shape}} is for;
-#'   a share close to \code{1 / ncol(Y)} means the traits carry independent
-#'   information and no reparametrization is needed.
+#'   the traits are one gradient, which \code{\link{size_shape}} separates from
+#'   shape, and a share close to \code{1 / ncol(Y)} means the traits carry
+#'   independent information.
 #' @seealso \code{\link{size_shape}}, \code{\link{animal_design}}
 #' @examples
 #' set.seed(1)
@@ -213,9 +213,9 @@ pc1_variance_share <- function(Y) {
 #'
 #' Rewrites a set of correlated traits as log size plus orthogonal shape axes,
 #' the reparametrization used to fit many allometric traits: raw traits are
-#' usually dominated by a single size gradient, so their genetic covariance is a
-#' long, thin ridge that is slow to sample. Size and shape span the same space,
-#' so nothing is lost, but the sampler works on well-separated axes.
+#' usually dominated by a single size gradient. Size and shape span the same
+#' space, so nothing is lost. Use them when size and shape are themselves of
+#' interest: the default priors of \code{\link{lmm_animal}} suit the raw traits.
 #'
 #' @param Y Numeric matrix of traits, individuals in rows and traits in columns.
 #'   Log-transformed measurements are the usual input. Missing values

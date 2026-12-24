@@ -25,6 +25,11 @@
   [`plot_prior_posterior()`](https://diogro.github.io/stanimal/reference/plot_prior_posterior.md)
   does not rebuild the prior of a fit stored with `"variance"` by an
   older version, so pass `prior` for those.
+- [`lmm_animal_gibbs()`](https://diogro.github.io/stanimal/reference/lmm_animal_gibbs.md)
+  gains `V` and `nu`, the scale and the degrees of freedom of its
+  inverse-Wishart priors on `G` and `R` (scale matrix `nu * V`, as in
+  MCMCglmm). The defaults are the values that were fixed before, and
+  give the same draws.
 - [`animal_prior_draws()`](https://diogro.github.io/stanimal/reference/animal_prior_draws.md)
   defaults to `beta_prior = c(1, 1)`, the prior of a default fit, and no
   longer accepts `beta_prior = NULL`, which drew the half-normal ratio.
@@ -55,6 +60,26 @@
   two traits and no `model_file`; every other model keeps its priors on
   the traits. A numeric matrix is used as the basis itself. The matrix
   used is returned in `attr(fit, "prior_basis")`.
+- `correlation_prior = "shared_size"` is removed from
+  [`lmm_animal()`](https://diogro.github.io/stanimal/reference/lmm_animal.md),
+  [`lmm_animal_laplace()`](https://diogro.github.io/stanimal/reference/laplace.md)
+  and
+  [`animal_prior_draws()`](https://diogro.github.io/stanimal/reference/animal_prior_draws.md).
+  The default prior already shrinks `G` toward the shape of `P`, which
+  is a similar assumption, and the shared size prior showed no clear
+  advantage over it in the simulations or in the opossum data. `"size"`
+  is unchanged.
+  [`plot_prior_posterior()`](https://diogro.github.io/stanimal/reference/plot_prior_posterior.md)
+  and
+  [`plot_forest()`](https://diogro.github.io/stanimal/reference/plot_prior_posterior.md)
+  do not rebuild the prior of a stored fit that used `"shared_size"`, so
+  pass `prior` for those. For latent factors shared by `G` and `E`, use
+  `residual_structure = "shared_factor"`.
+- The documentation now presents `correlation_prior = "size"` as a check
+  on the default prior and not as a remedy for traits that share a size
+  axis, which the default handles. In simulations with 150 individuals
+  and heritabilities of 0.05 to 0.1 it had the largest error of five
+  priors. The model did not change.
 - [`animal_prior_draws()`](https://diogro.github.io/stanimal/reference/animal_prior_draws.md)
   gains `prior_basis`, and
   [`plot_prior_posterior()`](https://diogro.github.io/stanimal/reference/plot_prior_posterior.md)

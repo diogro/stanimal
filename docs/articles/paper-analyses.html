@@ -117,7 +117,7 @@ several hundred models and take hours on many cores. The complete
 scripts, with caching, parallel execution and the code for every figure
 and table, are in <a href="https://github.com/diogro/stanimal/tree/master/examples/manuscript" class="external-link"><code>examples/manuscript/</code></a>
 in the repository.</p>
-<p>The figures and numbers are those of the paper, from stanimal 0.9.1
+<p>The figures and numbers are those of the paper, from stanimal 0.10.0
 and CmdStan 2.40.0.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://diogro.github.io/stanimal/">stanimal</a></span><span class="op">)</span></span></code></pre></div>
@@ -212,8 +212,8 @@ for the fit and for the leave-one-individual-out comparison.</p>
 <p>Over 20 replicates of each scenario, the generating number of factors
 gives the lowest error in Scenario A, too many factors cost little and
 too few cost more. In Scenario B a factor model with five factors
-recovers the unstructured <code>G</code> better than the unstructured
-model does.</p>
+recovers the unstructured <code>G</code> about as well as the
+unstructured model does.</p>
 <div class="float">
 <img src="paper-figures/recovery_replicates.png" alt="Relative root mean squared error of each structure in the 20 replicates of Scenario A (top) and Scenario B (bottom). Each point is one replicate, the bar is the median, and the generating structure is in blue."><div class="figcaption">Relative root mean squared error of each
 structure in the 20 replicates of Scenario A (top) and Scenario B
@@ -272,11 +272,11 @@ generating structure is in blue.</div>
 <tr class="even">
 <td></td>
 <td>unstructured</td>
-<td align="right">0.090</td>
-<td align="right">0.017</td>
-<td align="right">0.127</td>
+<td align="right">0.084</td>
+<td align="right">0.012</td>
+<td align="right">0.129</td>
 <td align="right">0.05</td>
-<td align="right">0.70</td>
+<td align="right">0.45</td>
 </tr>
 <tr class="odd">
 <td>B</td>
@@ -285,7 +285,7 @@ generating structure is in blue.</div>
 <td align="right">0.037</td>
 <td align="right">0.105</td>
 <td align="right">0.05</td>
-<td align="right">0.70</td>
+<td align="right">0.80</td>
 </tr>
 <tr class="even">
 <td></td>
@@ -293,16 +293,16 @@ generating structure is in blue.</div>
 <td align="right">0.086</td>
 <td align="right">0.028</td>
 <td align="right">0.091</td>
-<td align="right">0.60</td>
-<td align="right">0.20</td>
+<td align="right">0.05</td>
+<td align="right">0.40</td>
 </tr>
 <tr class="odd">
 <td></td>
 <td>unstructured (generating)</td>
-<td align="right">0.112</td>
-<td align="right">0.029</td>
-<td align="right">0.142</td>
-<td align="right">0.35</td>
+<td align="right">0.084</td>
+<td align="right">0.024</td>
+<td align="right">0.108</td>
+<td align="right">0.90</td>
 <td align="right"></td>
 </tr>
 </tbody>
@@ -326,15 +326,15 @@ eigenvalues of the correlation matrix, on the same pedigree design.</p>
 <span><span class="va">E</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/random_covariance.html">random_covariance</a></span><span class="op">(</span><span class="va">n_traits</span>, min_var <span class="op">=</span> <span class="fl">0.6</span>, max_var <span class="op">=</span> <span class="fl">1.0</span>,</span>
 <span>                       method <span class="op">=</span> <span class="st">"factor"</span>, integration <span class="op">=</span> <span class="va">level</span>,</span>
 <span>                       trait_names <span class="op">=</span> <span class="va">traits</span><span class="op">)</span></span></code></pre></div>
-<p>Each data set is fitted seven ways. Five fits use the raw traits, and
+<p>Each data set is fitted six ways. Four fits use the raw traits, and
 two use size and shape scores.</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># raw traits, default priors</span></span>
 <span><span class="va">fit_raw</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/lmm_animal.html">lmm_animal</a></span><span class="op">(</span><span class="va">Y</span>, <span class="va">X</span>, <span class="va">A</span>, eigen_A <span class="op">=</span> <span class="va">eigen_A</span><span class="op">)</span></span>
+<span><span class="co"># raw traits, LKJ and beta priors on the traits themselves</span></span>
+<span><span class="va">fit_traits</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/lmm_animal.html">lmm_animal</a></span><span class="op">(</span><span class="va">Y</span>, <span class="va">X</span>, <span class="va">A</span>, prior_basis <span class="op">=</span> <span class="st">"traits"</span>, eigen_A <span class="op">=</span> <span class="va">eigen_A</span><span class="op">)</span></span>
 <span><span class="co"># raw traits, a prior on the correlations that expects a size axis</span></span>
 <span><span class="va">fit_size</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/lmm_animal.html">lmm_animal</a></span><span class="op">(</span><span class="va">Y</span>, <span class="va">X</span>, <span class="va">A</span>, correlation_prior <span class="op">=</span> <span class="st">"size"</span>, eigen_A <span class="op">=</span> <span class="va">eigen_A</span><span class="op">)</span></span>
-<span><span class="va">fit_shared</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/lmm_animal.html">lmm_animal</a></span><span class="op">(</span><span class="va">Y</span>, <span class="va">X</span>, <span class="va">A</span>, correlation_prior <span class="op">=</span> <span class="st">"shared_size"</span>,</span>
-<span>                         eigen_A <span class="op">=</span> <span class="va">eigen_A</span><span class="op">)</span></span>
 <span><span class="co"># raw traits, three factors</span></span>
 <span><span class="va">fit_factor</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/lmm_animal.html">lmm_animal</a></span><span class="op">(</span><span class="va">Y</span>, <span class="va">X</span>, <span class="va">A</span>, genetic_structure <span class="op">=</span> <span class="st">"factor"</span>, n_factors <span class="op">=</span> <span class="fl">3</span>,</span>
 <span>                         eigen_A <span class="op">=</span> <span class="va">eigen_A</span><span class="op">)</span></span>
@@ -344,16 +344,19 @@ two use size and shape scores.</p>
 <span><span class="va">fit_ss</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/lmm_animal.html">lmm_animal</a></span><span class="op">(</span><span class="va">ss</span><span class="op">$</span><span class="va">scores</span>, <span class="va">X</span>, <span class="va">A</span>, eigen_A <span class="op">=</span> <span class="va">eigen_A</span><span class="op">)</span></span>
 <span><span class="va">fit_ss4</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/lmm_animal.html">lmm_animal</a></span><span class="op">(</span><span class="va">ss</span><span class="op">$</span><span class="va">scores</span>, <span class="va">X</span>, <span class="va">A</span>, lkj_prior <span class="op">=</span> <span class="fl">4</span>, eigen_A <span class="op">=</span> <span class="va">eigen_A</span><span class="op">)</span></span>
 <span><span class="va">G_ss</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/to_draws_list.html">to_draws_list</a></span><span class="op">(</span><span class="fu"><a href="../reference/back_transform.html">back_transform</a></span><span class="op">(</span><span class="va">fit_ss</span>, <span class="va">ss</span><span class="op">)</span><span class="op">)</span><span class="op">$</span><span class="va">G</span></span></code></pre></div>
-<p>The unstructured model on the raw traits under the default prior
+<p>With LKJ and beta priors on the traits, the unstructured model
 shrinks the heritabilities and the genetic correlations toward zero. The
-size prior and the size and shape basis both recover them, and the size
-and shape basis samples fastest.</p>
+default prior, on the axes of the phenotypic covariance, recovers both.
+The size prior and the size and shape basis also recover them but do not
+improve on the default consistently, and the size and shape basis
+samples fastest.</p>
 <div class="float">
-<img src="paper-figures/size_shape.png" alt="Twelve integrated traits fitted on the raw scale and in size and shape coordinates. (A) Relative MSE with 600 individuals at integration 0.2 and 0.6. (B) Estimated over true heritability and mean absolute genetic correlation as the sample grows. (C) Effective sample size per gradient evaluation relative to the raw fit."><div class="figcaption">Twelve integrated traits fitted on the raw scale
-and in size and shape coordinates. (A) Relative MSE with 600 individuals
-at integration 0.2 and 0.6. (B) Estimated over true heritability and
-mean absolute genetic correlation as the sample grows. (C) Effective
-sample size per gradient evaluation relative to the raw fit.</div>
+<img src="paper-figures/size_shape.png" alt="The default prior and four alternatives fitted to twelve integrated traits, at integration 0.2 and 0.6 with 600 individuals and at 0.6 with 1,200 and 2,400. (A) Relative MSE of G. (B) Estimated over true heritability and mean absolute genetic correlation. (C) Coverage of the 95% intervals. (D) Minimum effective sample size of G per 1,000 gradient evaluations."><div class="figcaption">The default prior and four alternatives fitted
+to twelve integrated traits, at integration 0.2 and 0.6 with 600
+individuals and at 0.6 with 1,200 and 2,400. (A) Relative MSE of G. (B)
+Estimated over true heritability and mean absolute genetic correlation.
+(C) Coverage of the 95% intervals. (D) Minimum effective sample size of
+G per 1,000 gradient evaluations.</div>
 </div>
 <p>Scripts: <code>size_shape_mixing.R</code> (run again with
 <code>--n_breed 240</code> and <code>--n_breed 480</code> for 1,200 and
@@ -403,8 +406,8 @@ effects.</p>
 <span><span class="va">fits</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
 <span>  <span class="st">"unstructured"</span>      <span class="op">=</span> <span class="fu">fit</span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  <span class="st">"LKJ(1)"</span>            <span class="op">=</span> <span class="fu">fit</span><span class="op">(</span>lkj_prior <span class="op">=</span> <span class="fl">1</span><span class="op">)</span>,</span>
+<span>  <span class="st">"LKJ on the traits"</span> <span class="op">=</span> <span class="fu">fit</span><span class="op">(</span>prior_basis <span class="op">=</span> <span class="st">"traits"</span><span class="op">)</span>,</span>
 <span>  <span class="st">"size prior"</span>        <span class="op">=</span> <span class="fu">fit</span><span class="op">(</span>correlation_prior <span class="op">=</span> <span class="st">"size"</span><span class="op">)</span>,</span>
-<span>  <span class="st">"shared size prior"</span> <span class="op">=</span> <span class="fu">fit</span><span class="op">(</span>correlation_prior <span class="op">=</span> <span class="st">"shared_size"</span><span class="op">)</span>,</span>
 <span>  <span class="st">"two factors"</span>       <span class="op">=</span> <span class="fu">fit</span><span class="op">(</span>genetic_structure <span class="op">=</span> <span class="st">"factor"</span>, n_factors <span class="op">=</span> <span class="fl">2</span><span class="op">)</span>,</span>
 <span>  <span class="st">"three factors"</span>     <span class="op">=</span> <span class="fu">fit</span><span class="op">(</span>genetic_structure <span class="op">=</span> <span class="st">"factor"</span>, n_factors <span class="op">=</span> <span class="fl">3</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
@@ -419,16 +422,16 @@ size and shape fit is moved to the scale of the traits with
 <code class="sourceCode R"><span><span class="va">loos</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="va">fits</span>, <span class="va">fit_loo</span>, eigen_A <span class="op">=</span> <span class="va">eigen_A</span><span class="op">)</span></span>
 <span><span class="va">loos</span><span class="op">[[</span><span class="st">"size and shape"</span><span class="op">]</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fit_loo.html">fit_loo</a></span><span class="op">(</span><span class="va">fit_ss</span>, eigen_A <span class="op">=</span> <span class="va">eigen_A</span>, transform <span class="op">=</span> <span class="va">ss</span><span class="op">)</span></span>
 <span><span class="fu">loo</span><span class="fu">::</span><span class="fu"><a href="https://mc-stan.org/loo/reference/loo_compare.html" class="external-link">loo_compare</a></span><span class="op">(</span><span class="va">loos</span><span class="op">)</span></span></code></pre></div>
-<p>Under the default prior the genetic correlations sit at their prior,
-and 3 of the 66 are resolved. The priors and the basis that expect a
-size axis resolve 19 to 28. Prediction places the default fits behind
-the best by a little more than two standard errors, and does not rank
-the alternatives.</p>
+<p>Under the default prior 18 of the 66 genetic correlations are
+resolved, against 3 with the LKJ prior on the traits, 8 or 9 with a
+factor model and 19 under the size prior. Prediction places the LKJ
+prior on the traits last and does not separate the factor models and the
+size prior from the best fit.</p>
 <div class="float">
-<img src="paper-figures/opossum_corrG.png" alt="Posterior mean genetic correlations of the 12 traits under the unstructured model (A), two factors (B), three factors (C), size and shape scores (D), the size prior (E) and the shared size prior (F)."><div class="figcaption">Posterior mean genetic correlations of the 12
-traits under the unstructured model (A), two factors (B), three factors
-(C), size and shape scores (D), the size prior (E) and the shared size
-prior (F).</div>
+<img src="paper-figures/opossum_corrG.png" alt="Posterior mean genetic correlations of the 12 traits under the unstructured model with the default prior (A) and with the LKJ prior on the traits (B), two factors (C), three factors (D), size and shape scores (E) and the size prior (F)."><div class="figcaption">Posterior mean genetic correlations of the 12
+traits under the unstructured model with the default prior (A) and with
+the LKJ prior on the traits (B), two factors (C), three factors (D),
+size and shape scores (E) and the size prior (F).</div>
 </div>
 <table class="table">
 <colgroup>
@@ -449,67 +452,59 @@ prior (F).</div>
 <tbody>
 <tr class="odd">
 <td>unstructured</td>
-<td align="right">0.120</td>
-<td align="right">0.219</td>
-<td align="right">3</td>
-<td align="right">11.1 (4.6)</td>
+<td align="right">0.172</td>
+<td align="right">0.297</td>
+<td align="right">18</td>
+<td align="right">5.4 (2.0)</td>
 </tr>
 <tr class="even">
 <td>unstructured, LKJ(1)</td>
-<td align="right">0.122</td>
-<td align="right">0.234</td>
-<td align="right">3</td>
-<td align="right">11.9 (4.4)</td>
+<td align="right">0.170</td>
+<td align="right">0.306</td>
+<td align="right">17</td>
+<td align="right">8.7 (2.3)</td>
 </tr>
 <tr class="odd">
-<td>unstructured, prior on <code>h2</code>
-</td>
+<td>unstructured, LKJ on the traits</td>
 <td align="right">0.132</td>
 <td align="right">0.221</td>
 <td align="right">3</td>
-<td align="right">8.7 (4.2)</td>
+<td align="right">12.7 (6.0)</td>
 </tr>
 <tr class="even">
 <td>unstructured, size prior</td>
 <td align="right">0.168</td>
 <td align="right">0.417</td>
 <td align="right">19</td>
-<td align="right">6.3 (1.7)</td>
+<td align="right">10.3 (6.0)</td>
 </tr>
 <tr class="odd">
-<td>unstructured, shared size prior</td>
-<td align="right">0.177</td>
-<td align="right">0.368</td>
-<td align="right">28</td>
-<td align="right">best</td>
-</tr>
-<tr class="even">
 <td>two factors</td>
 <td align="right">0.142</td>
 <td align="right">0.277</td>
 <td align="right">9</td>
-<td align="right">4.8 (4.1)</td>
+<td align="right">8.9 (6.8)</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>three factors</td>
 <td align="right">0.140</td>
 <td align="right">0.280</td>
 <td align="right">8</td>
-<td align="right">5.2 (3.8)</td>
-</tr>
-<tr class="even">
-<td>size and shape</td>
-<td align="right">0.163</td>
-<td align="right">0.321</td>
-<td align="right">19</td>
-<td align="right">5.5 (4.7)</td>
+<td align="right">9.3 (6.4)</td>
 </tr>
 <tr class="odd">
+<td>size and shape</td>
+<td align="right">0.174</td>
+<td align="right">0.286</td>
+<td align="right">17</td>
+<td align="right">2.5 (0.8)</td>
+</tr>
+<tr class="even">
 <td>size and shape, LKJ(4)</td>
-<td align="right">0.162</td>
-<td align="right">0.310</td>
-<td align="right">20</td>
-<td align="right">3.5 (4.8)</td>
+<td align="right">0.176</td>
+<td align="right">0.273</td>
+<td align="right">17</td>
+<td align="right">best</td>
 </tr>
 </tbody>
 </table>
@@ -525,19 +520,20 @@ models, with 95% intervals.</div>
 </h2>
 <p>The same unstructured animal model is fitted to 20 simulated data
 sets of six traits and 500 individuals with stanimal, brms, MCMCglmm,
-BGLR, sommer and ASReml-R. The stanimal fit is the default call.</p>
+BGLR, sommer, ASReml-R and WOMBAT. The stanimal fit is the default
+call.</p>
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">design</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/animal_design.html">animal_design</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="va">t1</span>, <span class="va">t2</span>, <span class="va">t3</span>, <span class="va">t4</span>, <span class="va">t5</span>, <span class="va">t6</span><span class="op">)</span> <span class="op">~</span> <span class="va">sex</span> <span class="op">+</span> <span class="va">age</span>, <span class="va">dat</span>,</span>
 <span>                        pedigree <span class="op">=</span> <span class="va">ped</span><span class="op">)</span></span>
 <span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/lmm_animal.html">lmm_animal</a></span><span class="op">(</span><span class="va">design</span><span class="op">$</span><span class="va">Y</span>, <span class="va">design</span><span class="op">$</span><span class="va">X</span>, <span class="va">design</span><span class="op">$</span><span class="va">A</span>, iter <span class="op">=</span> <span class="fl">2000</span>, warmup <span class="op">=</span> <span class="fl">1000</span>,</span>
 <span>                  chains <span class="op">=</span> <span class="fl">4</span><span class="op">)</span></span></code></pre></div>
-<p>All six packages find essentially the same <code>G</code>. The two
-restricted maximum likelihood packages are the fastest, and among the
-four samplers stanimal delivers the most effective draws per second, 7
-times as many as BGLR, 39 times as many as MCMCglmm and 290 times as
+<p>All seven packages find essentially the same <code>G</code>. The
+three restricted maximum likelihood packages are the fastest, and among
+the four samplers stanimal delivers the most effective draws per second,
+5.8 times as many as BGLR, 31 times as many as MCMCglmm and 177 times as
 many as brms.</p>
 <p>Script: <code>package_comparison.R</code>, which also has the calls
-and the priors used for the other five packages.</p>
+and the priors used for the other six packages.</p>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

@@ -15,7 +15,7 @@ animal_prior_draws(
   lkj_prior = 2,
   trait_names = NULL,
   beta_prior = c(1, 1),
-  correlation_prior = c("lkj", "size", "shared_size"),
+  correlation_prior = c("lkj", "size"),
   prior_basis = NULL
 )
 ```
@@ -49,13 +49,11 @@ animal_prior_draws(
 
   Prior on the genetic correlations, as in
   [`lmm_animal`](https://diogro.github.io/stanimal/reference/lmm_animal.md):
-  `"lkj"` (default), or `"size"` and `"shared_size"`, which draw each
-  correlation matrix as \\D(ll^T + R)D\\ with \\R \sim\\
-  LKJ(`lkj_prior`), size loadings \\l_k = \mu + \sigma z_k\\,
-  \\\mu^2/(1+\mu^2) \sim\\ Beta(1, 1), \\\sigma \sim\\ half-normal(0, 1)
-  and \\z_k \sim N(0, 1)\\. The two size priors differ only in how `E`
-  shares the loading pattern, so they give the same draws here. They
-  need at least two traits.
+  `"lkj"` (default), or `"size"`, which draws each correlation matrix as
+  \\D(ll^T + R)D\\ with \\R \sim\\ LKJ(`lkj_prior`), size loadings \\l_k
+  = \mu + \sigma z_k\\, \\\mu^2/(1+\mu^2) \sim\\ Beta(1, 1), \\\sigma
+  \sim\\ half-normal(0, 1) and \\z_k \sim N(0, 1)\\. It needs at least
+  two traits.
 
 - prior_basis:
 

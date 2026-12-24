@@ -97,8 +97,8 @@ Random-effect terms such as \code{(1 | animal)} are ignored, so
   groups; see \code{\link{makeA}}.
 
   If the response has three or more traits and its first principal component
-  explains at least 80\% of the variance, a warning suggests fitting size and
-  shape scores instead (see \code{\link{size_shape}});
+  explains at least 80\% of the variance, a warning says so and points to
+  \code{\link{size_shape}}, for when size and shape are of interest;
   \code{\link{pc1_variance_share}} reports that share. If the diagnostic
   cannot be computed, a warning explains why; the design is still returned.
 }

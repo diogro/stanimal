@@ -83,7 +83,16 @@ simulations and checks; its priors differ from those in <code>lmm_animal</code>.
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">lmm_animal_gibbs</span><span class="op">(</span><span class="va">Y</span>, X <span class="op">=</span> <span class="cn">NULL</span>, <span class="va">A</span>, iter <span class="op">=</span> <span class="fl">1000</span>, warmup <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">floor</a></span><span class="op">(</span><span class="va">iter</span><span class="op">/</span><span class="fl">2</span><span class="op">)</span>, thin <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">lmm_animal_gibbs</span><span class="op">(</span></span>
+<span>  <span class="va">Y</span>,</span>
+<span>  X <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  <span class="va">A</span>,</span>
+<span>  iter <span class="op">=</span> <span class="fl">1000</span>,</span>
+<span>  warmup <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">floor</a></span><span class="op">(</span><span class="va">iter</span><span class="op">/</span><span class="fl">2</span><span class="op">)</span>,</span>
+<span>  thin <span class="op">=</span> <span class="fl">1</span>,</span>
+<span>  V <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  nu <span class="op">=</span> <span class="cn">NULL</span></span>
+<span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -123,6 +132,19 @@ than <code>iter</code>.</p></dd>
 <dd><p>Keep every <code>thin</code>th iteration after burn-in, a whole number;
 <code>warmup + thin</code> must not exceed <code>iter</code>.</p></dd>
 
+
+<dt id="arg-v">V<a class="anchor" aria-label="anchor" href="#arg-v"></a></dt>
+<dd><p>Symmetric positive-definite <code>K</code> by <code>K</code> matrix, the prior
+guess of the genetic and of the residual covariance matrix, on the scale
+of <code>Y</code>. The default <code>NULL</code> is <code>diag(K) / 2</code>, which suits
+traits with a variance near one: the traits are not standardized.</p></dd>
+
+
+<dt id="arg-nu">nu<a class="anchor" aria-label="anchor" href="#arg-nu"></a></dt>
+<dd><p>Degrees of freedom of both inverse-Wishart priors, a number larger
+than <code>K - 1</code>. The default <code>NULL</code> is <code>K + 1</code>. Larger values
+hold <code>G</code> and <code>R</code> closer to <code>V</code>.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
@@ -139,8 +161,11 @@ than <code>iter</code>.</p></dd>
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>Fixed effects have an improper flat prior. Genetic and residual
   covariance matrices have inverse-Wishart priors with degrees of freedom
-  <code>K + 1</code> and scale matrix <code>(K + 1) I / 2</code>, where <code>K</code> is
-  the number of traits. These differ from the priors used by
+  <code>nu</code> and scale matrix <code>nu * V</code>, the parametrization of
+  <span class="pkg">MCMCglmm</span>. By default these are <code>K + 1</code> and
+  <code>(K + 1) I / 2</code>, where <code>K</code> is the number of traits. The prior
+  adds <code>nu * V</code> to the sums of squares of the breeding values, so it
+  can inflate a small genetic variance when the data are weak. These differ from the priors used by
   <code>lmm_animal</code>; the resulting posterior draws are not directly
   interchangeable.</p>
     </div>

@@ -149,8 +149,8 @@ is responsible for ensuring the draws represent the fitted prior.</p></dd>
     <p>Where prior and posterior overlap, the data add little information.</p>
 <p>The prior is drawn from the model configuration recorded by
   <code><a href="lmm_animal.html">lmm_animal</a></code>, so a fit is compared with the beta prior on the
-  heritability and the LKJ shape it was given. A fit with <code>correlation_prior = "size"</code> or
-  <code>"shared_size"</code> is compared with the size-factor prior on its genetic
+  heritability and the LKJ shape it was given. A fit with <code>correlation_prior = "size"</code>
+  is compared with the size-factor prior on its genetic
   correlations (see <code><a href="animal_prior_draws.html">animal_prior_draws</a></code>); fits made before that
   argument existed are read as LKJ fits. For ordinary factor <code>G</code>, it simulates the regularized horseshoe
   loadings using the recorded factor count, global scale, slab and column

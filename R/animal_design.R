@@ -69,8 +69,8 @@
 #'   groups; see \code{\link{makeA}}.
 #'
 #'   If the response has three or more traits and its first principal component
-#'   explains at least 80\% of the variance, a warning suggests fitting size and
-#'   shape scores instead (see \code{\link{size_shape}});
+#'   explains at least 80\% of the variance, a warning says so and points to
+#'   \code{\link{size_shape}}, for when size and shape are of interest;
 #'   \code{\link{pc1_variance_share}} reports that share. If the diagnostic
 #'   cannot be computed, a warning explains why; the design is still returned.
 #' @seealso \code{\link{lmm_animal}}, \code{\link{makeA}},
@@ -174,9 +174,9 @@ animal_design <- function(formula, data, na.action = stats::na.omit,
     })
     if (!is.null(pc1_share) && pc1_share >= 0.8)
       warning("the first principal component of Y explains ",
-              round(100 * pc1_share), "% of the variance. If these are raw ",
-              "measurements, consider fitting size and shape scores instead ",
-              "(see ?size_shape).", call. = FALSE)
+              round(100 * pc1_share), "% of the variance. The default priors of ",
+              "lmm_animal() suit such traits; fit size and shape scores if ",
+              "those are of interest (see ?size_shape).", call. = FALSE)
   }
 
   X <- stats::model.matrix(stats::terms(frame), data = frame)

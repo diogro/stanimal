@@ -27,7 +27,7 @@ lmm_animal(
   hs_slab_scale = 1,
   column_decay = 0.8,
   eigen_A = NULL,
-  correlation_prior = c("lkj", "size", "shared_size"),
+  correlation_prior = c("lkj", "size"),
   prior_basis = "phenotypic",
   ...
 )
@@ -229,17 +229,15 @@ lmm_animal(
   the correlations are shrunk to: the size loadings \\l_k = \mu + \sigma
   z_k\\ are pooled around a mean loading with \\\rho = \mu^2/(1+\mu^2)
   \sim\\ Beta(1, 1), \\\sigma \sim\\ half-normal(0, 1) and \\z_k \sim
-  N(0, 1)\\. `G` and `E` each get their own. `"shared_size"` is the same
-  with one standardized pattern \\z\\ shared by `G` and `E`, so the
-  genetic and residual size axes deviate from equal loadings in the same
-  direction, each with its own mean loading and spread; it needs
-  `residual_structure = "unstructured"`. Neither lowers the rank: the
-  factor moves the point the prior shrinks toward, and with \\\rho =
-  \sigma = 0\\ the prior is the LKJ one. Use them for traits that share
-  a size axis (many measurements of one structure), where LKJ pulls
-  large correlations, and with them the heritabilities, toward zero.
-  Both need `genetic_structure = "unstructured"` and cannot be combined
-  with `model_file`. The fits add `rho_G`, `rho_E`, `sigma_size_G`,
+  N(0, 1)\\. `G` and `E` each get their own. It does not lower the rank:
+  the factor moves the point the prior shrinks toward, and with \\\rho =
+  \sigma = 0\\ the prior is the LKJ one. With the default `prior_basis`
+  it is not needed to avoid the shrinkage that an LKJ prior on the
+  traits causes when traits share a size axis. Use it to check whether
+  `G` depends on the prior. With few individuals and low heritabilities
+  it overestimates the heritabilities and the genetic correlations. It
+  needs `genetic_structure = "unstructured"` and cannot be combined with
+  `model_file`. The fits add `rho_G`, `rho_E`, `sigma_size_G`,
   `sigma_size_E`, the size loadings on the correlation scale
   `size_loadings_G` and `size_loadings_E`, and `integration_G` and
   `integration_E`, the relative eigenvalue variance of each correlation
@@ -425,14 +423,14 @@ automatically falls back to a per-individual Cholesky evaluation, which
 has a well-behaved gradient.
 
 The cost that grows with the number of individuals is the dense
-relationship matrix: `A` is passed in full and each chain
-eigendecomposes it before sampling (`O(N^3)` time and `O(N^2)` memory
-per chain). That cost is paid once, so with many traits sampling
-dominates and the decomposition is a small share of the fit, while with
-few traits and short runs it can be most of it. The models are intended
-for many traits on hundreds to a few thousand individuals. For cohorts
-of tens of thousands, where that matrix is the bottleneck, an engine
-that uses the sparse inverse of `A` (such as ASReml) is the better tool.
+relationship matrix: `A` is eigendecomposed once per fit, in R, before
+sampling (`O(N^3)` time and `O(N^2)` memory). That cost is paid once, so
+with many traits sampling dominates and the decomposition is a small
+share of the fit, while with few traits and short runs it can be most of
+it. The models are intended for many traits on hundreds to a few
+thousand individuals. For cohorts of tens of thousands, where that
+matrix is the bottleneck, an engine that uses the sparse inverse of `A`
+(such as ASReml) is the better tool.
 
 Incomplete records are used rather than dropped. A missing value is not
 discarded, because with relatedness it carries information: the value is

@@ -36,7 +36,8 @@ itself, read `DEVELOPMENT.md`.
 | Quick approximate fit (no draws-based tools) | `lmm_animal_laplace(Y, X, A)` / `lm_phen_cov_laplace(Y)` |
 | Does the model reproduce the data? | `posterior_predictive(fit)` |
 | Each individual’s breeding value | `breeding_values(fit)` |
-| Many correlated traits on one size gradient | `lmm_animal(Y, X, A, correlation_prior = "shared_size")`, or [`size_shape()`](https://diogro.github.io/stanimal/reference/size_shape.md) then [`back_transform()`](https://diogro.github.io/stanimal/reference/back_transform.md) — but only around an **unstructured** model, see the anti-patterns |
+| Many correlated traits on one size gradient | `lmm_animal(Y, X, A)`, the default; check it against `correlation_prior = "size"` |
+| Size and shape themselves are of interest | [`size_shape()`](https://diogro.github.io/stanimal/reference/size_shape.md) then [`back_transform()`](https://diogro.github.io/stanimal/reference/back_transform.md) — but only around an **unstructured** model, see the anti-patterns |
 
 `A` is the third positional argument of
 [`lmm_animal()`](https://diogro.github.io/stanimal/reference/lmm_animal.md),
@@ -54,7 +55,7 @@ lmm_animal(Y, X = NULL, A, lkj_prior = 2, beta_prior = c(1, 1),
            genetic_structure = c("unstructured", "factor"), n_factors = NULL,
            hs_global_scale = 1, hs_slab_scale = 1, column_decay = 0.8,
            eigen_A = NULL,
-           correlation_prior = c("lkj", "size", "shared_size"),
+           correlation_prior = c("lkj", "size"),
            prior_basis = "phenotypic", ...)
 
 lm_phen_cov(Y, X = NULL, lkj_prior = 2, iter = 3000, warmup = floor(iter/2),
@@ -63,7 +64,8 @@ lm_phen_cov(Y, X = NULL, lkj_prior = 2, iter = 3000, warmup = floor(iter/2),
             covariance_structure = c("unstructured", "factor"), n_factors = NULL,
             hs_global_scale = 1, hs_slab_scale = 1, column_decay = 0.8, ...)
 
-lmm_animal_gibbs(Y, X = NULL, A, iter = 1000, warmup = floor(iter/2), thin = 1)
+lmm_animal_gibbs(Y, X = NULL, A, iter = 1000, warmup = floor(iter/2), thin = 1,
+                 V = NULL, nu = NULL)
 ```
 
 `Y` is a numeric matrix (individuals × traits) or a vector; `X` defaults
@@ -134,7 +136,7 @@ the two functions record different things:
 |----|----|
 | univariate | `sigma_G`, `sigma_E`, `h2`, `beta`, `log_lik` |
 | multivariate, unstructured | `G`, `E`, `P`, `corrG`, `sigma_G`, `sigma_E`, `h2`, `beta`, `log_lik` |
-| `correlation_prior = "size"` / `"shared_size"` | unstructured + `rho_G`, `rho_E`, `sigma_size_G`, `sigma_size_E`, `size_loadings_G`, `size_loadings_E`, `integration_G`, `integration_E` |
+| `correlation_prior = "size"` | unstructured + `rho_G`, `rho_E`, `sigma_size_G`, `sigma_size_E`, `size_loadings_G`, `size_loadings_E`, `integration_G`, `integration_E` |
 | factor `G` | \+ `loadings`, `uniqueness`, `communality`, `factor_magnitude`, `s_G` |
 | shared factor | \+ `loadings`, `uniqueness`, `communality`, `factor_magnitude`, `factor_heritability`, `genetic_uniqueness`, `residual_uniqueness` |
 | [`lm_phen_cov()`](https://diogro.github.io/stanimal/reference/lm_phen_cov.md) | `P`, `corrP`, `sigma_P`, `beta`, `log_lik` (+ `loadings`, `uniqueness`, `communality`, `factor_magnitude` for `"factor"`) |
@@ -433,23 +435,30 @@ follows the same rule. The Stan file is generated: edit
 **Correlation prior.** With many traits of one structure, the true
 correlations are large and share a size axis, and an LKJ prior on the
 traits pulls all of them toward zero. The default prior basis removes
-most of that bias. `correlation_prior = "size"` is the alternative that
-did better for strongly integrated traits at small samples (relative
-error of `G` 0.066 against 0.22 with 150 individuals), at up to four
-times the sampling time. It writes each correlation matrix as one dense
-size factor plus an LKJ remainder, `D (l l' + R) D`, with loadings
+most of that bias, so use `correlation_prior = "size"` as a check on the
+default, not as a replacement for it. In 420 simulated data sets the two
+gave nearly the same genetic correlations where the default was right,
+and moved apart where the data were weak or where `G` had a size axis
+that `E` lacked. The difference flags a risky situation; within one
+situation it does not say how wrong a particular fit is. Do not use
+`prior_basis = "traits"` as the check: it disagrees with the default
+most where the default is right. Do not choose the size prior because
+individuals are few. With 150 individuals it was more accurate in one
+scenario of 12 strongly integrated traits (relative error of `G` 0.066
+against 0.22, ten replicates), but at heritabilities of 0.05 to 0.1 it
+had the largest error of five priors, and it estimated a true
+heritability of 0.05 as 0.20 to 0.24, so its own estimate cannot tell
+you which case you are in. It writes each correlation matrix as one
+dense size factor plus an LKJ remainder, `D (l l' + R) D`, with loadings
 `l_k = mu + sigma z_k` pooled around a mean loading that the data
 estimate (`rho = mu^2 / (1 + mu^2) ~ Beta(1, 1)`,
 `sigma ~ half-normal(0, 1)`). It is a prior on where the correlations
 shrink to, not a rank reduction. Without a size axis it estimates a
 small `rho` and loses no accuracy against LKJ on the traits in the
-simulations, only speed. `"shared_size"` also makes `G` and `E` share
-the standardized pattern `z`, a weak shared-development assumption on
-the direction of the size axis; it needs an unstructured `E`. Both need
-an unstructured `G`. Sampling is about three times slower than LKJ. Read
-`integration_G` (relative eigenvalue variance of `corrG`, 0 to 1) and
-`size_loadings_G` like any other parameter: neither depends on an
-orientation. Against
+simulations, only speed. It needs an unstructured `G`. Sampling is about
+three times slower than LKJ. Read `integration_G` (relative eigenvalue
+variance of `corrG`, 0 to 1) and `size_loadings_G` like any other
+parameter: neither depends on an orientation. Against
 [`size_shape()`](https://diogro.github.io/stanimal/reference/size_shape.md):
 both remove the trait-basis LKJ bias; the size prior keeps the raw
 traits, so
@@ -487,7 +496,9 @@ for a sampler comparison.
 is a convenience single-chain sampler with inverse-Wishart priors. It
 does **not** reproduce
 [`lmm_animal()`](https://diogro.github.io/stanimal/reference/lmm_animal.md);
-use it for comparison or teaching, not as a drop-in.
+use it for comparison or teaching, not as a drop-in. The prior on `G`
+and on `E` has scale matrix `nu * V` on the scale of `Y` (defaults
+`diag(K) / 2` and `K + 1`), so scale the traits first or set `V`.
 
 ## Prior choices, hardest first
 
@@ -619,8 +630,8 @@ Both
 and
 [`plot_forest()`](https://diogro.github.io/stanimal/reference/plot_prior_posterior.md)
 reconstruct the prior for unstructured (including
-`correlation_prior = "size"` and `"shared_size"`) and ordinary factor-G
-animal fits with complete recorded metadata;
+`correlation_prior = "size"`) and ordinary factor-G animal fits with
+complete recorded metadata;
 `animal_prior_draws(k, correlation_prior = "size")` simulates the size
 prior on its own. A fit with a rotated basis, the default, is compared
 with the prior of that basis

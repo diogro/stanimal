@@ -2,10 +2,11 @@
 
 Rewrites a set of correlated traits as log size plus orthogonal shape
 axes, the reparametrization used to fit many allometric traits: raw
-traits are usually dominated by a single size gradient, so their genetic
-covariance is a long, thin ridge that is slow to sample. Size and shape
-span the same space, so nothing is lost, but the sampler works on
-well-separated axes.
+traits are usually dominated by a single size gradient. Size and shape
+span the same space, so nothing is lost. Use them when size and shape
+are themselves of interest: the default priors of
+[`lmm_animal`](https://diogro.github.io/stanimal/reference/lmm_animal.md)
+suit the raw traits.
 
 ## Usage
 

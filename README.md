@@ -86,7 +86,7 @@ The multivariate model estimates `G` and the residual covariance `E` directly. E
 - Breeding values are marginalized using the eigendecomposition of `A`, so the model has no per-individual random effects. This is much faster than sampling breeding values and mixes better, and the likelihood only needs the eigenvalues of `A`, which is why a singular `A` works once it is regularized with `blend_A = TRUE`.
 - The per-individual likelihoods are also whitened by the residual Cholesky factor and rotated into a single eigendecomposition of $E^{-1/2}GE^{-1/2}$, so an evaluation costs $O(NK^2 + K^3)$ rather than $O(NK^3)$. The model scales to dozens of traits (e.g. 40) without per-individual Cholesky factorizations. When the eigenvalues of $E^{-1/2}GE^{-1/2}$ are nearly coincident (at initialization, or when `G` is roughly proportional to `E`), the model falls back to a per-individual Cholesky evaluation, whose gradient is well behaved.
 - Fitting many traits is still computationally heavy even though the likelihood is cheap: an unstructured `G` at `K = 40` has roughly 1,700 parameters, and NUTS needs many leapfrog steps, so one fit can take an hour or more. Fewer `iter`, a larger `lkj_prior`, or `residual_structure = "diagonal"` make fits faster.
-- The number of individuals is what does not scale. `A` is dense, so the models receive all $N \times N$ of it and each chain eigendecomposes it before sampling: $O(N^3)$ time and $O(N^2)$ memory per chain, about two seconds at 1,000 individuals, half a minute at 2,000 and a minute at 4,000. That cost is paid once, and afterwards an evaluation is linear in $N$: with many traits, sampling dominates and the decomposition is a small fraction of the fit (at 4,000 individuals and `K = 3`, about a minute out of ten), while with few traits and short runs it can be most of it (at 4,000 individuals univariate, about 70% of 500 iterations). The package targets many traits on hundreds to a few thousand individuals. For cohorts in the tens of thousands, where the dense relationship matrix is the bottleneck, use an engine that works with the sparse inverse of `A`, such as [ASReml](https://asreml.locustware.com/).
+- The number of individuals is what does not scale. `A` is dense, and `lmm_animal()` eigendecomposes it once per fit, in R, before sampling: $O(N^3)$ time and $O(N^2)$ memory, about two seconds at 1,000 individuals, half a minute at 2,000 and a minute at 4,000. That cost is paid once, and afterwards an evaluation is linear in $N$: with many traits, sampling dominates and the decomposition is a small fraction of the fit (at 4,000 individuals and `K = 3`, about a minute out of ten), while with few traits and short runs it can be most of it (at 4,000 individuals univariate, about 70% of 500 iterations). The package targets many traits on hundreds to a few thousand individuals. For cohorts in the tens of thousands, where the dense relationship matrix is the bottleneck, use an engine that works with the sparse inverse of `A`, such as [ASReml](https://asreml.locustware.com/).
 
 #### Sparse factor models for G and E
 
@@ -359,14 +359,14 @@ The observed entries are the same in every draw and only the missing cells vary.
 
 The animal model has one parameter per gap, which costs little for a few hundred gaps and slows sampling for tens of thousands. Dropping the incomplete rows is cheaper, but it discards every trait that *was* measured on those individuals: with 20% of the entries missing at random, only about half the rows survive.
 
-### Size and shape reparametrization (use this when one PC dominates)
+### Size and shape reparametrization (when size and shape are of interest)
 
-**If the traits are morphometric and a single principal component explains most of their variance, fit size and shape scores instead of the raw traits.** In that situation the covariance is a long, thin ridge: size and shape are still estimable, but the raw parametrization samples poorly (divergences, low E-BFMI, many leapfrog steps) and the prior is spread over near-degenerate directions.
+**Fit size and shape scores when size and shape are themselves the traits of interest.** Morphometric traits are often dominated by one size axis, and the default `prior_basis` already handles them as raw traits: in simulations with 12 such traits, fits to the scores recovered `G` about as well as the default (relative error 0.061 against 0.060, and 0.019 against 0.016 for more integrated traits) and sampled 1.2 to 1.6 times as efficiently. The LKJ prior on the traits (`prior_basis = "traits"`) is the one to avoid there.
 
-Check the share of variance in the first principal component first:
+The share of variance in the first principal component shows how much one axis dominates:
 
 ```r
-pc1_variance_share(log_traits)   # 1 / n_traits means no dominant gradient; > 0.8 means fit size and shape
+pc1_variance_share(log_traits)   # from 1 / n_traits (no dominant axis) to 1 (a single axis)
 ```
 
 `size_shape()` rewrites the traits as log size plus orthogonal shape axes, and `back_transform()` maps the posterior draws back to the trait scale:

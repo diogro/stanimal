@@ -8,7 +8,16 @@ in `lmm_animal`.
 ## Usage
 
 ``` r
-lmm_animal_gibbs(Y, X = NULL, A, iter = 1000, warmup = floor(iter/2), thin = 1)
+lmm_animal_gibbs(
+  Y,
+  X = NULL,
+  A,
+  iter = 1000,
+  warmup = floor(iter/2),
+  thin = 1,
+  V = NULL,
+  nu = NULL
+)
 ```
 
 ## Arguments
@@ -48,6 +57,19 @@ lmm_animal_gibbs(Y, X = NULL, A, iter = 1000, warmup = floor(iter/2), thin = 1)
   Keep every `thin`th iteration after burn-in, a whole number;
   `warmup + thin` must not exceed `iter`.
 
+- V:
+
+  Symmetric positive-definite `K` by `K` matrix, the prior guess of the
+  genetic and of the residual covariance matrix, on the scale of `Y`.
+  The default `NULL` is `diag(K) / 2`, which suits traits with a
+  variance near one: the traits are not standardized.
+
+- nu:
+
+  Degrees of freedom of both inverse-Wishart priors, a number larger
+  than `K - 1`. The default `NULL` is `K + 1`. Larger values hold `G`
+  and `R` closer to `V`.
+
 ## Value
 
 A list of posterior draws: `G` and `R` are covariance arrays, `beta`
@@ -65,6 +87,9 @@ the quantities derived from it.
 
 Fixed effects have an improper flat prior. Genetic and residual
 covariance matrices have inverse-Wishart priors with degrees of freedom
-`K + 1` and scale matrix `(K + 1) I / 2`, where `K` is the number of
-traits. These differ from the priors used by `lmm_animal`; the resulting
-posterior draws are not directly interchangeable.
+`nu` and scale matrix `nu * V`, the parametrization of MCMCglmm. By
+default these are `K + 1` and `(K + 1) I / 2`, where `K` is the number
+of traits. The prior adds `nu * V` to the sums of squares of the
+breeding values, so it can inflate a small genetic variance when the
+data are weak. These differ from the priors used by `lmm_animal`; the
+resulting posterior draws are not directly interchangeable.

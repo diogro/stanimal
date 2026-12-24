@@ -77,9 +77,8 @@ Where prior and posterior overlap, the data add little information.
 The prior is drawn from the model configuration recorded by
 [`lmm_animal`](https://diogro.github.io/stanimal/reference/lmm_animal.md),
 so a fit is compared with the beta prior on the heritability and the LKJ
-shape it was given. A fit with `correlation_prior = "size"` or
-`"shared_size"` is compared with the size-factor prior on its genetic
-correlations (see
+shape it was given. A fit with `correlation_prior = "size"` is compared
+with the size-factor prior on its genetic correlations (see
 [`animal_prior_draws`](https://diogro.github.io/stanimal/reference/animal_prior_draws.md));
 fits made before that argument existed are read as LKJ fits. For
 ordinary factor `G`, it simulates the regularized horseshoe loadings

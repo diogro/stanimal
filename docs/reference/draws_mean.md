@@ -97,8 +97,8 @@ draws_mean(m, "G", traits = c("t1", "t2"))
 #> Warning: NaNs produced
 #> Warning: NaNs produced
 #>             t1          t2
-#> t1 -0.45074303 -0.09215854
-#> t2 -0.05647442 -0.13190713
+#> t1 -0.25169681 -0.15389190
+#> t2 -0.07105041 -0.00551092
 round(draws_mean(m, "G", traits = c("t1", "t2")), 2)
 #> Warning: diag(V) had non-positive or NA entries; the non-finite result may be dubious
 #> Warning: diag(V) had non-positive or NA entries; the non-finite result may be dubious
@@ -128,8 +128,8 @@ round(draws_mean(m, "G", traits = c("t1", "t2")), 2)
 #> Warning: NaNs produced
 #> Warning: NaNs produced
 #>       t1    t2
-#> t1 -0.45 -0.09
-#> t2 -0.06 -0.13
+#> t1 -0.25 -0.15
+#> t2 -0.07 -0.01
 draws_quantile(m, "h2", traits = c("t1", "t2"))
 #> Warning: diag(V) had non-positive or NA entries; the non-finite result may be dubious
 #> Warning: diag(V) had non-positive or NA entries; the non-finite result may be dubious
@@ -159,6 +159,6 @@ draws_quantile(m, "h2", traits = c("t1", "t2"))
 #> Warning: NaNs produced
 #> Warning: NaNs produced
 #>         2.5%    97.5%
-#> t1 -1.562079 1.211529
-#> t2 -6.552883 2.804419
+#> t1 -1.486176 1.211529
+#> t2 -6.552883 2.864493
 ```

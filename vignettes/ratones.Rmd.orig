@@ -125,14 +125,14 @@ plot_corr(draws_mean(fit, "corrG"), "Posterior mean corrG") +
 
 ## The same model in size and shape coordinates
 
-Size plus the three shape axes span the same space as the four traits, so this
-is the same model in another parametrisation: same number of traits, same `X`
-and `A`. With the default `prior_basis` the priors of both fits act on the
-principal axes of the residual phenotypic covariance, so the prior is nearly
-the same in the two parametrisations as well, and they differ only through the
-standardization of the responses. With `prior_basis = "traits"` the LKJ prior
-would act on correlations between size and shape in one fit and between the
-raw traits in the other. `lkj_prior` stays at 2 to keep the two fits comparable.
+Size plus the three shape axes span the same space as the four traits, so the
+likelihood is the same in another parametrisation: same number of traits, same
+`X` and `A`. The priors differ. The fit to the scores sets
+`prior_basis = "traits"`, which gives size and each shape axis its own prior on
+the heritability and puts the LKJ prior on the correlations between them. The
+default would pool the four heritabilities toward a common value, and so shrink
+a difference between size and shape, and would rotate the scores back to nearly
+the axes of the first fit. `lkj_prior` stays at 2 in both.
 
 ```{r size-shape, message = FALSE}
 ss <- size_shape(dat[traits], n_shape = length(traits) - 1L)
@@ -141,6 +141,7 @@ design_ss <- suppressWarnings(
   animal_design(cbind(size, shape1, shape2, shape3) ~ SEX + AGE + LIN,
                 dat_ss, pedigree = ped))
 fit_ss <- lmm_animal(design_ss$Y, design_ss$X, design_ss$A, lkj_prior = 2,
+                     prior_basis = "traits",
                      iter = 3000, warmup = 1500, chains = 4, cores = 4,
                      refresh = 0, seed = 1)
 ```
@@ -167,4 +168,4 @@ loo::loo_compare(list(raw = fit_loo(fit),
 ```
 
 The difference is well inside two standard errors, so the data do not prefer
-one parametrisation: they are the same model under slightly different priors.
+one parametrisation: they are the same model under different priors.

@@ -96,9 +96,9 @@ lm_phen_cov(
 
   Covariance structure for the phenotypic model: "unstructured"
   (default, scales times an LKJ correlation matrix) or "factor", which
-  uses \\P = \mathrm{diag}(\sigma_P)(\Lambda\Lambda^T +
-  \Psi)\mathrm{diag}(\sigma_P)\\ with regularized-horseshoe loadings,
-  where \\\sigma_P\\ are the residual standard deviations, estimated
+  uses \\(P = \mathrm{diag}(\sigma_P)(\Lambda\Lambda^T +
+  \Psi)\mathrm{diag}(\sigma_P)\\) with regularized-horseshoe loadings,
+  where \\(\sigma_P\\) are the residual standard deviations, estimated
   with the same half-normal prior as the unstructured model.
 
 - n_factors:
@@ -118,7 +118,7 @@ lm_phen_cov(
   Positive scales of the regularized-horseshoe prior on the factor
   loadings, used only by the factor model. The slab limits the prior
   standard deviation, not the realized loading. Communality is
-  \\q/(1+q)\\, where \\q\\ is the random sum of squared unnormalized
+  \\(q/(1+q)\\), where \\(q\\) is the random sum of squared unnormalized
   loadings; its prior depends on both scales, local scales, factor count
   and column decay.
 
@@ -170,22 +170,22 @@ whichever orientations the chains visited. Judge convergence on `P`,
 orientation down by lowering `column_decay`, which orders the columns,
 or by asking for fewer factors.
 
-- `loadings`: the trait by factor loading matrix \\\Lambda\\, on the
+- `loadings`: the trait by factor loading matrix \\(\Lambda\\), on the
   correlation scale.
 
-- `communality`: for trait \\k\\, \\c_k = \sum_m \lambda\_{km}^2\\, the
-  part of the trait's variance explained by the common factors. On the
-  correlation scale \\c_k + u_k = 1\\; multiplying by `sigma_P[k]^2`
-  gives the common phenotypic variance of trait \\k\\.
+- `communality`: for trait \\(k\\), \\(c_k = \sum_m \lambda\_{km}^2\\),
+  the part of the trait's variance explained by the common factors. On
+  the correlation scale \\(c_k + u_k = 1\\); multiplying by
+  `sigma_P[k]^2` gives the common phenotypic variance of trait \\(k\\).
 
-- `uniqueness`: for trait \\k\\, \\u_k = 1 - c_k\\, the trait-specific
-  variance left after the factors. Multiplying by `sigma_P[k]^2` gives
-  the unique phenotypic variance.
+- `uniqueness`: for trait \\(k\\), \\(u_k = 1 - c_k\\), the
+  trait-specific variance left after the factors. Multiplying by
+  `sigma_P[k]^2` gives the unique phenotypic variance.
 
-- `factor_magnitude`: for factor \\m\\, \\\sum_k \lambda\_{km}^2\\, the
-  variance the factor contributes across traits. It is a factor-level
-  summary, not a per-trait quantity, and its values only compare across
-  columns once the orientation is fixed.
+- `factor_magnitude`: for factor \\(m\\), \\(\sum_k \lambda\_{km}^2\\),
+  the variance the factor contributes across traits. It is a
+  factor-level summary, not a per-trait quantity, and its values only
+  compare across columns once the orientation is fixed.
 
 These are available from `fit$summary()` and from
 [`fit_draws`](https://diogro.github.io/stanimal/reference/fit_draws.md):
@@ -198,8 +198,8 @@ trait by draw matrices.
 The unstructured model estimates `P` as scales times an LKJ-distributed
 correlation matrix, with half-normal priors on the scales of the
 standardized responses. With `covariance_structure = "factor"`, `P` is
-instead \\\mathrm{diag}(\sigma_P)(\Lambda\Lambda^T +
-\Psi)\mathrm{diag}(\sigma_P)\\, with regularized-horseshoe loadings and
+instead \\(\mathrm{diag}(\sigma_P)(\Lambda\Lambda^T +
+\Psi)\mathrm{diag}(\sigma_P)\\), with regularized-horseshoe loadings and
 deterministic column decay. The factor fit reports `loadings`,
 `factor_magnitude`, `uniqueness` and `communality` in addition to `P`,
 `corrP`, `sigma_P` and the fixed effects. Returned quantities are on the

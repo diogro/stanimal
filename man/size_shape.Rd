@@ -39,7 +39,8 @@ Rewrites a set of correlated traits as log size plus orthogonal shape axes,
 the reparametrization used to fit many allometric traits: raw traits are
 usually dominated by a single size gradient. Size and shape span the same
 space, so nothing is lost. Use them when size and shape are themselves of
-interest: the default priors of \code{\link{lmm_animal}} suit the raw traits.
+interest: the default priors of \code{\link{lmm_animal}} suit the raw traits,
+and fits to the scores should set \code{prior_basis = "traits"} (see Details).
 }
 \details{
 Size is the mean of the traits, \code{rowMeans(Y)}, i.e. the log
@@ -59,10 +60,18 @@ Size is the mean of the traits, \code{rowMeans(Y)}, i.e. the log
   transform as \eqn{B M B^T}; use \code{\link{back_transform}} to do this for
   the draws of a fit. Signs of the shape axes are arbitrary.
 
-  The prior is not invariant under this change of traits, and that is usually
-  an asset. The LKJ prior that \code{\link{lmm_animal}} puts on the
-  correlation matrix acts on correlations between size and shape instead of
-  correlations between raw traits. The shape axes are principal components of
+  \strong{Priors.} Fit the scores with \code{prior_basis = "traits"} in
+  \code{\link{lmm_animal}}. Each score then has its own prior on the
+  heritability, and the LKJ prior acts on the correlations between size and
+  shape. The default, \code{prior_basis = "phenotypic"}, pools the
+  heritabilities toward a common value, which shrinks a real difference
+  between size and shape, and it rotates the scores to the principal axes of
+  their phenotypic covariance, so the fit is nearly the same as one to the raw
+  traits. When the scores do have similar heritabilities the pooled prior is
+  the more accurate of the two, so use it, on the raw traits, when \code{G}
+  and not the contrast between size and shape is of interest.
+
+  The shape axes are principal components of
   \code{Y - size}, so they are uncorrelated in the sample and their genetic
   correlations are expected to be small; a larger \code{lkj_prior} than for
   the same traits fitted raw (stronger shrinkage towards zero correlation) is

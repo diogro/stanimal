@@ -5,7 +5,7 @@
       fontURL: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2"
     }
   };
-</script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.1/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.1/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Response and design matrices from a model formula — animal_design"><meta name="description" content="Builds the Y and X arguments of lmm_animal,
+</script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Response and design matrices from a model formula — animal_design"><meta name="description" content="Builds the Y and X arguments of lmm_animal,
 lm_phen_cov and lmm_animal_gibbs from a formula
 and a data frame, so a model written the usual way (y ~ sex + age, or
 cbind(x, y, z) ~ sex + age) can be fitted without building the
@@ -21,7 +21,7 @@ matrices by hand."><meta property="og:image" content="https://diogro.github.io/s
 
     <a class="navbar-brand me-2" href="../index.html">stanimal</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.10.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.10.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -219,20 +219,20 @@ such as <code>p</code>, <code>maf</code> or <code>blend</code>.</p></dd>
 <span class="r-in"><span><span class="va">design</span> <span class="op">&lt;-</span> <span class="fu">animal_design</span><span class="op">(</span><span class="va">trait</span> <span class="op">~</span> <span class="va">sex</span> <span class="op">+</span> <span class="va">x</span>, <span class="va">dat</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">design</span><span class="op">$</span><span class="va">Y</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>          trait</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 -1.400043517</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2  0.255317055</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3 -2.437263611</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4 -0.005571287</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5  0.621552721</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6  1.148411606</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1  0.255317055</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 -2.437263611</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 -0.005571287</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4  0.621552721</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5  1.148411606</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6 -1.821817661</span>
 <span class="r-in"><span><span class="va">design</span><span class="op">$</span><span class="va">X</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   (Intercept) sex          x</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1           1   0 -1.8218177</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2           1   0 -0.2473253</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3           1   0 -0.2441996</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4           1   1 -0.2827054</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5           1   1 -0.5536994</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6           1   1  0.6289820</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1           1   0 -0.2473253</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2           1   0 -0.2441996</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3           1   0 -0.2827054</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4           1   1 -0.5536994</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5           1   1  0.6289820</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6           1   1  2.0650249</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> attr(,"assign")</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] 0 1 2</span>
 <span class="r-in"><span></span></span>
@@ -240,12 +240,12 @@ such as <code>p</code>, <code>maf</code> or <code>blend</code>.</p></dd>
 <span class="r-in"><span><span class="fu">animal_design</span><span class="op">(</span><span class="va">trait</span> <span class="op">~</span> <span class="va">sex</span> <span class="op">+</span> <span class="op">(</span><span class="fl">1</span> <span class="op">|</span> <span class="va">id</span><span class="op">)</span>, <span class="va">dat</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $Y</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>          trait</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 -1.400043517</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2  0.255317055</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3 -2.437263611</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4 -0.005571287</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5  0.621552721</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6  1.148411606</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1  0.255317055</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 -2.437263611</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 -0.005571287</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4  0.621552721</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5  1.148411606</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6 -1.821817661</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $X</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   (Intercept) sex</span>

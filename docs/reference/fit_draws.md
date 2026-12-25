@@ -64,7 +64,7 @@ The Gibbs sampler calls its residual covariance `R`; it is returned as
 `E` so that the two engines give the same names. The priors differ
 between the engines, so the draws themselves are not interchangeable.
 
-`loadings` comes back \*\*sign-aligned\*\*: a column of \\\Lambda\\ is
+`loadings` comes back \*\*sign-aligned\*\*: a column of \\(\Lambda\\) is
 identified only up to its sign, so a chain may visit both orientations,
 and averaging the raw draws then cancels the factor out of the posterior
 mean and out of any heatmap built from it. Each draw is flipped so that
@@ -121,9 +121,9 @@ names(d)
 dim(d$G)                       # traits x traits x draws
 #> [1]  2  2 10
 round(draws_mean(d, "G"), 2)   # posterior mean G, as a matrix
-#>      t1   t2
-#> t1 0.07 0.27
-#> t2 0.24 0.12
+#>       t1   t2
+#> t1 -0.05 0.04
+#> t2  0.28 0.33
 round(draws_mean(d, "corrG"), 2)
 #>     t1  t2
 #> t1   1 NaN

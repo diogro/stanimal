@@ -18,8 +18,8 @@
     }
   };
 </script><script src="lightswitch.js"></script><script src="deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-<link href="deps/bootstrap-5.3.1/bootstrap.min.css" rel="stylesheet">
-<script src="deps/bootstrap-5.3.1/bootstrap.bundle.min.js"></script><link href="deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
+<link href="deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
+<script src="deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="deps/headroom-0.11.0/headroom.min.js"></script><script src="deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="deps/search-1.0.0/fuse.min.js"></script><script src="deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="pkgdown.js"></script><meta property="og:title" content="stanimal: Bayesian animal models in Stan">
 <meta name="description" content="Fit linear animal models in Stan for one or more traits.">
@@ -34,7 +34,7 @@
 
     <a class="navbar-brand me-2" href="index.html">stanimal</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.10.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.10.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -183,9 +183,7 @@
 </h4>
 <p>When the number of traits is large, an unstructured <code>G</code> and <code>E</code> need <span class="math inline">\(O(K^2)\)</span> parameters and become expensive to estimate. Two factor-structured alternatives are available.</p>
 <p><strong>Factor <code>G</code>.</strong> <code>genetic_structure = "factor"</code> models the genetic covariance as</p>
-<p><span class="math display">\[
-G = \mathrm{diag}(s_G)(\Lambda\Lambda^\top + \Psi)\mathrm{diag}(s_G),
-\]</span></p>
+<p><span class="math display">\[G = \mathrm{diag}(s_G)(\Lambda\Lambda^\top + \Psi)\mathrm{diag}(s_G),\]</span></p>
 <p>with sparse loadings <span class="math inline">\(\Lambda\)</span> on the correlation scale and diagonal uniqueness <span class="math inline">\(\Psi\)</span>. The loadings have regularized-horseshoe priors, and <code>column_decay</code> can favour factors in decreasing order. <code>n_factors</code> sets the number of factors; if omitted, a sublinear default is used.</p>
 <p>The two scales are parameterized as a phenotypic scale <span class="math inline">\(s_P\)</span> and a heritability <span class="math inline">\(h^2\)</span> per trait, with <span class="math inline">\(s_G = \sqrt{h^2}\,s_P\)</span> and <span class="math inline">\(s_E = \sqrt{1-h^2}\,s_P\)</span>, so <code>beta_prior</code> is a beta prior on the trait heritabilities (default <code>c(1, 1)</code>, flat on <span class="math inline">\(h^2\)</span>). The parameterization changes the prior. The response is standardized trait by trait, so <span class="math inline">\(s_G^2 + s_E^2\)</span> is that trait’s phenotypic variance and the data pin it near 1: independent half-normal priors on <span class="math inline">\(s_G\)</span> and <span class="math inline">\(s_E\)</span> are priors on a circle, and the density they induce on <span class="math inline">\(h^2\)</span> is <span class="math inline">\(1/\sqrt{h^2(1-h^2)}\)</span>, which puts about 14% of its mass below 0.05 and 14% above 0.95 and makes a moderate heritability the least likely answer a priori. At the sample sizes these models are used at, the likelihood is weak enough for that prior to matter, so two fits of the same data can sit at opposite ends of the range. Writing the scales in terms of <span class="math inline">\(h^2\)</span> and <span class="math inline">\(s_P\)</span> leaves the prior on <span class="math inline">\(h^2\)</span> explicit, with <span class="math inline">\(s_P\)</span>, which the data determine, as the free scale.</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
@@ -193,11 +191,9 @@ G = \mathrm{diag}(s_G)(\Lambda\Lambda^\top + \Psi)\mathrm{diag}(s_G),
 <span>                  genetic_structure <span class="op">=</span> <span class="st">"factor"</span>, n_factors <span class="op">=</span> <span class="fl">3</span><span class="op">)</span></span>
 <span><span class="va">fit</span><span class="op">$</span><span class="fu">summary</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"loadings"</span>, <span class="st">"factor_magnitude"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <p><strong>Shared factors for <code>G</code> and <code>E</code>.</strong> <code>residual_structure = "shared_factor"</code> uses the same latent factors for genetic and residual covariance:</p>
-<p><span class="math display">\[
-G = \Lambda\mathrm{diag}(h^2_{\text{factor}})\Lambda^\top + \mathrm{diag}(\Psi_G),
+<p><span class="math display">\[G = \Lambda\mathrm{diag}(h^2_{\text{factor}})\Lambda^\top + \mathrm{diag}(\Psi_G),
 \qquad
-E = \Lambda\mathrm{diag}(1-h^2_{\text{factor}})\Lambda^\top + \mathrm{diag}(\Psi_E),
-\]</span></p>
+E = \Lambda\mathrm{diag}(1-h^2_{\text{factor}})\Lambda^\top + \mathrm{diag}(\Psi_E),\]</span></p>
 <p>so each factor has a heritability. This follows the sparse factor model of <a href="https://doi.org/10.1534/genetics.113.151217" class="external-link">Runcie and Mukherjee (2013)</a> (“Bayesian Sparse Factor Analysis of Genetic Covariance Matrices”, <em>Genetics</em>; <a href="https://arxiv.org/abs/1211.3706" class="external-link">arXiv:1211.3706</a>). It requires <code>genetic_structure = "factor"</code>:</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/lmm_animal.html">lmm_animal</a></span><span class="op">(</span><span class="va">log_traits</span>, <span class="va">X</span>, <span class="va">A</span>,</span>
@@ -325,9 +321,7 @@ E = \Lambda\mathrm{diag}(1-h^2_{\text{factor}})\Lambda^\top + \mathrm{diag}(\Psi
 <span><span class="co"># ebv$values         # individuals x traits, on the response scale</span></span>
 <span><span class="co"># ebv$reliability    # 1 - Var(u | observed y) / (A_nn G_kk), between 0 and 1</span></span></code></pre></div>
 <p>The prediction is the conditional mean</p>
-<p><span class="math display">\[
-\hat u = (A \otimes G)\,V^{-1}(y - X\beta), \qquad V = A \otimes G + I \otimes E,
-\]</span></p>
+<p><span class="math display">\[\hat u = (A \otimes G)\,V^{-1}(y - X\beta), \qquad V = A \otimes G + I \otimes E,\]</span></p>
 <p>evaluated at the posterior means of <code>G</code>, <code>E</code> and <code>beta</code> for a complete response. That makes it an empirical Bayes estimate: uncertainty in the covariance parameters is not propagated, and <code>se</code> is conditional on them. The calculation uses an eigendecomposition of <code>A</code> and one <code>k</code> by <code>k</code> solve per individual.</p>
 <p>Two consequences of the formula:</p>
 <ul>
@@ -403,7 +397,7 @@ E = \Lambda\mathrm{diag}(1-h^2_{\text{factor}})\Lambda^\top + \mathrm{diag}(\Psi
 <div class="section level3">
 <h3 id="size-and-shape-reparametrization-when-size-and-shape-are-of-interest">Size and shape reparametrization (when size and shape are of interest)<a class="anchor" aria-label="anchor" href="#size-and-shape-reparametrization-when-size-and-shape-are-of-interest"></a>
 </h3>
-<p><strong>Fit size and shape scores when size and shape are themselves the traits of interest.</strong> Morphometric traits are often dominated by one size axis, and the default <code>prior_basis</code> already handles them as raw traits: in simulations with 12 such traits, fits to the scores recovered <code>G</code> about as well as the default (relative error 0.061 against 0.060, and 0.019 against 0.016 for more integrated traits) and sampled 1.2 to 1.6 times as efficiently. The LKJ prior on the traits (<code>prior_basis = "traits"</code>) is the one to avoid there.</p>
+<p><strong>Fit size and shape scores when size and shape are themselves the traits of interest.</strong> Morphometric traits are often dominated by one size axis, and the default <code>prior_basis</code> already handles them as raw traits: in simulations with 12 such traits, fits to the scores recovered <code>G</code> less accurately than the default (relative error 0.092 against 0.060, and 0.029 against 0.016 for more integrated traits), although they gave 1.5 to 2 times as many effective draws per gradient evaluation. Avoid <code>prior_basis = "traits"</code> on such raw traits: it is the prior for the scores, not for the traits they come from.</p>
 <p>The share of variance in the first principal component shows how much one axis dominates:</p>
 <div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="reference/pc1_variance_share.html">pc1_variance_share</a></span><span class="op">(</span><span class="va">log_traits</span><span class="op">)</span>   <span class="co"># from 1 / n_traits (no dominant axis) to 1 (a single axis)</span></span></code></pre></div>
@@ -417,14 +411,16 @@ E = \Lambda\mathrm{diag}(1-h^2_{\text{factor}})\Lambda^\top + \mathrm{diag}(\Psi
 <span><span class="va">f</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/delete.response.html" class="external-link">reformulate</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"sex"</span>, <span class="st">"site"</span><span class="op">)</span>,</span>
 <span>                 response <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"cbind(%s)"</span>, <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span><span class="va">ss</span><span class="op">$</span><span class="va">traits</span>, collapse <span class="op">=</span> <span class="st">", "</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">design</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/animal_design.html">animal_design</a></span><span class="op">(</span><span class="va">f</span>, <span class="va">ss_dat</span><span class="op">)</span></span>
-<span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/lmm_animal.html">lmm_animal</a></span><span class="op">(</span><span class="va">design</span><span class="op">$</span><span class="va">Y</span>, <span class="va">design</span><span class="op">$</span><span class="va">X</span>, <span class="va">A</span><span class="op">)</span></span>
+<span><span class="co"># a separate heritability prior for each score, not one pooled over size and shape</span></span>
+<span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/lmm_animal.html">lmm_animal</a></span><span class="op">(</span><span class="va">design</span><span class="op">$</span><span class="va">Y</span>, <span class="va">design</span><span class="op">$</span><span class="va">X</span>, <span class="va">A</span>, prior_basis <span class="op">=</span> <span class="st">"traits"</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">post</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/back_transform.html">back_transform</a></span><span class="op">(</span><span class="va">fit</span>, <span class="va">ss</span><span class="op">)</span>               <span class="co"># G, E, P, corrG, corrP and h2 on the log scale</span></span>
 <span><span class="fu"><a href="reference/draws_mean.html">draws_mean</a></span><span class="op">(</span><span class="va">post</span>, <span class="st">"G"</span><span class="op">)</span>                         <span class="co"># posterior mean G</span></span>
 <span><span class="fu"><a href="reference/draws_mean.html">draws_mean</a></span><span class="op">(</span><span class="va">post</span>, <span class="st">"h2"</span><span class="op">)</span>                        <span class="co"># posterior mean h2 per trait</span></span></code></pre></div>
 <p><code><a href="reference/fit_draws.html">fit_draws()</a></code> accepts that same object and returns all of the draws in one list of arrays. <code><a href="reference/to_draws_list.html">to_draws_list()</a></code> reshapes it into one <code>posterior</code> draws matrix per quantity, for use with <code>posterior</code> or <code>bayesplot</code>.</p>
 <p><code><a href="reference/animal_design.html">animal_design()</a></code> warns when the response has three or more traits and its first principal component explains 80% or more of the variance.</p>
-<p>The LKJ prior is not invariant under this change of traits: it acts on correlations between size and shape, which are expected to be small because the shape axes are principal components, so a larger <code>lkj_prior</code> than for the same traits fitted raw is often reasonable (see <code><a href="reference/size_shape.html">?size_shape</a></code>).</p>
+<p>Set <code>prior_basis = "traits"</code> when fitting the scores. The default pools the heritabilities toward a common value, which would shrink a real difference between size and shape, and rotates the scores back to nearly the axes of the raw fit.</p>
+<p>The LKJ prior is not invariant under this change of traits: with <code>prior_basis = "traits"</code> it acts on correlations between size and shape, which are expected to be small because the shape axes are principal components, so a larger <code>lkj_prior</code> than for the same traits fitted raw is often reasonable (see <code><a href="reference/size_shape.html">?size_shape</a></code>).</p>
 <p>Size is <code>rowMeans(Y)</code> and the shape axes are the principal components of <code>Y - size</code>, so <code>Y = scores %*% t(loadings)</code> up to the means and covariance matrices map exactly as <span class="math inline">\(B M B^\top\)</span>. Keeping fewer axes (<code>n_shape</code>) gives a lower-rank, singular covariance in the original trait space. Heritabilities and genetic correlations are recomputed after the transformation, since neither is invariant under a change of traits; <code>beta</code> stays on the model scale. <code><a href="reference/back_transform.html">back_transform()</a></code> also accepts an <code><a href="reference/lm_phen_cov.html">lm_phen_cov()</a></code> fit, in which case it returns <code>P</code>, <code>corrP</code> and <code>sigma_P</code>.</p>
 <p><code><a href="reference/size_shape.html">size_shape()</a></code> requests <code>ncol(Y) - 1</code> shape axes by default. It errors if the centered shape data have insufficient numerical rank, as can happen with too few individuals or collinear traits; choose a smaller <code>n_shape</code> in that case. At most <code>min(nrow(Y) - 1, ncol(Y) - 1)</code> axes can vary.</p>
 <p>Neither size nor shape is defined for an individual with a missing trait, so <code><a href="reference/size_shape.html">size_shape()</a></code> completes the response first. The mean and covariance of the traits are estimated by maximum likelihood from the values that were measured (EM under a multivariate normal), and a missing entry is replaced by its conditional mean given the traits that individual does have. <code>$gaps</code> says how many entries were completed, and <code>$scores_sd</code> gives the standard deviation of each completed score, which matters when comparing an individual that was missing a trait with one that was not. It is one completion, not a multiple imputation: the scores are then treated as data by the model they are passed to.</p>

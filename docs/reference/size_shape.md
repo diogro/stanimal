@@ -6,7 +6,8 @@ traits are usually dominated by a single size gradient. Size and shape
 span the same space, so nothing is lost. Use them when size and shape
 are themselves of interest: the default priors of
 [`lmm_animal`](https://diogro.github.io/stanimal/reference/lmm_animal.md)
-suit the raw traits.
+suit the raw traits, and fits to the scores should set
+`prior_basis = "traits"` (see Details).
 
 ## Usage
 
@@ -84,21 +85,28 @@ missing values, using a relative singular-value tolerance of
 `max(dim(Y)) * .Machine$double.eps`.
 
 The transformation is linear, so genetic and residual covariance
-matrices transform as \\B M B^T\\; use
+matrices transform as \\(B M B^T\\); use
 [`back_transform`](https://diogro.github.io/stanimal/reference/back_transform.md)
 to do this for the draws of a fit. Signs of the shape axes are
 arbitrary.
 
-The prior is not invariant under this change of traits, and that is
-usually an asset. The LKJ prior that
-[`lmm_animal`](https://diogro.github.io/stanimal/reference/lmm_animal.md)
-puts on the correlation matrix acts on correlations between size and
-shape instead of correlations between raw traits. The shape axes are
-principal components of `Y - size`, so they are uncorrelated in the
-sample and their genetic correlations are expected to be small; a larger
-`lkj_prior` than for the same traits fitted raw (stronger shrinkage
-towards zero correlation) is therefore reasonable, and it can also make
-the model cheaper to sample.
+**Priors.** Fit the scores with `prior_basis = "traits"` in
+[`lmm_animal`](https://diogro.github.io/stanimal/reference/lmm_animal.md).
+Each score then has its own prior on the heritability, and the LKJ prior
+acts on the correlations between size and shape. The default,
+`prior_basis = "phenotypic"`, pools the heritabilities toward a common
+value, which shrinks a real difference between size and shape, and it
+rotates the scores to the principal axes of their phenotypic covariance,
+so the fit is nearly the same as one to the raw traits. When the scores
+do have similar heritabilities the pooled prior is the more accurate of
+the two, so use it, on the raw traits, when `G` and not the contrast
+between size and shape is of interest.
+
+The shape axes are principal components of `Y - size`, so they are
+uncorrelated in the sample and their genetic correlations are expected
+to be small; a larger `lkj_prior` than for the same traits fitted raw
+(stronger shrinkage towards zero correlation) is therefore reasonable,
+and it can also make the model cheaper to sample.
 
 **Missing values.** Size is a mean of all the traits and shape is a
 difference between them, so a row with a gap has neither. The gap is

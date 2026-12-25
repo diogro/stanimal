@@ -35,7 +35,7 @@ if you are changing the package itself, read `DEVELOPMENT.md`.
 | Does the model reproduce the data? | `posterior_predictive(fit)` |
 | Each individual's breeding value | `breeding_values(fit)` |
 | Many correlated traits on one size gradient | `lmm_animal(Y, X, A)`, the default; check it against `correlation_prior = "size"` |
-| Size and shape themselves are of interest | `size_shape()` then `back_transform()` — but only around an **unstructured** model, see the anti-patterns |
+| Size and shape themselves are of interest | `size_shape()`, `lmm_animal(ss$scores, X, A, prior_basis = "traits")`, then `back_transform()` — but only around an **unstructured** model, see the anti-patterns |
 
 `A` is the third positional argument of `lmm_animal()`, so `lmm_animal(Y, X, A)`.
 
@@ -344,7 +344,9 @@ different bases are compared directly. In ten replicates of seven simulated scen
 `prior_basis = "traits"` is the default of versions up to 0.9.1: LKJ and an
 independent beta prior on each trait heritability. With traits that share a
 size axis it shrinks the genetic correlations and heritabilities to about half
-their true values and often fails to converge at small samples. The basis is
+their true values and often fails to converge at small samples. It is the prior
+to use for fits to `size_shape()` scores: there the default would shrink a
+difference in heritability between size and shape. The basis is
 defined only for unstructured `G` and `E` with `correlation_prior = "lkj"`, at
 least two traits and no `model_file`. Every other model keeps its priors on the
 traits, silently when `prior_basis` is not given and with an error when a

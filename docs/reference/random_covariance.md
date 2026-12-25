@@ -85,8 +85,8 @@ more than one matrix, a list of such matrices.
 ## Details
 
 The variances are independent of the correlations, and the correlation
-matrix \\R\\ is scaled as \\R \odot \sqrt{v v^T}\\, so the diagonal is
-\\v\\. With the default `min_var = max_var = 1` the result is a
+matrix \\(R\\) is scaled as \\(R \odot \sqrt{v v^T}\\), so the diagonal
+is \\(v\\). With the default `min_var = max_var = 1` the result is a
 correlation matrix, as in
 [`evolqg::RandomMatrix()`](https://rdrr.io/pkg/evolqg/man/RandomMatrix.html);
 using those defaults for both `G` and `E` gives a heritability of 0.5
@@ -112,18 +112,18 @@ Unlike
 [`evolqg::RandomMatrix()`](https://rdrr.io/pkg/evolqg/man/RandomMatrix.html),
 this function also handles one and two traits with `method = "partial"`.
 
-With `method = "factor"` the random part is \\R\_{res} = (1 - \delta)
-I + \delta R\_{LKJ}\\, where \\R\_{LKJ}\\ is a random LKJ correlation
-whose leading eigenvector has been oriented to be positive and \\\delta
-= 0.3\\. Orienting keeps PC1 positive while leaving the remaining
+With `method = "factor"` the random part is \\(R\_{res} = (1 - \delta)
+I + \delta R\_{LKJ}\\), where \\(R\_{LKJ}\\) is a random LKJ correlation
+whose leading eigenvector has been oriented to be positive and \\(\delta
+= 0.3\\). Orienting keeps PC1 positive while leaving the remaining
 components free to carry negative correlations. For targets below the
-integration of \\R\_{res}\\, the matrix is \\(1 - \alpha) I + \alpha
-R\_{res}\\, which shrinks the random structure toward independence
+integration of \\(R\_{res}\\), the matrix is \\((1 - \alpha) I + \alpha
+R\_{res}\\), which shrinks the random structure toward independence
 without flattening it into equicorrelation. For higher targets the
-matrix is \\\rho 11^T + (1 - \rho) R\_{res}\\, which adds the
-equal-loading size factor; at \\\rho = 1\\ it is all ones, whose
+matrix is \\(\rho 11^T + (1 - \rho) R\_{res}\\), which adds the
+equal-loading size factor; at \\(\rho = 1\\) it is all ones, whose
 relative eigenvalue variance is 1. Both regimes have diagonal 1 and are
-solved to match the requested integration. Because \\R\_{LKJ}\\ is
+solved to match the requested integration. Because \\(R\_{LKJ}\\) is
 redrawn for every matrix, draws at a fixed integration differ in their
 lower components. This is the method to use for size-dominated
 morphometric simulations: it spans the full integration range while

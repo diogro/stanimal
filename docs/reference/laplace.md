@@ -96,18 +96,18 @@ lm_phen_cov_laplace(
   absorbed into the genetic covariance and inflate heritability, so
   "unstructured" is recommended when estimating G without a factor
   model. "shared_factor" requires `genetic_structure = "factor"` and
-  fits the shared-factor model \\G = \Lambda
-  \mathrm{diag}(h^2\_\text{factor}) \Lambda^T + \Psi_G\\, \\E = \Lambda
-  \mathrm{diag}(1 - h^2\_\text{factor}) \Lambda^T + \Psi_E\\, so the
-  same latent factors explain genetic and residual covariance and each
-  factor has a heritability.
+  fits the shared-factor model \\(G = \Lambda
+  \mathrm{diag}(h^2\_\text{factor}) \Lambda^T + \Psi_G\\), \\(E =
+  \Lambda \mathrm{diag}(1 - h^2\_\text{factor}) \Lambda^T + \Psi_E\\),
+  so the same latent factors explain genetic and residual covariance and
+  each factor has a heritability.
 
 - genetic_structure:
 
   Genetic covariance for multivariate fits: "unstructured" (default,
   direct scales and LKJ correlation) or "factor", which uses the sparse
-  factor model \\G = \mathrm{diag}(s_G)(\Lambda\Lambda^T +
-  \Psi)\mathrm{diag}(s_G)\\ on the correlation scale. The factor model
+  factor model \\(G = \mathrm{diag}(s_G)(\Lambda\Lambda^T +
+  \Psi)\mathrm{diag}(s_G)\\) on the correlation scale. The factor model
   gives loadings regularized-horseshoe priors for automatic shrinkage;
   loadings are not exactly zero. The ordinary factor model reports
   `loadings`, `factor_magnitude`, `uniqueness`, `communality` and `s_G`.
@@ -134,8 +134,8 @@ lm_phen_cov_laplace(
   Positive scales of the regularized-horseshoe prior on factor loadings:
   the global half-Cauchy scale and the slab scale, which limits the
   loading's prior standard deviation rather than bounding its realized
-  value. For ordinary factor G, communality is \\q/(1+q)\\, where \\q\\
-  is the random sum of squared unnormalized loadings. Its prior
+  value. For ordinary factor G, communality is \\(q/(1+q)\\), where
+  \\(q\\) is the random sum of squared unnormalized loadings. Its prior
   distribution depends on both scales, the local scales, the number of
   factors and column decay; it is not determined by the slab alone. The
   shared-factor model does not row-normalize its loadings, so its
@@ -180,19 +180,20 @@ lm_phen_cov_laplace(
   unstructured multivariate model. `"lkj"` (default) is
   LKJ(`lkj_prior`), which shrinks every correlation toward zero.
   `"size"` writes each correlation matrix as one dense size factor plus
-  an LKJ remainder, \\\Omega = D(ll^T + R)D\\ with \\R \sim\\
-  LKJ(`lkj_prior`) and \\D\\ the row normalisation, and estimates where
-  the correlations are shrunk to: the size loadings \\l_k = \mu + \sigma
-  z_k\\ are pooled around a mean loading with \\\rho = \mu^2/(1+\mu^2)
-  \sim\\ Beta(1, 1), \\\sigma \sim\\ half-normal(0, 1) and \\z_k \sim
-  N(0, 1)\\. `G` and `E` each get their own. It does not lower the rank:
-  the factor moves the point the prior shrinks toward, and with \\\rho =
-  \sigma = 0\\ the prior is the LKJ one. With the default `prior_basis`
-  it is not needed to avoid the shrinkage that an LKJ prior on the
-  traits causes when traits share a size axis. Use it to check whether
-  `G` depends on the prior. With few individuals and low heritabilities
-  it overestimates the heritabilities and the genetic correlations. It
-  needs `genetic_structure = "unstructured"` and cannot be combined with
+  an LKJ remainder, \\(\Omega = D(ll^T + R)D\\) with \\(R \sim\\)
+  LKJ(`lkj_prior`) and \\(D\\) the row normalisation, and estimates
+  where the correlations are shrunk to: the size loadings \\(l_k = \mu +
+  \sigma z_k\\) are pooled around a mean loading with \\(\rho =
+  \mu^2/(1+\mu^2) \sim\\) Beta(1, 1), \\(\sigma \sim\\)
+  half-normal(0, 1) and \\(z_k \sim N(0, 1)\\). `G` and `E` each get
+  their own. It does not lower the rank: the factor moves the point the
+  prior shrinks toward, and with \\(\rho = \sigma = 0\\) the prior is
+  the LKJ one. With the default `prior_basis` it is not needed to avoid
+  the shrinkage that an LKJ prior on the traits causes when traits share
+  a size axis. Use it to check whether `G` depends on the prior. With
+  few individuals and low heritabilities it overestimates the
+  heritabilities and the genetic correlations. It needs
+  `genetic_structure = "unstructured"` and cannot be combined with
   `model_file`. The fits add `rho_G`, `rho_E`, `sigma_size_G`,
   `sigma_size_E`, the size loadings on the correlation scale
   `size_loadings_G` and `size_loadings_E`, and `integration_G` and
@@ -204,17 +205,17 @@ lm_phen_cov_laplace(
 
   The axes on which the scale and LKJ priors of the unstructured
   multivariate model act. `"phenotypic"` (default) is the principal axes
-  of the residual phenotypic covariance: \\G = T G_b T^T\\ and \\E = T
-  E_b T^T\\, with \\T\\ the eigenvectors of the residual phenotypic
+  of the residual phenotypic covariance: \\(G = T G_b T^T\\) and \\(E =
+  T E_b T^T\\), with \\(T\\) the eigenvectors of the residual phenotypic
   covariance of the standardized traits scaled by the square roots of
-  their eigenvalues, and the priors on \\G_b\\ and \\E_b\\. Because
-  \\G_b + E_b\\ is then close to the identity, the priors shrink `G`
+  their eigenvalues, and the priors on \\(G_b\\) and \\(E_b\\). Because
+  \\(G_b + E_b\\) is then close to the identity, the priors shrink `G`
   toward the shape of `P` rather than toward uncorrelated traits, which
   is what the LKJ prior does to strongly integrated traits when it acts
   on the traits themselves. The heritabilities of the axes (`h2_basis`)
-  are pooled toward a common value: \\\mathrm{logit}(h^2_k) =
-  \mathrm{logit}(h^2_c) + \tau z_k\\ with \\z_k \sim N(0, 1)\\, \\h^2_c
-  \sim\\ Beta(`beta_prior`) (`h2_common`) and \\\tau \sim\\
+  are pooled toward a common value: \\(\mathrm{logit}(h^2_k) =
+  \mathrm{logit}(h^2_c) + \tau z_k\\) with \\(z_k \sim N(0, 1)\\),
+  \\(h^2_c \sim\\) Beta(`beta_prior`) (`h2_common`) and \\(\tau \sim\\)
   half-normal(0, 0.5) (`tau_h2`). The trait heritabilities `h2` are
   derived. The likelihood is unchanged and stays on the traits, so
   incomplete records,
@@ -222,14 +223,18 @@ lm_phen_cov_laplace(
   and every reported quantity are those of the traits, and fits in
   different bases are compared directly. `"traits"` puts the priors on
   the traits themselves, with an independent Beta(`beta_prior`) prior on
-  each trait heritability, which was the default up to version 0.9.1. A
-  numeric `K` by `K` matrix is used as \\T\\ itself, on the scale of the
-  standardized traits. A rotated basis needs unstructured `G` and `E`,
-  `correlation_prior = "lkj"`, at least two traits and no `model_file`.
-  Every other model has its priors on the traits, and for those the
-  default is `"traits"`. With incomplete records `"phenotypic"` needs
-  every pair of traits observed together in at least two individuals.
-  The matrix used is returned in `attr(fit, "prior_basis")`.
+  each trait heritability, which was the default up to version 0.9.1.
+  Use it for fits to
+  [`size_shape`](https://diogro.github.io/stanimal/reference/size_shape.md)
+  scores, where pooling would shrink a difference in heritability
+  between size and shape. A numeric `K` by `K` matrix is used as \\(T\\)
+  itself, on the scale of the standardized traits. A rotated basis needs
+  unstructured `G` and `E`, `correlation_prior = "lkj"`, at least two
+  traits and no `model_file`. Every other model has its priors on the
+  traits, and for those the default is `"traits"`. With incomplete
+  records `"phenotypic"` needs every pair of traits observed together in
+  at least two individuals. The matrix used is returned in
+  `attr(fit, "prior_basis")`.
 
 - ...:
 

@@ -41,7 +41,7 @@ and `sigma_P` as a matrix. `traits` holds the trait names.
 
 ## Details
 
-For each draw the covariance matrices are mapped as \\M \to B M B^T\\,
+For each draw the covariance matrices are mapped as \\(M \to B M B^T\\),
 which is exact because size and shape are a linear reparametrization of
 the traits. Heritabilities and correlations are then recomputed from the
 transformed matrices: unlike the covariance, they are not invariant
@@ -82,11 +82,11 @@ post <- back_transform(m, ss)
 dim(post$G)                    # traits x traits x draws
 #> [1] 3 3 4
 draws_mean(post, "G")          # posterior mean G on the trait scale
-#>           a         b         c
-#> a 2.4148785 0.5599549 0.2250826
-#> b 0.5599549 0.8963117 0.2172248
-#> c 0.2250826 0.2172248 1.0309030
+#>           a        b         c
+#> a 1.3976776 1.049958 0.7504016
+#> b 1.0499580 2.358858 1.8045299
+#> c 0.7504016 1.804530 2.1837319
 draws_mean(post, "h2")
 #>         a         b         c 
-#> 0.4483425 0.5086840 0.3443663 
+#> 0.6098271 0.4711452 0.4916674 
 ```

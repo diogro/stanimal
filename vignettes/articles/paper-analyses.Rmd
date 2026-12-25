@@ -19,7 +19,7 @@ the code for every figure and table, are in
 in the repository.
 
 The figures and numbers are those of the paper, from stanimal 0.10.0 and
-CmdStan 2.40.0.
+CmdStan 2.40.0, and from stanimal 0.10.1 for the fits to size and shape scores.
 
 ```{r}
 library(stanimal)
@@ -161,7 +161,10 @@ E <- random_covariance(n_traits, min_var = 0.6, max_var = 1.0,
 ```
 
 Each data set is fitted six ways. Four fits use the raw traits, and two use
-size and shape scores.
+size and shape scores. The fits to the scores set `prior_basis = "traits"`, so
+that size and each shape axis have their own heritability prior: the default
+would pool them toward a common value and shrink a difference between size and
+shape.
 
 ```{r}
 # raw traits, default priors
@@ -176,16 +179,19 @@ fit_factor <- lmm_animal(Y, X, A, genetic_structure = "factor", n_factors = 3,
 
 # size and shape scores, back-transformed to the traits
 ss <- size_shape(Y)
-fit_ss <- lmm_animal(ss$scores, X, A, eigen_A = eigen_A)
-fit_ss4 <- lmm_animal(ss$scores, X, A, lkj_prior = 4, eigen_A = eigen_A)
+fit_ss <- lmm_animal(ss$scores, X, A, prior_basis = "traits",
+                     eigen_A = eigen_A)
+fit_ss4 <- lmm_animal(ss$scores, X, A, prior_basis = "traits", lkj_prior = 4,
+                      eigen_A = eigen_A)
 G_ss <- to_draws_list(back_transform(fit_ss, ss))$G
 ```
 
 With LKJ and beta priors on the traits, the unstructured model shrinks the
 heritabilities and the genetic correlations toward zero. The default prior, on
 the axes of the phenotypic covariance, recovers both. The size prior and the
-size and shape basis also recover them but do not improve on the default
-consistently, and the size and shape basis samples fastest.
+fits to size and shape scores also recover them, with a larger error in `G` than
+the default. The fits to the scores give the most effective draws per gradient
+evaluation.
 
 ![The default prior and four alternatives fitted to twelve integrated traits, at
 integration 0.2 and 0.6 with 600 individuals and at 0.6 with 1,200 and 2,400.
@@ -248,8 +254,9 @@ fits <- list(
 
 # the unstructured model on size and shape scores
 ss <- size_shape(Y)
-fit_ss <- lmm_animal(ss$scores, X, A, iter = 4000, warmup = 2000, chains = 4,
-                     seed = 20261106L, eigen_A = eigen_A)
+fit_ss <- lmm_animal(ss$scores, X, A, prior_basis = "traits", iter = 4000,
+                     warmup = 2000, chains = 4, seed = 20261106L,
+                     eigen_A = eigen_A)
 ```
 
 All the fits are compared by leave-one-individual-out prediction. The size and
@@ -274,14 +281,14 @@ factors (C), three factors (D), size and shape scores (E) and the size prior
 
 | `G` | mean `h2` | mean abs. genetic correlation | resolved pairs | ELPD behind best (SE) |
 |---|---:|---:|---:|---:|
-| unstructured | 0.172 | 0.297 | 18 | 5.4 (2.0) |
-| unstructured, LKJ(1) | 0.170 | 0.306 | 17 | 8.7 (2.3) |
-| unstructured, LKJ on the traits | 0.132 | 0.221 | 3 | 12.7 (6.0) |
-| unstructured, size prior | 0.168 | 0.417 | 19 | 10.3 (6.0) |
-| two factors | 0.142 | 0.277 | 9 | 8.9 (6.8) |
-| three factors | 0.140 | 0.280 | 8 | 9.3 (6.4) |
-| size and shape | 0.174 | 0.286 | 17 | 2.5 (0.8) |
-| size and shape, LKJ(4) | 0.176 | 0.273 | 17 | best |
+| unstructured | 0.172 | 0.297 | 18 | 1.0 (2.9) |
+| unstructured, LKJ(1) | 0.170 | 0.306 | 17 | 4.3 (3.0) |
+| unstructured, LKJ on the traits | 0.132 | 0.221 | 3 | 8.3 (5.3) |
+| unstructured, size prior | 0.168 | 0.417 | 19 | 5.9 (5.3) |
+| two factors | 0.142 | 0.277 | 9 | 4.4 (6.4) |
+| three factors | 0.140 | 0.280 | 8 | 4.8 (6.0) |
+| size and shape | 0.172 | 0.314 | 18 | 4.1 (0.9) |
+| size and shape, LKJ(4) | 0.172 | 0.302 | 18 | best |
 
 ![Heritabilities of the 12 traits under six of the models, with 95%
 intervals.](paper-figures/opossum_h2.png){width=70%}

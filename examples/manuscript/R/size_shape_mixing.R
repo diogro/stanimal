@@ -15,7 +15,12 @@
 #   raw          lmm_animal(Y, X, A), lkj_prior = 2, the default prior basis
 #   raw traits   the same with prior_basis = "traits", the default up to
 #                stanimal 0.9.1
-#   ss           lmm_animal(size_shape(Y)$scores, X, A), lkj_prior = 2
+#   ss           lmm_animal(size_shape(Y)$scores, X, A), lkj_prior = 2 and
+#                prior_basis = "traits", so that each score has its own beta
+#                prior on the heritability and the LKJ prior acts on the
+#                scores. The default prior would pool the heritabilities of
+#                size and shape and rotate the scores back to nearly the
+#                axes of the raw fit
 #   ss LKJ(4)    the same with lkj_prior = 4, the larger shrinkage the Methods
 #                suggests for the size-shape basis
 #   raw factor   lmm_animal(Y, X, A, genetic_structure = "factor",
@@ -67,7 +72,7 @@ chains   <- as.integer(arg_value("--chains", 4L))
 levels   <- as.numeric(strsplit(arg_value("--levels", "20,60"), ",")[[1]]) / 100
 n_breed  <- as.integer(arg_value("--n_breed", 120L))
 arm_ids  <- strsplit(arg_value(
-  "--arms", "raw,rawtraits,ss,ssLKJ4,rawfactorM3,rawsize,rawsharedsize"), ",")[[1]]
+  "--arms", "raw,rawtraits,ss,ssLKJ4,rawfactorM3,rawsize"), ",")[[1]]
 force    <- "--force" %in% args
 suffix   <- arg_value("--suffix", "")
 tag      <- sprintf("iter%d_warmup%d_chains%d", iter, warmup, chains)
@@ -133,8 +138,9 @@ arms <- list(raw = list(basis = "raw", lkj_prior = 2),
              # the default up to stanimal 0.9.1: LKJ and beta priors on the traits
              "raw traits" = list(basis = "raw", lkj_prior = 2,
                                  prior_basis = "traits"),
-             "ss" = list(basis = "ss", lkj_prior = 2),
-             "ss LKJ(4)" = list(basis = "ss", lkj_prior = 4),
+             "ss" = list(basis = "ss", lkj_prior = 2, prior_basis = "traits"),
+             "ss LKJ(4)" = list(basis = "ss", lkj_prior = 4,
+                                prior_basis = "traits"),
              "raw factor M3" = list(basis = "raw", lkj_prior = 2,
                                     genetic_structure = "factor",
                                     n_factors = 3L),
@@ -146,9 +152,13 @@ arms <- arms[arm_id(names(arms)) %in% arm_ids]
 
 tasks <- expand.grid(level = levels, rep = seq_len(n_reps), arm = names(arms),
                      stringsAsFactors = FALSE)
+# The size-shape fits had the default prior basis up to stanimal 0.10.0; the
+# suffix keeps those caches from being read as the current ones.
+prior_tag <- function(arm) if (arms[[arm]]$basis == "ss") "-traits" else ""
 task_file <- function(t)
-  file.path(cache_dir, sprintf("%sint%02d_rep%02d_%s_%s.rds", prefix,
-                               round(100 * t$level), t$rep, arm_id(t$arm), tag))
+  file.path(cache_dir, sprintf("%sint%02d_rep%02d_%s%s_%s.rds", prefix,
+                               round(100 * t$level), t$rep, arm_id(t$arm),
+                               prior_tag(t$arm), tag))
 
 relative_mse <- function(estimate, truth)
   mean((estimate - truth)^2) / mean(truth^2)

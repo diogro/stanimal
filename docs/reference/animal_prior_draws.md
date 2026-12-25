@@ -50,21 +50,22 @@ animal_prior_draws(
   Prior on the genetic correlations, as in
   [`lmm_animal`](https://diogro.github.io/stanimal/reference/lmm_animal.md):
   `"lkj"` (default), or `"size"`, which draws each correlation matrix as
-  \\D(ll^T + R)D\\ with \\R \sim\\ LKJ(`lkj_prior`), size loadings \\l_k
-  = \mu + \sigma z_k\\, \\\mu^2/(1+\mu^2) \sim\\ Beta(1, 1), \\\sigma
-  \sim\\ half-normal(0, 1) and \\z_k \sim N(0, 1)\\. It needs at least
-  two traits.
+  \\(D(ll^T + R)D\\) with \\(R \sim\\) LKJ(`lkj_prior`), size loadings
+  \\(l_k = \mu + \sigma z_k\\), \\(\mu^2/(1+\mu^2) \sim\\) Beta(1, 1),
+  \\(\sigma \sim\\) half-normal(0, 1) and \\(z_k \sim N(0, 1)\\). It
+  needs at least two traits.
 
 - prior_basis:
 
   `NULL` (default) for priors on the traits, or the `K` by `K` matrix
-  \\T\\ of a rotated basis, as returned in `attr(fit, "prior_basis")` by
+  \\(T\\) of a rotated basis, as returned in `attr(fit, "prior_basis")`
+  by
   [`lmm_animal`](https://diogro.github.io/stanimal/reference/lmm_animal.md).
   The draws are then those of the rotated model: pooled axis
   heritabilities, half-normal(0, 1) phenotypic scales and LKJ
-  correlations on the axes, with \\G = T G_b T^T\\ and \\E = T E_b
-  T^T\\. Needs `correlation_prior = "lkj"`. The prior on the traits then
-  depends on the data through \\T\\.
+  correlations on the axes, with \\(G = T G_b T^T\\) and \\(E = T E_b
+  T^T\\). Needs `correlation_prior = "lkj"`. The prior on the traits
+  then depends on the data through \\(T\\).
 
 ## Value
 

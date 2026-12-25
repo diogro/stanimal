@@ -123,7 +123,7 @@ loo::loo_compare(fit_loo(fit1), fit_loo(fit2))
 
 # raw traits against size and shape scores
 ss <- size_shape(Y)
-fit3 <- lmm_animal(ss$scores, X, A)
+fit3 <- lmm_animal(ss$scores, X, A, prior_basis = "traits")
 loo::loo_compare(fit_loo(fit1), fit_loo(fit3, transform = ss))
 }
 }

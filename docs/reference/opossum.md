@@ -33,9 +33,9 @@ Two objects.
 - `opossum_grm`:
 
   a 553 by 553 genomic relationship matrix computed from 3,696 markers
-  as \\ZZ^\top / (2\sum_j p_j(1-p_j))\\ (VanRaden 2008), \\Z\\ being the
-  allele-count matrix centred by twice the sample allele frequencies
-  \\p_j\\. It equals
+  as \\(ZZ^\top / (2\sum_j p_j(1-p_j))\\) (VanRaden 2008), \\(Z\\) being
+  the allele-count matrix centred by twice the sample allele frequencies
+  \\(p_j\\). It equals
   [`genomic_relationship()`](https://diogro.github.io/stanimal/reference/genomic_relationship.md)
   applied to the markers, and it is on the scale of a pedigree
   relationship matrix, so `G` fitted on it is the additive genetic

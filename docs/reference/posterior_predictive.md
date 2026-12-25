@@ -66,10 +66,11 @@ replicate distributions.
 
 ## Details
 
-For an animal fit the replicate is \\X\beta + u + e\\ with \\u \sim N(0,
-A \otimes G)\\ and \\e \sim N(0, I \otimes E)\\; for a phenotypic fit it
-is \\X\beta + e\\ with \\e \sim N(0, P)\\. `G`, `E` and `P` are the
-reported draws, so they are already on the response scale.
+For an animal fit the replicate is \\(X\beta + u + e\\) with \\(u \sim
+N(0, A \otimes G)\\) and \\(e \sim N(0, I \otimes E)\\); for a
+phenotypic fit it is \\(X\beta + e\\) with \\(e \sim N(0, P)\\). `G`,
+`E` and `P` are the reported draws, so they are already on the response
+scale.
 
 Replicates are simulated for every trait of every individual, including
 the entries that were not observed, so `y` is the response as it was

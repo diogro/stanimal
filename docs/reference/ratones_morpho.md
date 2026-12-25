@@ -99,7 +99,7 @@ well-identified model.
 This is a long-term artificial-selection experiment that happens to
 carry a pedigree, not a design built to estimate a genetic covariance
 matrix. The animal model fits, but 329 individuals from 58 sires
-identify a 35-trait \\\mathbf{G}\\ only weakly: the split between the
+identify a 35-trait \\(\mathbf{G}\\) only weakly: the split between the
 genetic and the environmental covariance is left largely to the priors,
 so a heritability read from
 [`lmm_animal`](https://diogro.github.io/stanimal/reference/lmm_animal.md)
@@ -108,7 +108,7 @@ move by a factor of eight between defensible choices. Use it as the
 small worked example it is, and use
 [`opossum`](https://diogro.github.io/stanimal/reference/opossum.md),
 which carries marker genotypes and a design that does identify
-\\\mathbf{G}\\, for anything about genetic covariance.
+\\(\mathbf{G}\\), for anything about genetic covariance.
 
 ## References
 

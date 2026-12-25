@@ -37,7 +37,7 @@ itself, read `DEVELOPMENT.md`.
 | Does the model reproduce the data? | `posterior_predictive(fit)` |
 | Each individual’s breeding value | `breeding_values(fit)` |
 | Many correlated traits on one size gradient | `lmm_animal(Y, X, A)`, the default; check it against `correlation_prior = "size"` |
-| Size and shape themselves are of interest | [`size_shape()`](https://diogro.github.io/stanimal/reference/size_shape.md) then [`back_transform()`](https://diogro.github.io/stanimal/reference/back_transform.md) — but only around an **unstructured** model, see the anti-patterns |
+| Size and shape themselves are of interest | [`size_shape()`](https://diogro.github.io/stanimal/reference/size_shape.md), `lmm_animal(ss$scores, X, A, prior_basis = "traits")`, then [`back_transform()`](https://diogro.github.io/stanimal/reference/back_transform.md) — but only around an **unstructured** model, see the anti-patterns |
 
 `A` is the third positional argument of
 [`lmm_animal()`](https://diogro.github.io/stanimal/reference/lmm_animal.md),
@@ -45,28 +45,26 @@ so `lmm_animal(Y, X, A)`.
 
 ## The interface
 
-``` r
-
-lmm_animal(Y, X = NULL, A, lkj_prior = 2, beta_prior = c(1, 1),
-           iter = 3000, warmup = floor(iter/2), chains = 4, cores = chains,
-           model_file = NULL, control = NULL,
-           cmd_stan = TRUE, blend_A = FALSE,
-           residual_structure = c("unstructured", "diagonal", "shared_factor"),
-           genetic_structure = c("unstructured", "factor"), n_factors = NULL,
-           hs_global_scale = 1, hs_slab_scale = 1, column_decay = 0.8,
-           eigen_A = NULL,
-           correlation_prior = c("lkj", "size"),
-           prior_basis = "phenotypic", ...)
-
-lm_phen_cov(Y, X = NULL, lkj_prior = 2, iter = 3000, warmup = floor(iter/2),
-            chains = 4, cores = chains, control = list(adapt_delta = 0.9),
-            cmd_stan = TRUE, model_file = NULL,
-            covariance_structure = c("unstructured", "factor"), n_factors = NULL,
-            hs_global_scale = 1, hs_slab_scale = 1, column_decay = 0.8, ...)
-
-lmm_animal_gibbs(Y, X = NULL, A, iter = 1000, warmup = floor(iter/2), thin = 1,
-                 V = NULL, nu = NULL)
-```
+\
+[`lmm_animal`](https://diogro.github.io/stanimal/reference/lmm_animal.md)`(``Y``, X ``=`` ``NULL``, ``A``, lkj_prior ``=`` ``2``, beta_prior ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``1``, ``1``)``,`\
+`           iter ``=`` ``3000``, warmup ``=`` `[`floor`](https://rdrr.io/r/base/Round.html)`(``iter``/``2``)``, chains ``=`` ``4``, cores ``=`` ``chains``,`\
+`           model_file ``=`` ``NULL``, control ``=`` ``NULL``,`\
+`           cmd_stan ``=`` ``TRUE``, blend_A ``=`` ``FALSE``,`\
+`           residual_structure ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``"unstructured"``, ``"diagonal"``, ``"shared_factor"``)``,`\
+`           genetic_structure ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``"unstructured"``, ``"factor"``)``, n_factors ``=`` ``NULL``,`\
+`           hs_global_scale ``=`` ``1``, hs_slab_scale ``=`` ``1``, column_decay ``=`` ``0.8``,`\
+`           eigen_A ``=`` ``NULL``,`\
+`           correlation_prior ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``"lkj"``, ``"size"``)``,`\
+`           prior_basis ``=`` ``"phenotypic"``, ``...``)`\
+\
+[`lm_phen_cov`](https://diogro.github.io/stanimal/reference/lm_phen_cov.md)`(``Y``, X ``=`` ``NULL``, lkj_prior ``=`` ``2``, iter ``=`` ``3000``, warmup ``=`` `[`floor`](https://rdrr.io/r/base/Round.html)`(``iter``/``2``)``,`\
+`            chains ``=`` ``4``, cores ``=`` ``chains``, control ``=`` `[`list`](https://rdrr.io/r/base/list.html)`(``adapt_delta ``=`` ``0.9``)``,`\
+`            cmd_stan ``=`` ``TRUE``, model_file ``=`` ``NULL``,`\
+`            covariance_structure ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``"unstructured"``, ``"factor"``)``, n_factors ``=`` ``NULL``,`\
+`            hs_global_scale ``=`` ``1``, hs_slab_scale ``=`` ``1``, column_decay ``=`` ``0.8``, ``...``)`\
+\
+[`lmm_animal_gibbs`](https://diogro.github.io/stanimal/reference/lmm_animal_gibbs.md)`(``Y``, X ``=`` ``NULL``, ``A``, iter ``=`` ``1000``, warmup ``=`` `[`floor`](https://rdrr.io/r/base/Round.html)`(``iter``/``2``)``, thin ``=`` ``1``,`\
+`                 V ``=`` ``NULL``, nu ``=`` ``NULL``)`
 
 `Y` is a numeric matrix (individuals × traits) or a vector; `X` defaults
 to an intercept; `A` is a symmetric positive-definite relationship
@@ -152,14 +150,12 @@ individual after the fit (see Model comparison).
 
 ### Reading the draws
 
-``` r
-
-fit$summary(c("G", "h2"))          # raw variables, tidy data frame
-fit_draws(fit)                     # list of arrays: traits first, draws last
-draws_mean(fit, "G")               # posterior mean as a named matrix
-draws_quantile(fit, "corrG")       # 2.5% and 97.5% as a 3-d array
-rename_beta(fit)                   # beta named after the columns of X
-```
+\
+`fit``$``summary``(`[`c`](https://rdrr.io/r/base/c.html)`(``"G"``, ``"h2"``)``)``          ``# raw variables, tidy data frame`\
+[`fit_draws`](https://diogro.github.io/stanimal/reference/fit_draws.md)`(``fit``)``                     ``# list of arrays: traits first, draws last`\
+[`draws_mean`](https://diogro.github.io/stanimal/reference/draws_mean.md)`(``fit``, ``"G"``)``               ``# posterior mean as a named matrix`\
+[`draws_quantile`](https://diogro.github.io/stanimal/reference/draws_mean.md)`(``fit``, ``"corrG"``)``       ``# 2.5% and 97.5% as a 3-d array`\
+[`rename_beta`](https://diogro.github.io/stanimal/reference/rename_beta.md)`(``fit``)``                   ``# beta named after the columns of X`
 
 For a fit of size/shape scores,
 `to_draws_list(back_transform(fit, transform))` returns one posterior
@@ -272,13 +268,11 @@ and those take gaps too:
 leaves out one individual at a time, for every built-in model and with
 or without missing traits.
 
-``` r
-
-fit_loo(fit)                                   # PSIS-LOO
-loo::loo(fit)                                  # same thing, via the method
-loo::loo_compare(fit_loo(a), fit_loo(b))       # differences in ELPD
-posterior_predictive(fit)                      # replicates of the response
-```
+\
+[`fit_loo`](https://diogro.github.io/stanimal/reference/fit_loo.md)`(``fit``)``                                   ``# PSIS-LOO`\
+`loo``::`[`loo`](https://mc-stan.org/loo/reference/loo.html)`(``fit``)``                                  ``# same thing, via the method`\
+`loo``::`[`loo_compare`](https://mc-stan.org/loo/reference/loo_compare.html)`(`[`fit_loo`](https://diogro.github.io/stanimal/reference/fit_loo.md)`(``a``)``, `[`fit_loo`](https://diogro.github.io/stanimal/reference/fit_loo.md)`(``b``)``)``       ``# differences in ELPD`\
+[`posterior_predictive`](https://diogro.github.io/stanimal/reference/posterior_predictive.md)`(``fit``)``                      ``# replicates of the response`
 
 - [`fit_loo()`](https://diogro.github.io/stanimal/reference/fit_loo.md)
   hands pointwise terms to
@@ -346,14 +340,12 @@ any individual’s additive value is.
 [`breeding_values()`](https://diogro.github.io/stanimal/reference/breeding_values.md)
 post-processes the fit:
 
-``` r
-
-ebv <- breeding_values(fit)
-ebv$values        # individuals x traits, response scale
-                   # deviations from the fixed effects
-ebv$se            # conditional SD, at the posterior means of G, E and beta
-ebv$reliability   # 1 - Var(u | observed y) / (A_nn G_kk), in [0, 1]
-```
+\
+`ebv`` ``<-`` `[`breeding_values`](https://diogro.github.io/stanimal/reference/breeding_values.md)`(``fit``)`\
+`ebv``$``values``        ``# individuals x traits, response scale`\
+`                   ``# deviations from the fixed effects`\
+`ebv``$``se``            ``# conditional SD, at the posterior means of G, E and beta`\
+`ebv``$``reliability``   ``# 1 - Var(u | observed y) / (A_nn G_kk), in [0, 1]`
 
 - It is the conditional mean `(A ⊗ G) V^-1 (y - X beta)` with
   `V = A ⊗ G + I ⊗ E`, evaluated at the **posterior means** of `G`, `E`
@@ -423,8 +415,11 @@ individuals. `prior_basis = "traits"` is the default of versions up to
 0.9.1: LKJ and an independent beta prior on each trait heritability.
 With traits that share a size axis it shrinks the genetic correlations
 and heritabilities to about half their true values and often fails to
-converge at small samples. The basis is defined only for unstructured
-`G` and `E` with `correlation_prior = "lkj"`, at least two traits and no
+converge at small samples. It is the prior to use for fits to
+[`size_shape()`](https://diogro.github.io/stanimal/reference/size_shape.md)
+scores: there the default would shrink a difference in heritability
+between size and shape. The basis is defined only for unstructured `G`
+and `E` with `correlation_prior = "lkj"`, at least two traits and no
 `model_file`. Every other model keeps its priors on the traits, silently
 when `prior_basis` is not given and with an error when a rotated basis
 is asked for by name.
@@ -619,11 +614,9 @@ lower `n_factors` → then lower `column_decay`.
 
 ### 6. Checking a prior
 
-``` r
-
-plot_prior_posterior(fit)   # compares with the prior the fit recorded
-animal_prior_draws(3)       # standalone prior simulator for the unstructured model
-```
+\
+[`plot_prior_posterior`](https://diogro.github.io/stanimal/reference/plot_prior_posterior.md)`(``fit``)``   ``# compares with the prior the fit recorded`\
+[`animal_prior_draws`](https://diogro.github.io/stanimal/reference/animal_prior_draws.md)`(``3``)``       ``# standalone prior simulator for the unstructured model`
 
 Both
 [`plot_prior_posterior()`](https://diogro.github.io/stanimal/reference/plot_prior_posterior.md)

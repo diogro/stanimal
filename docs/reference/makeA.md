@@ -47,10 +47,10 @@ dimensions, in the order of `pedigree`.
 ## Details
 
 The additive relationship is computed with the tabular method: with
-\\s_i\\ and \\d_i\\ the parents of individual \\i\\, \$\$A\_{ii} = 1 +
-A\_{s_i d_i} / 2, \qquad A\_{ij} = (A\_{s_i j} + A\_{d_i j}) / 2,\$\$
-taking a term as zero when the parent is unknown. The first line
-includes the inbreeding coefficient of \\i\\ through the relationship
+\\(s_i\\) and \\(d_i\\) the parents of individual \\(i\\), \$\$A\_{ii} =
+1 + A\_{s_i d_i} / 2, \qquad A\_{ij} = (A\_{s_i j} + A\_{d_i j}) /
+2,\$\$ taking a term as zero when the parent is unknown. The first line
+includes the inbreeding coefficient of \\(i\\) through the relationship
 between its parents, so pedigrees with inbreeding are handled.
 Individuals are processed in an order where parents come before their
 offspring, whatever order the pedigree is in, and a pedigree where an
@@ -68,16 +68,17 @@ calls this function when it is given `pedigree` and no genotypes.
 
 With `Gamma`, the founder block of `A` is initialized with the founder
 relationships instead of the identity, and the same recursion propagates
-them. This is the \\A^\Gamma\\ construction for related founders and
-metafounders (Legarra et al. 2015): \\\Gamma\_{ii}\\ is the relationship
-of founder \\i\\ with itself and \\\Gamma\_{ij}\\ its relationship with
-founder \\j\\, so a founder no longer has to have \\A\_{ii} = 1\\. When
-`groups` is given, founders in the same group share the diagonal of
-`Gamma` and different groups use its off-diagonals. A genomic
-relationship matrix among the founders, for example from
+them. This is the \\(A^\Gamma\\) construction for related founders and
+metafounders (Legarra et al. 2015): \\(\Gamma\_{ii}\\) is the
+relationship of founder \\(i\\) with itself and \\(\Gamma\_{ij}\\) its
+relationship with founder \\(j\\), so a founder no longer has to have
+\\(A\_{ii} = 1\\). When `groups` is given, founders in the same group
+share the diagonal of `Gamma` and different groups use its
+off-diagonals. A genomic relationship matrix among the founders, for
+example from
 [`genomic_relationship`](https://diogro.github.io/stanimal/reference/genomic_relationship.md),
 can be used as `Gamma`, but it estimates realized relationships and is
-not the same as the base-population \\\Gamma\\; shrinkage, such as the
+not the same as the base-population \\(\Gamma\\); shrinkage, such as the
 `blend` argument of `genomic_relationship`, is advisable.
 
 Only founders with both parents unknown are given founder relationships.

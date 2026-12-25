@@ -13,15 +13,13 @@ Fits use [CmdStan](https://mc-stan.org/cmdstanr/) through `cmdstanr`
 
 ## Install
 
-``` r
-
-if (!requireNamespace("pak", quietly = TRUE))
-    install.packages("pak")
-install.packages("cmdstanr", repos = c("https://stan-dev.r-universe.dev",
-                                       getOption("repos")))
-cmdstanr::install_cmdstan()
-pak::pkg_install("diogro/stanimal")
-```
+\
+`if`` ``(``!`[`requireNamespace`](https://rdrr.io/r/base/ns-load.html)`(``"pak"``, quietly ``=`` ``TRUE``)``)`\
+`    `[`install.packages`](https://rdrr.io/r/utils/install.packages.html)`(``"pak"``)`\
+[`install.packages`](https://rdrr.io/r/utils/install.packages.html)`(``"cmdstanr"``, repos ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``"https://stan-dev.r-universe.dev"``,`\
+`                                       `[`getOption`](https://rdrr.io/r/base/options.html)`(``"repos"``)``)``)`\
+`cmdstanr``::`[`install_cmdstan`](https://mc-stan.org/cmdstanr/reference/install_cmdstan.html)`(``)`\
+`pak``::`[`pkg_install`](https://pak.r-lib.org/reference/pkg_install.html)`(``"diogro/stanimal"``)`
 
 Requires R 4.0.0 or later.
 
@@ -41,18 +39,16 @@ cranial landmarks:
 The rows of each data frame are named with the individual IDs, so the
 relationship matrix is matched to the records by name:
 
-``` r
-
-library(stanimal)
-traits <- c("IS_PM", "NSL_NA", "PT_BA", "BA_OPI")
-opossum[traits] <- log(opossum[traits])   # morphometrics on the log scale
-
-design <- animal_design(cbind(IS_PM, NSL_NA, PT_BA, BA_OPI) ~ sex + age,
-                        opossum)
-fit <- lmm_animal(design$Y, design$X,
-                  opossum_grm[rownames(design$Y), rownames(design$Y)])
-fit$summary(c("h2", "corrG"))
-```
+\
+[`library`](https://rdrr.io/r/base/library.html)`(`[`stanimal`](https://diogro.github.io/stanimal/)`)`\
+`traits`` ``<-`` `[`c`](https://rdrr.io/r/base/c.html)`(``"IS_PM"``, ``"NSL_NA"``, ``"PT_BA"``, ``"BA_OPI"``)`\
+`opossum``[``traits``]`` ``<-`` `[`log`](https://rdrr.io/r/base/Log.html)`(``opossum``[``traits``]``)``   ``# morphometrics on the log scale`\
+\
+`design`` ``<-`` `[`animal_design`](https://diogro.github.io/stanimal/reference/animal_design.md)`(`[`cbind`](https://rdrr.io/r/base/cbind.html)`(``IS_PM``, ``NSL_NA``, ``PT_BA``, ``BA_OPI``)`` ``~`` ``sex`` ``+`` ``age``,`\
+`                        ``opossum``)`\
+`fit`` ``<-`` `[`lmm_animal`](https://diogro.github.io/stanimal/reference/lmm_animal.md)`(``design``$``Y``, ``design``$``X``,`\
+`                  ``opossum_grm``[`[`rownames`](https://rdrr.io/r/base/colnames.html)`(``design``$``Y``)``, `[`rownames`](https://rdrr.io/r/base/colnames.html)`(``design``$``Y``)``]``)`\
+`fit``$``summary``(`[`c`](https://rdrr.io/r/base/c.html)`(``"h2"``, ``"corrG"``)``)`
 
 The [mouse data
 article](https://diogro.github.io/stanimal/articles/ratones.html) fits
@@ -61,18 +57,16 @@ from the dam and sire recorded on each mouse.
 
 ## Usage
 
-``` r
-
-library(stanimal)
-
-# Y: trait matrix (individuals in rows), one record per individual
-# X: fixed effects model matrix (full column rank, and able to represent a
-#    constant: include an intercept column). Optional: leave it out for an
-#    intercept-only fit
-# A: relationship matrix, same individual order as Y and X
-A <- makeA(pedigree)                   # or genomic_relationship(genotypes)
-fit <- lmm_animal(Y, X, A)
-```
+\
+[`library`](https://rdrr.io/r/base/library.html)`(`[`stanimal`](https://diogro.github.io/stanimal/)`)`\
+\
+`# Y: trait matrix (individuals in rows), one record per individual`\
+`# X: fixed effects model matrix (full column rank, and able to represent a`\
+`#    constant: include an intercept column). Optional: leave it out for an`\
+`#    intercept-only fit`\
+`# A: relationship matrix, same individual order as Y and X`\
+`A`` ``<-`` `[`makeA`](https://diogro.github.io/stanimal/reference/makeA.md)`(``pedigree``)``                   ``# or genomic_relationship(genotypes)`\
+`fit`` ``<-`` `[`lmm_animal`](https://diogro.github.io/stanimal/reference/lmm_animal.md)`(``Y``, ``X``, ``A``)`
 
 `Y` can be a vector (univariate) or a matrix (multivariate). `X` is
 optional: `lmm_animal(Y, A = A)` fits an intercept-only model, with the
@@ -90,10 +84,8 @@ heritability, with a half-normal prior on the first and a
 `beta(beta_prior)` prior on h2. The default `beta_prior = c(1, 1)` is
 flat on h2. `sigma_G` and `sigma_E` are reported as derived quantities.
 
-``` r
-
-fit <- lmm_animal(y, X, A, beta_prior = c(2, 2))
-```
+\
+`fit`` ``<-`` `[`lmm_animal`](https://diogro.github.io/stanimal/reference/lmm_animal.md)`(``y``, ``X``, ``A``, beta_prior ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``2``, ``2``)``)`
 
 ### Multivariate model
 
@@ -124,17 +116,17 @@ rotated basis and not on the traits themselves (`prior_basis`, below).
   individuals and heritabilities of 0.05 to 0.1 it had the largest error
   of five priors, inflating both the heritabilities and the genetic
   correlations. The size prior writes each correlation matrix as one
-  dense factor plus an LKJ remainder, \\\Omega = D(ll^\top + R)D\\, with
-  \\R \sim\\ LKJ(`lkj_prior`), \\D\\ the row normalisation and loadings
-  \\l_k = \mu + \sigma z_k\\ pooled around a mean loading
-  (\\\mu^2/(1+\mu^2) \sim\\ Beta(1, 1), \\\sigma \sim\\ half-normal(0,
-  1), \\z_k \sim N(0, 1)\\), so the data decide where the correlations
-  are shrunk to. It does not lower the rank, and with \\\mu = \sigma =
-  0\\ it is the LKJ prior. It needs an unstructured `G`. The fit adds
-  `rho_G`, `rho_E`, `sigma_size_G`, `sigma_size_E`, `size_loadings_G`,
-  `size_loadings_E` and the relative eigenvalue variance of each
-  correlation matrix, `integration_G` and `integration_E`. Sampling is
-  about three times slower than with LKJ.
+  dense factor plus an LKJ remainder, \\(\Omega = D(ll^\top + R)D\\),
+  with \\(R \sim\\) LKJ(`lkj_prior`), \\(D\\) the row normalisation and
+  loadings \\(l_k = \mu + \sigma z_k\\) pooled around a mean loading
+  (\\(\mu^2/(1+\mu^2) \sim\\) Beta(1, 1), \\(\sigma \sim\\)
+  half-normal(0, 1), \\(z_k \sim N(0, 1)\\)), so the data decide where
+  the correlations are shrunk to. It does not lower the rank, and with
+  \\(\mu = \sigma = 0\\) it is the LKJ prior. It needs an unstructured
+  `G`. The fit adds `rho_G`, `rho_E`, `sigma_size_G`, `sigma_size_E`,
+  `size_loadings_G`, `size_loadings_E` and the relative eigenvalue
+  variance of each correlation matrix, `integration_G` and
+  `integration_E`. Sampling is about three times slower than with LKJ.
 - `prior_basis = "phenotypic"` (default) places these priors on the
   principal axes of the residual phenotypic covariance instead of on the
   traits, so they shrink `G` toward the shape of `P` and not toward
@@ -166,12 +158,13 @@ rotated basis and not on the traits themselves (`prior_basis`, below).
   once it is regularized with `blend_A = TRUE`.
 - The per-individual likelihoods are also whitened by the residual
   Cholesky factor and rotated into a single eigendecomposition of
-  \\E^{-1/2}GE^{-1/2}\\, so an evaluation costs \\O(NK^2 + K^3)\\ rather
-  than \\O(NK^3)\\. The model scales to dozens of traits (e.g. 40)
-  without per-individual Cholesky factorizations. When the eigenvalues
-  of \\E^{-1/2}GE^{-1/2}\\ are nearly coincident (at initialization, or
-  when `G` is roughly proportional to `E`), the model falls back to a
-  per-individual Cholesky evaluation, whose gradient is well behaved.
+  \\(E^{-1/2}GE^{-1/2}\\), so an evaluation costs \\(O(NK^2 + K^3)\\)
+  rather than \\(O(NK^3)\\). The model scales to dozens of traits
+  (e.g. 40) without per-individual Cholesky factorizations. When the
+  eigenvalues of \\(E^{-1/2}GE^{-1/2}\\) are nearly coincident (at
+  initialization, or when `G` is roughly proportional to `E`), the model
+  falls back to a per-individual Cholesky evaluation, whose gradient is
+  well behaved.
 - Fitting many traits is still computationally heavy even though the
   likelihood is cheap: an unstructured `G` at `K = 40` has roughly 1,700
   parameters, and NUTS needs many leapfrog steps, so one fit can take an
@@ -179,10 +172,10 @@ rotated basis and not on the traits themselves (`prior_basis`, below).
   `residual_structure = "diagonal"` make fits faster.
 - The number of individuals is what does not scale. `A` is dense, and
   [`lmm_animal()`](https://diogro.github.io/stanimal/reference/lmm_animal.md)
-  eigendecomposes it once per fit, in R, before sampling: \\O(N^3)\\
-  time and \\O(N^2)\\ memory, about two seconds at 1,000 individuals,
+  eigendecomposes it once per fit, in R, before sampling: \\(O(N^3)\\)
+  time and \\(O(N^2)\\) memory, about two seconds at 1,000 individuals,
   half a minute at 2,000 and a minute at 4,000. That cost is paid once,
-  and afterwards an evaluation is linear in \\N\\: with many traits,
+  and afterwards an evaluation is linear in \\(N\\): with many traits,
   sampling dominates and the decomposition is a small fraction of the
   fit (at 4,000 individuals and `K = 3`, about a minute out of ten),
   while with few traits and short runs it can be most of it (at 4,000
@@ -195,51 +188,49 @@ rotated basis and not on the traits themselves (`prior_basis`, below).
 #### Sparse factor models for G and E
 
 When the number of traits is large, an unstructured `G` and `E` need
-\\O(K^2)\\ parameters and become expensive to estimate. Two
+\\(O(K^2)\\) parameters and become expensive to estimate. Two
 factor-structured alternatives are available.
 
 **Factor `G`.** `genetic_structure = "factor"` models the genetic
 covariance as
 
-\\ G = \mathrm{diag}(s_G)(\Lambda\Lambda^\top + \Psi)\mathrm{diag}(s_G),
-\\
+\\\[G = \mathrm{diag}(s_G)(\Lambda\Lambda^\top +
+\Psi)\mathrm{diag}(s_G),\\\]
 
-with sparse loadings \\\Lambda\\ on the correlation scale and diagonal
-uniqueness \\\Psi\\. The loadings have regularized-horseshoe priors, and
-`column_decay` can favour factors in decreasing order. `n_factors` sets
-the number of factors; if omitted, a sublinear default is used.
+with sparse loadings \\(\Lambda\\) on the correlation scale and diagonal
+uniqueness \\(\Psi\\). The loadings have regularized-horseshoe priors,
+and `column_decay` can favour factors in decreasing order. `n_factors`
+sets the number of factors; if omitted, a sublinear default is used.
 
-The two scales are parameterized as a phenotypic scale \\s_P\\ and a
-heritability \\h^2\\ per trait, with \\s_G = \sqrt{h^2}\\s_P\\ and \\s_E
-= \sqrt{1-h^2}\\s_P\\, so `beta_prior` is a beta prior on the trait
-heritabilities (default `c(1, 1)`, flat on \\h^2\\). The
+The two scales are parameterized as a phenotypic scale \\(s_P\\) and a
+heritability \\(h^2\\) per trait, with \\(s_G = \sqrt{h^2}\\,s_P\\) and
+\\(s_E = \sqrt{1-h^2}\\,s_P\\), so `beta_prior` is a beta prior on the
+trait heritabilities (default `c(1, 1)`, flat on \\(h^2\\)). The
 parameterization changes the prior. The response is standardized trait
-by trait, so \\s_G^2 + s_E^2\\ is that trait’s phenotypic variance and
-the data pin it near 1: independent half-normal priors on \\s_G\\ and
-\\s_E\\ are priors on a circle, and the density they induce on \\h^2\\
-is \\1/\sqrt{h^2(1-h^2)}\\, which puts about 14% of its mass below 0.05
-and 14% above 0.95 and makes a moderate heritability the least likely
-answer a priori. At the sample sizes these models are used at, the
-likelihood is weak enough for that prior to matter, so two fits of the
-same data can sit at opposite ends of the range. Writing the scales in
-terms of \\h^2\\ and \\s_P\\ leaves the prior on \\h^2\\ explicit, with
-\\s_P\\, which the data determine, as the free scale.
+by trait, so \\(s_G^2 + s_E^2\\) is that trait’s phenotypic variance and
+the data pin it near 1: independent half-normal priors on \\(s_G\\) and
+\\(s_E\\) are priors on a circle, and the density they induce on
+\\(h^2\\) is \\(1/\sqrt{h^2(1-h^2)}\\), which puts about 14% of its mass
+below 0.05 and 14% above 0.95 and makes a moderate heritability the
+least likely answer a priori. At the sample sizes these models are used
+at, the likelihood is weak enough for that prior to matter, so two fits
+of the same data can sit at opposite ends of the range. Writing the
+scales in terms of \\(h^2\\) and \\(s_P\\) leaves the prior on \\(h^2\\)
+explicit, with \\(s_P\\), which the data determine, as the free scale.
 
-``` r
-
-fit <- lmm_animal(log_traits, X, A,
-                  genetic_structure = "factor", n_factors = 3)
-fit$summary(c("loadings", "factor_magnitude"))
-```
+\
+`fit`` ``<-`` `[`lmm_animal`](https://diogro.github.io/stanimal/reference/lmm_animal.md)`(``log_traits``, ``X``, ``A``,`\
+`                  genetic_structure ``=`` ``"factor"``, n_factors ``=`` ``3``)`\
+`fit``$``summary``(`[`c`](https://rdrr.io/r/base/c.html)`(``"loadings"``, ``"factor_magnitude"``)``)`
 
 **Shared factors for `G` and `E`.**
 `residual_structure = "shared_factor"` uses the same latent factors for
 genetic and residual covariance:
 
-\\ G = \Lambda\mathrm{diag}(h^2\_{\text{factor}})\Lambda^\top +
+\\\[G = \Lambda\mathrm{diag}(h^2\_{\text{factor}})\Lambda^\top +
 \mathrm{diag}(\Psi_G), \qquad E =
 \Lambda\mathrm{diag}(1-h^2\_{\text{factor}})\Lambda^\top +
-\mathrm{diag}(\Psi_E), \\
+\mathrm{diag}(\Psi_E),\\\]
 
 so each factor has a heritability. This follows the sparse factor model
 of [Runcie and Mukherjee
@@ -248,14 +239,12 @@ Factor Analysis of Genetic Covariance Matrices”, *Genetics*;
 [arXiv:1211.3706](https://arxiv.org/abs/1211.3706)). It requires
 `genetic_structure = "factor"`:
 
-``` r
-
-fit <- lmm_animal(log_traits, X, A,
-                  genetic_structure = "factor",
-                  residual_structure = "shared_factor",
-                  n_factors = 3)
-fit$summary(c("factor_heritability", "G", "E"))
-```
+\
+`fit`` ``<-`` `[`lmm_animal`](https://diogro.github.io/stanimal/reference/lmm_animal.md)`(``log_traits``, ``X``, ``A``,`\
+`                  genetic_structure ``=`` ``"factor"``,`\
+`                  residual_structure ``=`` ``"shared_factor"``,`\
+`                  n_factors ``=`` ``3``)`\
+`fit``$``summary``(`[`c`](https://rdrr.io/r/base/c.html)`(``"factor_heritability"``, ``"G"``, ``"E"``)``)`
 
 Factor fits report `loadings`, `factor_magnitude`,
 `factor_heritability`, `uniqueness` and `communality`. `communality[k]`
@@ -276,7 +265,7 @@ interpret `G`, `E`, the communalities and the uniquenesses. A poor
 moved between chains, and the fit of `G` can still be good. Lowering
 `column_decay` orders the columns and makes the magnitudes comparable.
 The factor prior reduces the number of covariance parameters, but the
-current Stan models still use a \\K \times K\\ eigendecomposition, so
+current Stan models still use a \\(K \times K\\) eigendecomposition, so
 the factor structures reduce the parameter count more than the
 linear-algebra cost. The [factor
 model](https://diogro.github.io/stanimal/articles/factor-model.html) and
@@ -291,19 +280,17 @@ decay, not on the slab alone. The following simulates its marginal prior
 for one trait (the global scale is shared across traits within each
 draw):
 
-``` r
-
-prior_communality <- function(m, n = 5000, global = 1, slab = 1, decay = 0.8) {
-  tau <- abs(rcauchy(n, scale = global))
-  local <- matrix(abs(rcauchy(n * m)), n, m)
-  raw <- matrix(rnorm(n * m), n, m)
-  v <- pmin((local * tau * rep(decay^(seq_len(m) - 1), each = n))^2, 1e150)
-  q <- rowSums(raw^2 * (slab^2 * v / (slab^2 + v)))
-  q / (1 + q)
-}
-set.seed(202)
-sapply(c(1, 2, 4), function(m) mean(prior_communality(m)))
-```
+\
+`prior_communality`` ``<-`` ``function``(``m``, ``n`` ``=`` ``5000``, ``global`` ``=`` ``1``, ``slab`` ``=`` ``1``, ``decay`` ``=`` ``0.8``)`` ``{`\
+`  ``tau`` ``<-`` `[`abs`](https://rdrr.io/r/base/MathFun.html)`(`[`rcauchy`](https://rdrr.io/r/stats/Cauchy.html)`(``n``, scale ``=`` ``global``)``)`\
+`  ``local`` ``<-`` `[`matrix`](https://rdrr.io/r/base/matrix.html)`(`[`abs`](https://rdrr.io/r/base/MathFun.html)`(`[`rcauchy`](https://rdrr.io/r/stats/Cauchy.html)`(``n`` ``*`` ``m``)``)``, ``n``, ``m``)`\
+`  ``raw`` ``<-`` `[`matrix`](https://rdrr.io/r/base/matrix.html)`(`[`rnorm`](https://rdrr.io/r/stats/Normal.html)`(``n`` ``*`` ``m``)``, ``n``, ``m``)`\
+`  ``v`` ``<-`` `[`pmin`](https://rdrr.io/r/base/Extremes.html)`(``(``local`` ``*`` ``tau`` ``*`` `[`rep`](https://rdrr.io/r/base/rep.html)`(``decay``^``(`[`seq_len`](https://rdrr.io/r/base/seq.html)`(``m``)`` ``-`` ``1``)``, each ``=`` ``n``)``)``^``2``, ``1e150``)`\
+`  ``q`` ``<-`` `[`rowSums`](https://rdrr.io/r/base/colSums.html)`(``raw``^``2`` ``*`` ``(``slab``^``2`` ``*`` ``v`` ``/`` ``(``slab``^``2`` ``+`` ``v``)``)``)`\
+`  ``q`` ``/`` ``(``1`` ``+`` ``q``)`\
+`}`\
+[`set.seed`](https://rdrr.io/r/base/Random.html)`(``202``)`\
+[`sapply`](https://rdrr.io/r/base/lapply.html)`(`[`c`](https://rdrr.io/r/base/c.html)`(``1``, ``2``, ``4``)``, ``function``(``m``)`` `[`mean`](https://rdrr.io/r/base/mean.html)`(``prior_communality``(``m``)``)``)`
 
 In the shared-factor model loadings are not row-normalized; its
 communality is a sum of squares on the standardized response scale, not
@@ -315,13 +302,11 @@ a correlation-scale proportion, so this simulation does not apply.
 too many split one direction across several columns, which makes the
 loadings rotate. Two helpers suggest a number from the data:
 
-``` r
-
-set.seed(1)
-suggested <- suggest_n_factors(log_traits, X)      # parallel analysis
-scree <- scree_eigenvalues(log_traits, X)          # the table behind the plot
-plot(scree, reference = suggested)                 # scree plot with the cutoffs
-```
+\
+[`set.seed`](https://rdrr.io/r/base/Random.html)`(``1``)`\
+`suggested`` ``<-`` `[`suggest_n_factors`](https://diogro.github.io/stanimal/reference/suggest_n_factors.md)`(``log_traits``, ``X``)``      ``# parallel analysis`\
+`scree`` ``<-`` `[`scree_eigenvalues`](https://diogro.github.io/stanimal/reference/scree_eigenvalues.md)`(``log_traits``, ``X``)``          ``# the table behind the plot`\
+[`plot`](https://rdrr.io/r/graphics/plot.default.html)`(``scree``, reference ``=`` ``suggested``)``                 ``# scree plot with the cutoffs`
 
 [`suggest_n_factors()`](https://diogro.github.io/stanimal/reference/suggest_n_factors.md)
 runs a parallel analysis (Horn 1965). It compares the eigenvalues of the
@@ -375,16 +360,14 @@ With the default `cmd_stan = TRUE`,
 returns a `CmdStanMCMC` object, so the usual cmdstanr, posterior and
 bayesplot tools work directly:
 
-``` r
-
-fit <- lmm_animal(Y, X, A)          # multivariate, so the fit holds G, E and h2
-fit$summary(c("G", "E", "h2"))
-fit$draws("G", format = "draws_matrix")
-
-bayesplot::mcmc_trace(fit$draws("h2"))
-bayesplot::mcmc_intervals(fit$draws("corrG"))
-bayesplot::mcmc_nuts_energy(bayesplot::nuts_params(fit))
-```
+\
+`fit`` ``<-`` `[`lmm_animal`](https://diogro.github.io/stanimal/reference/lmm_animal.md)`(``Y``, ``X``, ``A``)``          ``# multivariate, so the fit holds G, E and h2`\
+`fit``$``summary``(`[`c`](https://rdrr.io/r/base/c.html)`(``"G"``, ``"E"``, ``"h2"``)``)`\
+`fit``$``draws``(``"G"``, format ``=`` ``"draws_matrix"``)`\
+\
+`bayesplot``::`[`mcmc_trace`](https://mc-stan.org/bayesplot/reference/MCMC-traces.html)`(``fit``$``draws``(``"h2"``)``)`\
+`bayesplot``::`[`mcmc_intervals`](https://mc-stan.org/bayesplot/reference/MCMC-intervals.html)`(``fit``$``draws``(``"corrG"``)``)`\
+`bayesplot``::`[`mcmc_nuts_energy`](https://mc-stan.org/bayesplot/reference/MCMC-nuts.html)`(``bayesplot``::`[`nuts_params`](https://mc-stan.org/bayesplot/reference/bayesplot-extractors.html)`(``fit``)``)`
 
 Variables are reported on the **original scale** of the data:
 
@@ -397,10 +380,8 @@ Fixed effects are `beta[j]` (univariate) or `beta[trait, j]` for column
 `j` of `X`. To get draws named after the columns of `X` (for example
 `beta[2,age]`), use:
 
-``` r
-
-rename_beta(fit, "beta")
-```
+\
+[`rename_beta`](https://diogro.github.io/stanimal/reference/rename_beta.md)`(``fit``, ``"beta"``)`
 
 With `cmd_stan = FALSE` the fit is a `stanfit` object from `rstan`, with
 `beta` already named after the columns of `X`.
@@ -413,20 +394,18 @@ With `cmd_stan = FALSE` the fit is a `stanfit` object from `rstan`, with
 does that and returns arrays indexed by trait, with draws last and every
 dimension named:
 
-``` r
-
-d <- fit_draws(fit)
-d$G                                # traits x traits x draws
-d$E
-d$corrG
-d$corrE                            # derived from the E draws
-d$h2                               # traits x draws
-d$beta                             # traits x terms x draws
-
-round(draws_mean(fit, "G"), 2)     # posterior mean G, as a matrix
-round(draws_mean(fit, "corrE"), 2)
-draws_quantile(fit, "corrG", probs = c(0.05, 0.95))   # 90% interval per element
-```
+\
+`d`` ``<-`` `[`fit_draws`](https://diogro.github.io/stanimal/reference/fit_draws.md)`(``fit``)`\
+`d``$``G``                                ``# traits x traits x draws`\
+`d``$``E`\
+`d``$``corrG`\
+`d``$``corrE``                            ``# derived from the E draws`\
+`d``$``h2``                               ``# traits x draws`\
+`d``$``beta``                             ``# traits x terms x draws`\
+\
+[`round`](https://rdrr.io/r/base/Round.html)`(`[`draws_mean`](https://diogro.github.io/stanimal/reference/draws_mean.md)`(``fit``, ``"G"``)``, ``2``)``     ``# posterior mean G, as a matrix`\
+[`round`](https://rdrr.io/r/base/Round.html)`(`[`draws_mean`](https://diogro.github.io/stanimal/reference/draws_mean.md)`(``fit``, ``"corrE"``)``, ``2``)`\
+[`draws_quantile`](https://diogro.github.io/stanimal/reference/draws_mean.md)`(``fit``, ``"corrG"``, probs ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``0.05``, ``0.95``)``)``   ``# 90% interval per element`
 
 [`fit_draws()`](https://diogro.github.io/stanimal/reference/fit_draws.md)
 also accepts
@@ -464,12 +443,10 @@ supplied with `prior`, or for a univariate fit.
 Fits can be compared by leave-one-out cross-validation with the
 [`loo`](https://mc-stan.org/loo/) package:
 
-``` r
-
-fit_loo(fit)                                   # PSIS-LOO
-# with a second fit to the same response:
-# loo::loo_compare(fit_loo(fit), fit_loo(fit2))
-```
+\
+[`fit_loo`](https://diogro.github.io/stanimal/reference/fit_loo.md)`(``fit``)``                                   ``# PSIS-LOO`\
+`# with a second fit to the same response:`\
+`# loo::loo_compare(fit_loo(fit), fit_loo(fit2))`
 
 [`fit_loo()`](https://diogro.github.io/stanimal/reference/fit_loo.md)
 also takes `criterion = "waic"`, and `loo(fit)` works if `stanimal` and
@@ -504,12 +481,10 @@ response metadata fall back to their `log_lik` with a warning. Check
 To check whether the model reproduces the data, replicate the response
 from the posterior:
 
-``` r
-
-pp <- posterior_predictive(fit, ndraws = 100)
-pp        # observed means, SDs and correlations against the replicates
-plot(pp)  # the replicate distributions
-```
+\
+`pp`` ``<-`` `[`posterior_predictive`](https://diogro.github.io/stanimal/reference/posterior_predictive.md)`(``fit``, ndraws ``=`` ``100``)`\
+`pp``        ``# observed means, SDs and correlations against the replicates`\
+[`plot`](https://rdrr.io/r/graphics/plot.default.html)`(``pp``)``  ``# the replicate distributions`
 
 The replicate is `X beta + u + e` for an animal fit, with
 `u ~ N(0, A ⊗ G)` and `e ~ N(0, I ⊗ E)`, and `X beta + e` with
@@ -531,18 +506,16 @@ many individuals and traits.
 [`breeding_values()`](https://diogro.github.io/stanimal/reference/breeding_values.md)
 predicts them from the fitted covariance:
 
-``` r
-
-# ebv <- breeding_values(fit)
-# ebv                # the first individuals, with standard errors and reliability
-# ebv$values         # individuals x traits, on the response scale
-# ebv$reliability    # 1 - Var(u | observed y) / (A_nn G_kk), between 0 and 1
-```
+\
+`# ebv <- breeding_values(fit)`\
+`# ebv                # the first individuals, with standard errors and reliability`\
+`# ebv$values         # individuals x traits, on the response scale`\
+`# ebv$reliability    # 1 - Var(u | observed y) / (A_nn G_kk), between 0 and 1`
 
 The prediction is the conditional mean
 
-\\ \hat u = (A \otimes G)\\V^{-1}(y - X\beta), \qquad V = A \otimes G +
-I \otimes E, \\
+\\\[\hat u = (A \otimes G)\\,V^{-1}(y - X\beta), \qquad V = A \otimes
+G + I \otimes E,\\\]
 
 evaluated at the posterior means of `G`, `E` and `beta` for a complete
 response. That makes it an empirical Bayes estimate: uncertainty in the
@@ -584,11 +557,9 @@ draw and store `N K` numbers per draw, which the package does not do.
 [`animal_design()`](https://diogro.github.io/stanimal/reference/animal_design.md)
 builds `Y` and `X` from a formula and a data frame:
 
-``` r
-
-design <- animal_design(cbind(t1, t2) ~ age + sex, data = dat)
-fit <- lmm_animal(design$Y, design$X, A)
-```
+\
+`design`` ``<-`` `[`animal_design`](https://diogro.github.io/stanimal/reference/animal_design.md)`(`[`cbind`](https://rdrr.io/r/base/cbind.html)`(``t1``, ``t2``)`` ``~`` ``age`` ``+`` ``sex``, data ``=`` ``dat``)`\
+`fit`` ``<-`` `[`lmm_animal`](https://diogro.github.io/stanimal/reference/lmm_animal.md)`(``design``$``Y``, ``design``$``X``, ``A``)`
 
 - the left-hand side is a single response or a
   [`cbind()`](https://rdrr.io/r/base/cbind.html) of several traits, and
@@ -608,23 +579,19 @@ fit <- lmm_animal(design$Y, design$X, A)
   *responses* are kept and integrated out by the model. Because `Y`
   keeps the individuals as row names, a named `A` is reordered to match:
 
-``` r
-
-rownames(dat) <- dat$id
-design <- animal_design(cbind(t1, t2) ~ age + sex, data = dat)
-fit <- lmm_animal(design$Y, design$X, A)   # A is reordered to the rows of Y
-```
+\
+[`rownames`](https://rdrr.io/r/base/colnames.html)`(``dat``)`` ``<-`` ``dat``$``id`\
+`design`` ``<-`` `[`animal_design`](https://diogro.github.io/stanimal/reference/animal_design.md)`(`[`cbind`](https://rdrr.io/r/base/cbind.html)`(``t1``, ``t2``)`` ``~`` ``age`` ``+`` ``sex``, data ``=`` ``dat``)`\
+`fit`` ``<-`` `[`lmm_animal`](https://diogro.github.io/stanimal/reference/lmm_animal.md)`(``design``$``Y``, ``design``$``X``, ``A``)``   ``# A is reordered to the rows of Y`
 
 With many traits, the [`cbind()`](https://rdrr.io/r/base/cbind.html)
 response is easier to assemble from the column names:
 
-``` r
-
-traits <- c("t1", "t2", "t3")
-f <- reformulate(c("age", "sex"),
-                 response = sprintf("cbind(%s)", paste(traits, collapse = ", ")))
-design <- animal_design(f, data = dat)
-```
+\
+`traits`` ``<-`` `[`c`](https://rdrr.io/r/base/c.html)`(``"t1"``, ``"t2"``, ``"t3"``)`\
+`f`` ``<-`` `[`reformulate`](https://rdrr.io/r/stats/delete.response.html)`(`[`c`](https://rdrr.io/r/base/c.html)`(``"age"``, ``"sex"``)``,`\
+`                 response ``=`` `[`sprintf`](https://rdrr.io/r/base/sprintf.html)`(``"cbind(%s)"``, `[`paste`](https://rdrr.io/r/base/paste.html)`(``traits``, collapse ``=`` ``", "``)``)``)`\
+`design`` ``<-`` `[`animal_design`](https://diogro.github.io/stanimal/reference/animal_design.md)`(``f``, data ``=`` ``dat``)`
 
 The result can be passed to
 [`lmm_animal()`](https://diogro.github.io/stanimal/reference/lmm_animal.md),
@@ -641,30 +608,26 @@ as long as `data` has the individual IDs as row names. `A` is restricted
 to the rows kept in `Y`, so ancestors and individuals without records
 can stay in the pedigree:
 
-``` r
-
-rownames(dat) <- dat$id
-
-# from a pedigree (first three columns: id, sire, dam)
-design <- animal_design(cbind(t1, t2) ~ age + sex, dat, pedigree = ped)
-fit <- lmm_animal(design$Y, design$X, design$A)
-
-# or from genotypes (individuals in rows, markers in columns)
-design <- animal_design(cbind(t1, t2) ~ age + sex, dat, genotypes = M, blend = 0.01)
-fit <- lmm_animal(design$Y, design$X, design$A)
-```
+\
+[`rownames`](https://rdrr.io/r/base/colnames.html)`(``dat``)`` ``<-`` ``dat``$``id`\
+\
+`# from a pedigree (first three columns: id, sire, dam)`\
+`design`` ``<-`` `[`animal_design`](https://diogro.github.io/stanimal/reference/animal_design.md)`(`[`cbind`](https://rdrr.io/r/base/cbind.html)`(``t1``, ``t2``)`` ``~`` ``age`` ``+`` ``sex``, ``dat``, pedigree ``=`` ``ped``)`\
+`fit`` ``<-`` `[`lmm_animal`](https://diogro.github.io/stanimal/reference/lmm_animal.md)`(``design``$``Y``, ``design``$``X``, ``design``$``A``)`\
+\
+`# or from genotypes (individuals in rows, markers in columns)`\
+`design`` ``<-`` `[`animal_design`](https://diogro.github.io/stanimal/reference/animal_design.md)`(`[`cbind`](https://rdrr.io/r/base/cbind.html)`(``t1``, ``t2``)`` ``~`` ``age`` ``+`` ``sex``, ``dat``, genotypes ``=`` ``M``, blend ``=`` ``0.01``)`\
+`fit`` ``<-`` `[`lmm_animal`](https://diogro.github.io/stanimal/reference/lmm_animal.md)`(``design``$``Y``, ``design``$``X``, ``design``$``A``)`
 
 ### Incomplete trait records
 
 Leave the `NA`s in `Y`. A record is used as long as it has one observed
 trait.
 
-``` r
-
-Y_missing <- cbind(size = c(1.2, NA, 0.9), shape = c(0.4, 0.7, NA))
-# lm_phen_cov(Y_missing)              # each row is evaluated on what it has
-# lmm_animal(Y_missing, design$X, A)  # or imputed from the individual's relatives
-```
+\
+`Y_missing`` ``<-`` `[`cbind`](https://rdrr.io/r/base/cbind.html)`(``size ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``1.2``, ``NA``, ``0.9``)``, shape ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``0.4``, ``0.7``, ``NA``)``)`\
+`# lm_phen_cov(Y_missing)              # each row is evaluated on what it has`\
+`# lmm_animal(Y_missing, design$X, A)  # or imputed from the individual's relatives`
 
 The two models handle the gaps differently:
 
@@ -688,13 +651,11 @@ For both,
 [`imputed_data()`](https://diogro.github.io/stanimal/reference/imputed_data.md)
 returns the completed data, one dataset per posterior draw:
 
-``` r
-
-# on a fit whose response had NAs:
-# imp <- imputed_data(fit, ndraws = 100)
-# imp                 # each gap: imputed value and its 95% interval
-# dim(imp$Y)          # individuals x traits x draws
-```
+\
+`# on a fit whose response had NAs:`\
+`# imp <- imputed_data(fit, ndraws = 100)`\
+`# imp                 # each gap: imputed value and its 95% interval`\
+`# dim(imp$Y)          # individuals x traits x draws`
 
 The observed entries are the same in every draw and only the missing
 cells vary. These are multiple imputations, so do not collapse them into
@@ -719,40 +680,38 @@ random, only about half the rows survive.
 traits of interest.** Morphometric traits are often dominated by one
 size axis, and the default `prior_basis` already handles them as raw
 traits: in simulations with 12 such traits, fits to the scores recovered
-`G` about as well as the default (relative error 0.061 against 0.060,
-and 0.019 against 0.016 for more integrated traits) and sampled 1.2 to
-1.6 times as efficiently. The LKJ prior on the traits
-(`prior_basis = "traits"`) is the one to avoid there.
+`G` less accurately than the default (relative error 0.092 against
+0.060, and 0.029 against 0.016 for more integrated traits), although
+they gave 1.5 to 2 times as many effective draws per gradient
+evaluation. Avoid `prior_basis = "traits"` on such raw traits: it is the
+prior for the scores, not for the traits they come from.
 
 The share of variance in the first principal component shows how much
 one axis dominates:
 
-``` r
-
-pc1_variance_share(log_traits)   # from 1 / n_traits (no dominant axis) to 1 (a single axis)
-```
+\
+[`pc1_variance_share`](https://diogro.github.io/stanimal/reference/pc1_variance_share.md)`(``log_traits``)``   ``# from 1 / n_traits (no dominant axis) to 1 (a single axis)`
 
 [`size_shape()`](https://diogro.github.io/stanimal/reference/size_shape.md)
 rewrites the traits as log size plus orthogonal shape axes, and
 [`back_transform()`](https://diogro.github.io/stanimal/reference/back_transform.md)
 maps the posterior draws back to the trait scale:
 
-``` r
-
-ss <- size_shape(log_traits)                  # individuals in rows, traits in columns
-ss_dat <- cbind(morphology, ss$scores)        # size, shape1, shape2, ...
-
-# the response is every score, so the model traits match the ones back_transform()
-# expects; build it from ss$traits instead of writing cbind(size, shape1, ...)
-f <- reformulate(c("sex", "site"),
-                 response = sprintf("cbind(%s)", paste(ss$traits, collapse = ", ")))
-design <- animal_design(f, ss_dat)
-fit <- lmm_animal(design$Y, design$X, A)
-
-post <- back_transform(fit, ss)               # G, E, P, corrG, corrP and h2 on the log scale
-draws_mean(post, "G")                         # posterior mean G
-draws_mean(post, "h2")                        # posterior mean h2 per trait
-```
+\
+`ss`` ``<-`` `[`size_shape`](https://diogro.github.io/stanimal/reference/size_shape.md)`(``log_traits``)``                  ``# individuals in rows, traits in columns`\
+`ss_dat`` ``<-`` `[`cbind`](https://rdrr.io/r/base/cbind.html)`(``morphology``, ``ss``$``scores``)``        ``# size, shape1, shape2, ...`\
+\
+`# the response is every score, so the model traits match the ones back_transform()`\
+`# expects; build it from ss$traits instead of writing cbind(size, shape1, ...)`\
+`f`` ``<-`` `[`reformulate`](https://rdrr.io/r/stats/delete.response.html)`(`[`c`](https://rdrr.io/r/base/c.html)`(``"sex"``, ``"site"``)``,`\
+`                 response ``=`` `[`sprintf`](https://rdrr.io/r/base/sprintf.html)`(``"cbind(%s)"``, `[`paste`](https://rdrr.io/r/base/paste.html)`(``ss``$``traits``, collapse ``=`` ``", "``)``)``)`\
+`design`` ``<-`` `[`animal_design`](https://diogro.github.io/stanimal/reference/animal_design.md)`(``f``, ``ss_dat``)`\
+`# a separate heritability prior for each score, not one pooled over size and shape`\
+`fit`` ``<-`` `[`lmm_animal`](https://diogro.github.io/stanimal/reference/lmm_animal.md)`(``design``$``Y``, ``design``$``X``, ``A``, prior_basis ``=`` ``"traits"``)`\
+\
+`post`` ``<-`` `[`back_transform`](https://diogro.github.io/stanimal/reference/back_transform.md)`(``fit``, ``ss``)``               ``# G, E, P, corrG, corrP and h2 on the log scale`\
+[`draws_mean`](https://diogro.github.io/stanimal/reference/draws_mean.md)`(``post``, ``"G"``)``                         ``# posterior mean G`\
+[`draws_mean`](https://diogro.github.io/stanimal/reference/draws_mean.md)`(``post``, ``"h2"``)``                        ``# posterior mean h2 per trait`
 
 [`fit_draws()`](https://diogro.github.io/stanimal/reference/fit_draws.md)
 accepts that same object and returns all of the draws in one list of
@@ -765,15 +724,21 @@ reshapes it into one `posterior` draws matrix per quantity, for use with
 warns when the response has three or more traits and its first principal
 component explains 80% or more of the variance.
 
-The LKJ prior is not invariant under this change of traits: it acts on
-correlations between size and shape, which are expected to be small
-because the shape axes are principal components, so a larger `lkj_prior`
-than for the same traits fitted raw is often reasonable (see
+Set `prior_basis = "traits"` when fitting the scores. The default pools
+the heritabilities toward a common value, which would shrink a real
+difference between size and shape, and rotates the scores back to nearly
+the axes of the raw fit.
+
+The LKJ prior is not invariant under this change of traits: with
+`prior_basis = "traits"` it acts on correlations between size and shape,
+which are expected to be small because the shape axes are principal
+components, so a larger `lkj_prior` than for the same traits fitted raw
+is often reasonable (see
 [`?size_shape`](https://diogro.github.io/stanimal/reference/size_shape.md)).
 
 Size is `rowMeans(Y)` and the shape axes are the principal components of
 `Y - size`, so `Y = scores %*% t(loadings)` up to the means and
-covariance matrices map exactly as \\B M B^\top\\. Keeping fewer axes
+covariance matrices map exactly as \\(B M B^\top\\). Keeping fewer axes
 (`n_shape`) gives a lower-rank, singular covariance in the original
 trait space. Heritabilities and genetic correlations are recomputed
 after the transformation, since neither is invariant under a change of
@@ -809,14 +774,12 @@ if that occurs.
 retains the design but warns if its principal-component diagnostic
 cannot be computed.
 
-``` r
-
-incomplete <- log_traits          # a copy, with one value removed
-incomplete[1, 2] <- NA
-ss_gaps <- size_shape(incomplete)
-ss_gaps$gaps                      # entries completed from the trait covariance
-range(ss_gaps$scores_sd)          # 0 for the individuals measured in full
-```
+\
+`incomplete`` ``<-`` ``log_traits``          ``# a copy, with one value removed`\
+`incomplete``[``1``, ``2``]`` ``<-`` ``NA`\
+`ss_gaps`` ``<-`` `[`size_shape`](https://diogro.github.io/stanimal/reference/size_shape.md)`(``incomplete``)`\
+`ss_gaps``$``gaps``                      ``# entries completed from the trait covariance`\
+[`range`](https://rdrr.io/r/base/range.html)`(``ss_gaps``$``scores_sd``)``          ``# 0 for the individuals measured in full`
 
 A row with nothing observed is an error, as are two traits never
 measured on the same individual, because their covariance cannot be
@@ -829,12 +792,10 @@ a pedigree into the additive relationship matrix, using the tabular
 method, with parents allowed in any order and unknown parents coded `0`,
 `NA` or `""`:
 
-``` r
-
-# first three columns: individual, sire, dam
-A <- makeA(pedigree)
-fit <- lmm_animal(Y, X, A)
-```
+\
+`# first three columns: individual, sire, dam`\
+`A`` ``<-`` `[`makeA`](https://diogro.github.io/stanimal/reference/makeA.md)`(``pedigree``)`\
+`fit`` ``<-`` `[`lmm_animal`](https://diogro.github.io/stanimal/reference/lmm_animal.md)`(``Y``, ``X``, ``A``)`
 
 Inbreeding is accounted for, so a pedigree with matings between
 relatives gives diagonal values above one. A parent that is not one of
@@ -848,33 +809,29 @@ Founders are unrelated by default. If the base population has structure
 founders), pass `Gamma`, the relationship matrix among founders, to
 [`makeA()`](https://diogro.github.io/stanimal/reference/makeA.md):
 
-``` r
-
-# a three-individual pedigree: founders 1 and 2 and their offspring 3
-ped2 <- data.frame(id = c(1, 2, 3), sire = c(NA, NA, 1), dam = c(NA, NA, 2))
-Gamma <- matrix(c(1, 0.25, 0.25, 1), 2,
-                dimnames = list(c("1", "2"), c("1", "2")))
-A <- makeA(ped2, Gamma = Gamma)
-```
+\
+`# a three-individual pedigree: founders 1 and 2 and their offspring 3`\
+`ped2`` ``<-`` `[`data.frame`](https://rdrr.io/r/base/data.frame.html)`(``id ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``1``, ``2``, ``3``)``, sire ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``NA``, ``NA``, ``1``)``, dam ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``NA``, ``NA``, ``2``)``)`\
+`Gamma`` ``<-`` `[`matrix`](https://rdrr.io/r/base/matrix.html)`(`[`c`](https://rdrr.io/r/base/c.html)`(``1``, ``0.25``, ``0.25``, ``1``)``, ``2``,`\
+`                dimnames ``=`` `[`list`](https://rdrr.io/r/base/list.html)`(`[`c`](https://rdrr.io/r/base/c.html)`(``"1"``, ``"2"``)``, `[`c`](https://rdrr.io/r/base/c.html)`(``"1"``, ``"2"``)``)``)`\
+`A`` ``<-`` `[`makeA`](https://diogro.github.io/stanimal/reference/makeA.md)`(``ped2``, Gamma ``=`` ``Gamma``)`
 
 Founders are individuals with both parents unknown. `Gamma` can be
 matched by founder IDs through its dimnames, or by founder order when it
-has no names. This is the \\A^\Gamma\\ construction for related founders
-and metafounders (Legarra et al. 2015): the founder block is initialized
-from `Gamma` instead of the identity, and the tabular recursion
-propagates those relationships.
+has no names. This is the \\(A^\Gamma\\) construction for related
+founders and metafounders (Legarra et al. 2015): the founder block is
+initialized from `Gamma` instead of the identity, and the tabular
+recursion propagates those relationships.
 
 For genetic groups or metafounders, assign each founder to a group and
 give `Gamma` one row and column per group:
 
-``` r
-
-Gamma_groups <- matrix(c(1, 0.2, 0.2, 1), 2,
-                       dimnames = list(c("A", "B"), c("A", "B")))
-founders <- pedigree$id[is.na(pedigree$sire) & is.na(pedigree$dam)]
-groups <- rep(c("A", "B"), length.out = length(founders))
-A <- makeA(pedigree, Gamma = Gamma_groups, groups = groups)
-```
+\
+`Gamma_groups`` ``<-`` `[`matrix`](https://rdrr.io/r/base/matrix.html)`(`[`c`](https://rdrr.io/r/base/c.html)`(``1``, ``0.2``, ``0.2``, ``1``)``, ``2``,`\
+`                       dimnames ``=`` `[`list`](https://rdrr.io/r/base/list.html)`(`[`c`](https://rdrr.io/r/base/c.html)`(``"A"``, ``"B"``)``, `[`c`](https://rdrr.io/r/base/c.html)`(``"A"``, ``"B"``)``)``)`\
+`founders`` ``<-`` ``pedigree``$``id``[`[`is.na`](https://rdrr.io/r/base/NA.html)`(``pedigree``$``sire``)`` ``&`` `[`is.na`](https://rdrr.io/r/base/NA.html)`(``pedigree``$``dam``)``]`\
+`groups`` ``<-`` `[`rep`](https://rdrr.io/r/base/rep.html)`(`[`c`](https://rdrr.io/r/base/c.html)`(``"A"``, ``"B"``)``, length.out ``=`` `[`length`](https://rdrr.io/r/base/length.html)`(``founders``)``)`\
+`A`` ``<-`` `[`makeA`](https://diogro.github.io/stanimal/reference/makeA.md)`(``pedigree``, Gamma ``=`` ``Gamma_groups``, groups ``=`` ``groups``)`
 
 `groups` needs one label per founder, either in founder order or named
 by founder ID.
@@ -882,12 +839,10 @@ by founder ID.
 [`animal_design()`](https://diogro.github.io/stanimal/reference/animal_design.md)
 passes both arguments through when it builds `A`:
 
-``` r
-
-design <- animal_design(cbind(t1, t2) ~ sex, dat,
-                        pedigree = pedigree, Gamma = Gamma_groups,
-                        groups = groups)
-```
+\
+`design`` ``<-`` `[`animal_design`](https://diogro.github.io/stanimal/reference/animal_design.md)`(`[`cbind`](https://rdrr.io/r/base/cbind.html)`(``t1``, ``t2``)`` ``~`` ``sex``, ``dat``,`\
+`                        pedigree ``=`` ``pedigree``, Gamma ``=`` ``Gamma_groups``,`\
+`                        groups ``=`` ``groups``)`
 
 Only founders with both parents unknown receive founder relationships.
 An unknown parent of an individual that has one known parent is still
@@ -906,12 +861,10 @@ With marker genotypes instead of a pedigree,
 [`genomic_relationship()`](https://diogro.github.io/stanimal/reference/genomic_relationship.md)
 builds a VanRaden (2008) GRM to use as `A`:
 
-``` r
-
-# M: individuals in rows, markers in columns, coded 0/1/2 (NA allowed)
-A <- genomic_relationship(M, blend = 0.01)
-fit <- lmm_animal(Y, X, A)
-```
+\
+`# M: individuals in rows, markers in columns, coded 0/1/2 (NA allowed)`\
+`A`` ``<-`` `[`genomic_relationship`](https://diogro.github.io/stanimal/reference/genomic_relationship.md)`(``M``, blend ``=`` ``0.01``)`\
+`fit`` ``<-`` `[`lmm_animal`](https://diogro.github.io/stanimal/reference/lmm_animal.md)`(``Y``, ``X``, ``A``)`
 
 Markers with low minor allele frequency (`maf`), too much missing data
 (`max_missing`) or no variation are dropped, and missing genotypes are
@@ -932,22 +885,18 @@ arguments and priors as
 [`lmm_animal()`](https://diogro.github.io/stanimal/reference/lmm_animal.md)
 (without `A`), and returns the same kind of object, with `P`, `corrP`,
 `sigma_P` and `beta`. The likelihood is a single whitened triangular
-solve, \\O(NK^2 + K^3)\\, so it also scales to dozens of traits:
+solve, \\(O(NK^2 + K^3)\\), so it also scales to dozens of traits:
 
-``` r
-
-fit <- lm_phen_cov(Y, X, lkj_prior = 2)
-fit$summary("P")
-```
+\
+`fit`` ``<-`` `[`lm_phen_cov`](https://diogro.github.io/stanimal/reference/lm_phen_cov.md)`(``Y``, ``X``, lkj_prior ``=`` ``2``)`\
+`fit``$``summary``(``"P"``)`
 
 For many traits, the phenotypic covariance can instead use the same
 sparse factor structure as the animal model:
 
-``` r
-
-fit <- lm_phen_cov(Y, X, covariance_structure = "factor", n_factors = 1)
-fit$summary(c("P", "loadings", "factor_magnitude"))
-```
+\
+`fit`` ``<-`` `[`lm_phen_cov`](https://diogro.github.io/stanimal/reference/lm_phen_cov.md)`(``Y``, ``X``, covariance_structure ``=`` ``"factor"``, n_factors ``=`` ``1``)`\
+`fit``$``summary``(`[`c`](https://rdrr.io/r/base/c.html)`(``"P"``, ``"loadings"``, ``"factor_magnitude"``)``)`
 
 `covariance_structure = "factor"` uses the regularized-horseshoe
 loadings and `column_decay`, and `n_factors` falls back to a sublinear
@@ -1068,27 +1017,25 @@ The longer simulation studies are scripts in
 
 ### A complete example
 
-``` r
-
-set.seed(1)
-n_fam <- 40; fam_size <- 10; n <- n_fam * fam_size
-family <- rep(seq_len(n_fam), each = fam_size)
-A <- outer(family, family, "==") * 0.5   # half-sib families
-diag(A) <- 1
-
-G <- matrix(c(1.0, 0.5, 0.5, 1.5), 2)
-E <- matrix(c(1.0, 0.3, 0.3, 1.0), 2)
-X <- cbind(Intercept = 1, age = rnorm(n, 50, 10), sex = rbinom(n, 1, 0.5))
-B <- cbind(c(10, 0.1, 1), c(-5, 0.05, -0.5))
-Y <- X %*% B +
-  t(chol(A)) %*% matrix(rnorm(n * 2), n) %*% chol(G) +
-  matrix(rnorm(n * 2), n) %*% chol(E)
-colnames(Y) <- c("t1", "t2")
-
-fit <- lmm_animal(Y, X, A)
-fit$summary(c("G", "corrG", "h2"))
-rename_beta(fit, "beta")
-```
+\
+[`set.seed`](https://rdrr.io/r/base/Random.html)`(``1``)`\
+`n_fam`` ``<-`` ``40``; ``fam_size`` ``<-`` ``10``; ``n`` ``<-`` ``n_fam`` ``*`` ``fam_size`\
+`family`` ``<-`` `[`rep`](https://rdrr.io/r/base/rep.html)`(`[`seq_len`](https://rdrr.io/r/base/seq.html)`(``n_fam``)``, each ``=`` ``fam_size``)`\
+`A`` ``<-`` `[`outer`](https://rdrr.io/r/base/outer.html)`(``family``, ``family``, ``"=="``)`` ``*`` ``0.5``   ``# half-sib families`\
+[`diag`](https://rdrr.io/r/base/diag.html)`(``A``)`` ``<-`` ``1`\
+\
+`G`` ``<-`` `[`matrix`](https://rdrr.io/r/base/matrix.html)`(`[`c`](https://rdrr.io/r/base/c.html)`(``1.0``, ``0.5``, ``0.5``, ``1.5``)``, ``2``)`\
+`E`` ``<-`` `[`matrix`](https://rdrr.io/r/base/matrix.html)`(`[`c`](https://rdrr.io/r/base/c.html)`(``1.0``, ``0.3``, ``0.3``, ``1.0``)``, ``2``)`\
+`X`` ``<-`` `[`cbind`](https://rdrr.io/r/base/cbind.html)`(``Intercept ``=`` ``1``, age ``=`` `[`rnorm`](https://rdrr.io/r/stats/Normal.html)`(``n``, ``50``, ``10``)``, sex ``=`` `[`rbinom`](https://rdrr.io/r/stats/Binomial.html)`(``n``, ``1``, ``0.5``)``)`\
+`B`` ``<-`` `[`cbind`](https://rdrr.io/r/base/cbind.html)`(`[`c`](https://rdrr.io/r/base/c.html)`(``10``, ``0.1``, ``1``)``, `[`c`](https://rdrr.io/r/base/c.html)`(``-``5``, ``0.05``, ``-``0.5``)``)`\
+`Y`` ``<-`` ``X`` `[`%*%`](https://rdrr.io/r/base/matmult.html)` ``B`` ``+`\
+`  `[`t`](https://rdrr.io/r/base/t.html)`(`[`chol`](https://rdrr.io/r/base/chol.html)`(``A``)``)`` `[`%*%`](https://rdrr.io/r/base/matmult.html)` `[`matrix`](https://rdrr.io/r/base/matrix.html)`(`[`rnorm`](https://rdrr.io/r/stats/Normal.html)`(``n`` ``*`` ``2``)``, ``n``)`` `[`%*%`](https://rdrr.io/r/base/matmult.html)` `[`chol`](https://rdrr.io/r/base/chol.html)`(``G``)`` ``+`\
+`  `[`matrix`](https://rdrr.io/r/base/matrix.html)`(`[`rnorm`](https://rdrr.io/r/stats/Normal.html)`(``n`` ``*`` ``2``)``, ``n``)`` `[`%*%`](https://rdrr.io/r/base/matmult.html)` `[`chol`](https://rdrr.io/r/base/chol.html)`(``E``)`\
+[`colnames`](https://rdrr.io/r/base/colnames.html)`(``Y``)`` ``<-`` `[`c`](https://rdrr.io/r/base/c.html)`(``"t1"``, ``"t2"``)`\
+\
+`fit`` ``<-`` `[`lmm_animal`](https://diogro.github.io/stanimal/reference/lmm_animal.md)`(``Y``, ``X``, ``A``)`\
+`fit``$``summary``(`[`c`](https://rdrr.io/r/base/c.html)`(``"G"``, ``"corrG"``, ``"h2"``)``)`\
+[`rename_beta`](https://diogro.github.io/stanimal/reference/rename_beta.md)`(``fit``, ``"beta"``)`
 
 ## Notes
 

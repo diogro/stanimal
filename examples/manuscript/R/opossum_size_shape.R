@@ -14,7 +14,9 @@
 #                     kind of data size_shape() is meant for
 #
 # Fits per subset: unstructured G on the raw traits (LKJ(2)), on the size-shape
-# scores (LKJ(2) and LKJ(4)), a factor G with three factors on the raw traits,
+# scores (LKJ(2) and LKJ(4), with prior_basis = "traits", so that each score
+# has its own heritability prior instead of one pooled over size and shape), a
+# factor G with three factors on the raw traits,
 # and unstructured G on the raw traits under the size prior
 # (correlation_prior = "size", stanimal >= 0.9.0). The size-shape draws are back-transformed to the
 # trait scale. LOO is
@@ -86,8 +88,9 @@ fits <- list(raw = list(basis = "raw", lkj_prior = 2),
              # the default up to stanimal 0.9.1: LKJ and beta priors on the traits
              rawtraits = list(basis = "raw", lkj_prior = 2,
                               prior_basis = "traits"),
-             ss = list(basis = "ss", lkj_prior = 2),
-             ssLKJ4 = list(basis = "ss", lkj_prior = 4),
+             ss = list(basis = "ss", lkj_prior = 2, prior_basis = "traits"),
+             ssLKJ4 = list(basis = "ss", lkj_prior = 4,
+                           prior_basis = "traits"),
              rawfactorM3 = list(basis = "raw", lkj_prior = 2,
                                 genetic_structure = "factor", n_factors = 3L),
              # one size factor per correlation matrix, loadings pooled around
@@ -96,9 +99,12 @@ fits <- list(raw = list(basis = "raw", lkj_prior = 2),
                             correlation_prior = "size"))
 tasks <- expand.grid(subset = names(subsets), fit = names(fits),
                      stringsAsFactors = FALSE)
+# The size-shape fits had the default prior basis up to stanimal 0.10.0; the
+# suffix keeps those caches from being read as the current ones.
+prior_tag <- function(fit) if (fits[[fit]]$basis == "ss") "-traits" else ""
 cache_file <- function(t)
-  file.path(cache_dir, sprintf("%sopossum_ss_loo_%s_%s.rds", if (smoke) "smoke_" else "",
-                               t$subset, t$fit))
+  file.path(cache_dir, sprintf("%sopossum_ss_loo_%s_%s%s.rds", if (smoke) "smoke_" else "",
+                               t$subset, t$fit, prior_tag(t$fit)))
 
 data_for <- function(set) {
   dat <- opossum

@@ -132,18 +132,18 @@ lmm_animal(
   absorbed into the genetic covariance and inflate heritability, so
   "unstructured" is recommended when estimating G without a factor
   model. "shared_factor" requires `genetic_structure = "factor"` and
-  fits the shared-factor model \\G = \Lambda
-  \mathrm{diag}(h^2\_\text{factor}) \Lambda^T + \Psi_G\\, \\E = \Lambda
-  \mathrm{diag}(1 - h^2\_\text{factor}) \Lambda^T + \Psi_E\\, so the
-  same latent factors explain genetic and residual covariance and each
-  factor has a heritability.
+  fits the shared-factor model \\(G = \Lambda
+  \mathrm{diag}(h^2\_\text{factor}) \Lambda^T + \Psi_G\\), \\(E =
+  \Lambda \mathrm{diag}(1 - h^2\_\text{factor}) \Lambda^T + \Psi_E\\),
+  so the same latent factors explain genetic and residual covariance and
+  each factor has a heritability.
 
 - genetic_structure:
 
   Genetic covariance for multivariate fits: "unstructured" (default,
   direct scales and LKJ correlation) or "factor", which uses the sparse
-  factor model \\G = \mathrm{diag}(s_G)(\Lambda\Lambda^T +
-  \Psi)\mathrm{diag}(s_G)\\ on the correlation scale. The factor model
+  factor model \\(G = \mathrm{diag}(s_G)(\Lambda\Lambda^T +
+  \Psi)\mathrm{diag}(s_G)\\) on the correlation scale. The factor model
   gives loadings regularized-horseshoe priors for automatic shrinkage;
   loadings are not exactly zero. The ordinary factor model reports
   `loadings`, `factor_magnitude`, `uniqueness`, `communality` and `s_G`.
@@ -170,8 +170,8 @@ lmm_animal(
   Positive scales of the regularized-horseshoe prior on factor loadings:
   the global half-Cauchy scale and the slab scale, which limits the
   loading's prior standard deviation rather than bounding its realized
-  value. For ordinary factor G, communality is \\q/(1+q)\\, where \\q\\
-  is the random sum of squared unnormalized loadings. Its prior
+  value. For ordinary factor G, communality is \\(q/(1+q)\\), where
+  \\(q\\) is the random sum of squared unnormalized loadings. Its prior
   distribution depends on both scales, the local scales, the number of
   factors and column decay; it is not determined by the slab alone. The
   shared-factor model does not row-normalize its loadings, so its
@@ -201,9 +201,9 @@ lmm_animal(
 
 - eigen_A:
 
-  Optional eigendecomposition of `A`, a list with elements `Q` (the \\N
-  \times N\\ orthonormal eigenvectors, as columns) and `lambda` (the `N`
-  matching eigenvalues), for example
+  Optional eigendecomposition of `A`, a list with elements `Q` (the \\(N
+  \times N\\) orthonormal eigenvectors, as columns) and `lambda` (the
+  `N` matching eigenvalues), for example
   `e <- eigen(A, symmetric = TRUE); list(Q = e$vectors, lambda = e$values)`.
   The models never decompose `A` themselves: without `eigen_A` it is
   decomposed once per fit in R. Supplying it skips that step, so a
@@ -224,19 +224,20 @@ lmm_animal(
   unstructured multivariate model. `"lkj"` (default) is
   LKJ(`lkj_prior`), which shrinks every correlation toward zero.
   `"size"` writes each correlation matrix as one dense size factor plus
-  an LKJ remainder, \\\Omega = D(ll^T + R)D\\ with \\R \sim\\
-  LKJ(`lkj_prior`) and \\D\\ the row normalisation, and estimates where
-  the correlations are shrunk to: the size loadings \\l_k = \mu + \sigma
-  z_k\\ are pooled around a mean loading with \\\rho = \mu^2/(1+\mu^2)
-  \sim\\ Beta(1, 1), \\\sigma \sim\\ half-normal(0, 1) and \\z_k \sim
-  N(0, 1)\\. `G` and `E` each get their own. It does not lower the rank:
-  the factor moves the point the prior shrinks toward, and with \\\rho =
-  \sigma = 0\\ the prior is the LKJ one. With the default `prior_basis`
-  it is not needed to avoid the shrinkage that an LKJ prior on the
-  traits causes when traits share a size axis. Use it to check whether
-  `G` depends on the prior. With few individuals and low heritabilities
-  it overestimates the heritabilities and the genetic correlations. It
-  needs `genetic_structure = "unstructured"` and cannot be combined with
+  an LKJ remainder, \\(\Omega = D(ll^T + R)D\\) with \\(R \sim\\)
+  LKJ(`lkj_prior`) and \\(D\\) the row normalisation, and estimates
+  where the correlations are shrunk to: the size loadings \\(l_k = \mu +
+  \sigma z_k\\) are pooled around a mean loading with \\(\rho =
+  \mu^2/(1+\mu^2) \sim\\) Beta(1, 1), \\(\sigma \sim\\)
+  half-normal(0, 1) and \\(z_k \sim N(0, 1)\\). `G` and `E` each get
+  their own. It does not lower the rank: the factor moves the point the
+  prior shrinks toward, and with \\(\rho = \sigma = 0\\) the prior is
+  the LKJ one. With the default `prior_basis` it is not needed to avoid
+  the shrinkage that an LKJ prior on the traits causes when traits share
+  a size axis. Use it to check whether `G` depends on the prior. With
+  few individuals and low heritabilities it overestimates the
+  heritabilities and the genetic correlations. It needs
+  `genetic_structure = "unstructured"` and cannot be combined with
   `model_file`. The fits add `rho_G`, `rho_E`, `sigma_size_G`,
   `sigma_size_E`, the size loadings on the correlation scale
   `size_loadings_G` and `size_loadings_E`, and `integration_G` and
@@ -248,17 +249,17 @@ lmm_animal(
 
   The axes on which the scale and LKJ priors of the unstructured
   multivariate model act. `"phenotypic"` (default) is the principal axes
-  of the residual phenotypic covariance: \\G = T G_b T^T\\ and \\E = T
-  E_b T^T\\, with \\T\\ the eigenvectors of the residual phenotypic
+  of the residual phenotypic covariance: \\(G = T G_b T^T\\) and \\(E =
+  T E_b T^T\\), with \\(T\\) the eigenvectors of the residual phenotypic
   covariance of the standardized traits scaled by the square roots of
-  their eigenvalues, and the priors on \\G_b\\ and \\E_b\\. Because
-  \\G_b + E_b\\ is then close to the identity, the priors shrink `G`
+  their eigenvalues, and the priors on \\(G_b\\) and \\(E_b\\). Because
+  \\(G_b + E_b\\) is then close to the identity, the priors shrink `G`
   toward the shape of `P` rather than toward uncorrelated traits, which
   is what the LKJ prior does to strongly integrated traits when it acts
   on the traits themselves. The heritabilities of the axes (`h2_basis`)
-  are pooled toward a common value: \\\mathrm{logit}(h^2_k) =
-  \mathrm{logit}(h^2_c) + \tau z_k\\ with \\z_k \sim N(0, 1)\\, \\h^2_c
-  \sim\\ Beta(`beta_prior`) (`h2_common`) and \\\tau \sim\\
+  are pooled toward a common value: \\(\mathrm{logit}(h^2_k) =
+  \mathrm{logit}(h^2_c) + \tau z_k\\) with \\(z_k \sim N(0, 1)\\),
+  \\(h^2_c \sim\\) Beta(`beta_prior`) (`h2_common`) and \\(\tau \sim\\)
   half-normal(0, 0.5) (`tau_h2`). The trait heritabilities `h2` are
   derived. The likelihood is unchanged and stays on the traits, so
   incomplete records,
@@ -266,14 +267,18 @@ lmm_animal(
   and every reported quantity are those of the traits, and fits in
   different bases are compared directly. `"traits"` puts the priors on
   the traits themselves, with an independent Beta(`beta_prior`) prior on
-  each trait heritability, which was the default up to version 0.9.1. A
-  numeric `K` by `K` matrix is used as \\T\\ itself, on the scale of the
-  standardized traits. A rotated basis needs unstructured `G` and `E`,
-  `correlation_prior = "lkj"`, at least two traits and no `model_file`.
-  Every other model has its priors on the traits, and for those the
-  default is `"traits"`. With incomplete records `"phenotypic"` needs
-  every pair of traits observed together in at least two individuals.
-  The matrix used is returned in `attr(fit, "prior_basis")`.
+  each trait heritability, which was the default up to version 0.9.1.
+  Use it for fits to
+  [`size_shape`](https://diogro.github.io/stanimal/reference/size_shape.md)
+  scores, where pooling would shrink a difference in heritability
+  between size and shape. A numeric `K` by `K` matrix is used as \\(T\\)
+  itself, on the scale of the standardized traits. A rotated basis needs
+  unstructured `G` and `E`, `correlation_prior = "lkj"`, at least two
+  traits and no `model_file`. Every other model has its priors on the
+  traits, and for those the default is `"traits"`. With incomplete
+  records `"phenotypic"` needs every pair of traits observed together in
+  at least two individuals. The matrix used is returned in
+  `attr(fit, "prior_basis")`.
 
 - ...:
 
@@ -326,36 +331,36 @@ whichever orientations the chains visited. Judge convergence on `G`,
 orientation down by lowering `column_decay`, which orders the columns,
 or by asking for fewer factors.
 
-- `loadings`: the trait by factor loading matrix \\\Lambda\\. For the
+- `loadings`: the trait by factor loading matrix \\(\Lambda\\). For the
   ordinary factor model these are on the correlation scale; for
   shared-factor fits they are on the standardized phenotype scale.
 
-- `communality`: for trait \\k\\, \\c_k = \sum_m \lambda\_{km}^2\\. This
-  is the part of the trait's variance explained by the common factors.
-  In the ordinary factor model it is on the correlation scale, so
-  \\c_k + u_k = 1\\; multiplying by \\s\_{Gk}^2\\ gives the common
-  genetic variance of trait \\k\\. In shared-factor fits it is the
-  common phenotypic variance, and \\c_k + u_k\\ equals the trait's
+- `communality`: for trait \\(k\\), \\(c_k = \sum_m \lambda\_{km}^2\\).
+  This is the part of the trait's variance explained by the common
+  factors. In the ordinary factor model it is on the correlation scale,
+  so \\(c_k + u_k = 1\\); multiplying by \\(s\_{Gk}^2\\) gives the
+  common genetic variance of trait \\(k\\). In shared-factor fits it is
+  the common phenotypic variance, and \\(c_k + u_k\\) equals the trait's
   standardized phenotypic variance.
 
-- `uniqueness`: for trait \\k\\, the trait-specific variance left after
-  the factors. In the ordinary factor model \\u_k = 1 - c_k\\ is the
-  unique genetic variance on the correlation scale; multiply by
-  \\s\_{Gk}^2\\ for the unique genetic variance. In shared-factor fits
-  \\u_k = \psi\_{Gk} + \psi\_{Ek}\\, with `genetic_uniqueness`
-  \\\psi\_{Gk}\\ and `residual_uniqueness` \\\psi\_{Ek}\\ giving the two
-  parts.
+- `uniqueness`: for trait \\(k\\), the trait-specific variance left
+  after the factors. In the ordinary factor model \\(u_k = 1 - c_k\\) is
+  the unique genetic variance on the correlation scale; multiply by
+  \\(s\_{Gk}^2\\) for the unique genetic variance. In shared-factor fits
+  \\(u_k = \psi\_{Gk} + \psi\_{Ek}\\), with `genetic_uniqueness`
+  \\(\psi\_{Gk}\\) and `residual_uniqueness` \\(\psi\_{Ek}\\) giving the
+  two parts.
 
-- `factor_magnitude`: for factor \\m\\, \\\sum_k \lambda\_{km}^2\\, the
-  variance the factor contributes across traits. It is a factor-level
-  summary, not a per-trait quantity. Ranking the columns only means
-  something once the orientation is fixed, by `column_decay` or by an
-  `n_factors` small enough to leave the factors identified.
+- `factor_magnitude`: for factor \\(m\\), \\(\sum_k \lambda\_{km}^2\\),
+  the variance the factor contributes across traits. It is a
+  factor-level summary, not a per-trait quantity. Ranking the columns
+  only means something once the orientation is fixed, by `column_decay`
+  or by an `n_factors` small enough to leave the factors identified.
 
-- `factor_heritability`: shared-factor fits only. For factor \\m\\,
-  \\h^2_m\\ is the fraction of that factor's variance that is genetic:
-  the genetic part is multiplied by \\h^2_m\\ and the residual part by
-  \\1-h^2_m\\.
+- `factor_heritability`: shared-factor fits only. For factor \\(m\\),
+  \\(h^2_m\\) is the fraction of that factor's variance that is genetic:
+  the genetic part is multiplied by \\(h^2_m\\) and the residual part by
+  \\(1-h^2_m\\).
 
 - `s_G`: the genetic standard deviation of each trait on the
   standardized response scale, which is the diagonal scale that moves
@@ -375,24 +380,25 @@ and the uniqueness and communality vectors as trait by draw matrices.
 ## Details
 
 Every model writes the genetic and residual scales of the standardized
-response as \\s_G = \sqrt{h^2}s_P\\ and \\s_E = \sqrt{1-h^2}s_P\\, with
-a half-normal prior on the phenotypic scale \\s_P\\ and `beta_prior` on
-the heritability. The multivariate model estimates the additive genetic
-covariance matrix `G` and the residual covariance `E` directly, each as
-scales times an LKJ-distributed correlation matrix (`lkj_prior`), with
-the scales as above. With `genetic_structure = "factor"`, `G` is instead
-\\\mathrm{diag}(s_G)(\Lambda\Lambda^T + \Psi)\mathrm{diag}(s_G)\\, where
-the loadings \\\Lambda\\ have regularized-horseshoe priors and \\\Psi\\
-is diagonal on the correlation scale; the default global shrinkage is
-`hs_global_scale = 1`. With `residual_structure = "shared_factor"`, the
-same loadings enter both covariances: \\G =
-\Lambda\mathrm{diag}(h^2\_\text{factor})\Lambda^T +
-\mathrm{diag}(\psi_G)\\ and \\E = \Lambda\mathrm{diag}(1 -
-h^2\_\text{factor})\Lambda^T + \mathrm{diag}(\psi_E)\\, with the beta
+response as \\(s_G = \sqrt{h^2}s_P\\) and \\(s_E = \sqrt{1-h^2}s_P\\),
+with a half-normal prior on the phenotypic scale \\(s_P\\) and
+`beta_prior` on the heritability. The multivariate model estimates the
+additive genetic covariance matrix `G` and the residual covariance `E`
+directly, each as scales times an LKJ-distributed correlation matrix
+(`lkj_prior`), with the scales as above. With
+`genetic_structure = "factor"`, `G` is instead
+\\(\mathrm{diag}(s_G)(\Lambda\Lambda^T + \Psi)\mathrm{diag}(s_G)\\),
+where the loadings \\(\Lambda\\) have regularized-horseshoe priors and
+\\(\Psi\\) is diagonal on the correlation scale; the default global
+shrinkage is `hs_global_scale = 1`. With
+`residual_structure = "shared_factor"`, the same loadings enter both
+covariances: \\(G = \Lambda\mathrm{diag}(h^2\_\text{factor})\Lambda^T +
+\mathrm{diag}(\psi_G)\\) and \\(E = \Lambda\mathrm{diag}(1 -
+h^2\_\text{factor})\Lambda^T + \mathrm{diag}(\psi_E)\\), with the beta
 prior on the factor heritabilities controlled by `beta_prior`. The
 optional `column_decay` multiplies the prior standard deviation of
-factor column \\m\\ by `column_decay^(m - 1)`, which favours factors in
-decreasing order without adding a learned decay parameter. Breeding
+factor column \\(m\\) by `column_decay^(m - 1)`, which favours factors
+in decreasing order without adding a learned decay parameter. Breeding
 values are marginalized using the eigendecomposition of `A`: the
 response and the design are rotated by its eigenvectors and the
 likelihood is computed on the rotated records, with the eigenvalues
@@ -403,14 +409,14 @@ response scale) are `G`, `E`, `P = G + E`, `corrG`, `sigma_G`, `sigma_E`
 and `h2 = diag(G) / diag(P)`.
 
 The prior goes on the heritability because the response is standardized
-trait by trait, which makes \\s_G^2 + s_E^2\\ the phenotypic variance of
-the trait and fixes it near 1. Independent half-normal priors on \\s_G\\
-and \\s_E\\, which versions up to 0.9.1 used by default, are then priors
-on a circle, and the density they induce on \\h^2\\ is proportional to
-\\1/\sqrt{h^2(1-h^2)}\\, with about 14 percent of its mass below 0.05
-and 14 percent above 0.95. In simulations the two gave the same answers
-with 600 individuals, and the prior on the heritability sampled faster
-and was more accurate with 150.
+trait by trait, which makes \\(s_G^2 + s_E^2\\) the phenotypic variance
+of the trait and fixes it near 1. Independent half-normal priors on
+\\(s_G\\) and \\(s_E\\), which versions up to 0.9.1 used by default, are
+then priors on a circle, and the density they induce on \\(h^2\\) is
+proportional to \\(1/\sqrt{h^2(1-h^2)}\\), with about 14 percent of its
+mass below 0.05 and 14 percent above 0.95. In simulations the two gave
+the same answers with 600 individuals, and the prior on the heritability
+sampled faster and was more accurate with 150.
 
 The per-individual likelihoods are whitened by the residual Cholesky
 factor and rotated into a single eigendecomposition of

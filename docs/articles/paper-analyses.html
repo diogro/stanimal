@@ -18,8 +18,8 @@
     }
   };
 </script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-<link href="../deps/bootstrap-5.3.1/bootstrap.min.css" rel="stylesheet">
-<script src="../deps/bootstrap-5.3.1/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
+<link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
+<script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Analyses in the paper">
 <meta name="description" content="The simulations and the opossum example of the stanimal paper, with the code that produced them.">
@@ -34,7 +34,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">stanimal</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.10.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.10.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -118,7 +118,8 @@ scripts, with caching, parallel execution and the code for every figure
 and table, are in <a href="https://github.com/diogro/stanimal/tree/master/examples/manuscript" class="external-link"><code>examples/manuscript/</code></a>
 in the repository.</p>
 <p>The figures and numbers are those of the paper, from stanimal 0.10.0
-and CmdStan 2.40.0.</p>
+and CmdStan 2.40.0, and from stanimal 0.10.1 for the fits to size and
+shape scores.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://diogro.github.io/stanimal/">stanimal</a></span><span class="op">)</span></span></code></pre></div>
 <div class="section level2">
@@ -327,7 +328,10 @@ eigenvalues of the correlation matrix, on the same pedigree design.</p>
 <span>                       method <span class="op">=</span> <span class="st">"factor"</span>, integration <span class="op">=</span> <span class="va">level</span>,</span>
 <span>                       trait_names <span class="op">=</span> <span class="va">traits</span><span class="op">)</span></span></code></pre></div>
 <p>Each data set is fitted six ways. Four fits use the raw traits, and
-two use size and shape scores.</p>
+two use size and shape scores. The fits to the scores set
+<code>prior_basis = "traits"</code>, so that size and each shape axis
+have their own heritability prior: the default would pool them toward a
+common value and shrink a difference between size and shape.</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># raw traits, default priors</span></span>
 <span><span class="va">fit_raw</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/lmm_animal.html">lmm_animal</a></span><span class="op">(</span><span class="va">Y</span>, <span class="va">X</span>, <span class="va">A</span>, eigen_A <span class="op">=</span> <span class="va">eigen_A</span><span class="op">)</span></span>
@@ -341,15 +345,17 @@ two use size and shape scores.</p>
 <span></span>
 <span><span class="co"># size and shape scores, back-transformed to the traits</span></span>
 <span><span class="va">ss</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/size_shape.html">size_shape</a></span><span class="op">(</span><span class="va">Y</span><span class="op">)</span></span>
-<span><span class="va">fit_ss</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/lmm_animal.html">lmm_animal</a></span><span class="op">(</span><span class="va">ss</span><span class="op">$</span><span class="va">scores</span>, <span class="va">X</span>, <span class="va">A</span>, eigen_A <span class="op">=</span> <span class="va">eigen_A</span><span class="op">)</span></span>
-<span><span class="va">fit_ss4</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/lmm_animal.html">lmm_animal</a></span><span class="op">(</span><span class="va">ss</span><span class="op">$</span><span class="va">scores</span>, <span class="va">X</span>, <span class="va">A</span>, lkj_prior <span class="op">=</span> <span class="fl">4</span>, eigen_A <span class="op">=</span> <span class="va">eigen_A</span><span class="op">)</span></span>
+<span><span class="va">fit_ss</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/lmm_animal.html">lmm_animal</a></span><span class="op">(</span><span class="va">ss</span><span class="op">$</span><span class="va">scores</span>, <span class="va">X</span>, <span class="va">A</span>, prior_basis <span class="op">=</span> <span class="st">"traits"</span>,</span>
+<span>                     eigen_A <span class="op">=</span> <span class="va">eigen_A</span><span class="op">)</span></span>
+<span><span class="va">fit_ss4</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/lmm_animal.html">lmm_animal</a></span><span class="op">(</span><span class="va">ss</span><span class="op">$</span><span class="va">scores</span>, <span class="va">X</span>, <span class="va">A</span>, prior_basis <span class="op">=</span> <span class="st">"traits"</span>, lkj_prior <span class="op">=</span> <span class="fl">4</span>,</span>
+<span>                      eigen_A <span class="op">=</span> <span class="va">eigen_A</span><span class="op">)</span></span>
 <span><span class="va">G_ss</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/to_draws_list.html">to_draws_list</a></span><span class="op">(</span><span class="fu"><a href="../reference/back_transform.html">back_transform</a></span><span class="op">(</span><span class="va">fit_ss</span>, <span class="va">ss</span><span class="op">)</span><span class="op">)</span><span class="op">$</span><span class="va">G</span></span></code></pre></div>
 <p>With LKJ and beta priors on the traits, the unstructured model
 shrinks the heritabilities and the genetic correlations toward zero. The
 default prior, on the axes of the phenotypic covariance, recovers both.
-The size prior and the size and shape basis also recover them but do not
-improve on the default consistently, and the size and shape basis
-samples fastest.</p>
+The size prior and the fits to size and shape scores also recover them,
+with a larger error in <code>G</code> than the default. The fits to the
+scores give the most effective draws per gradient evaluation.</p>
 <div class="float">
 <img src="paper-figures/size_shape.png" alt="The default prior and four alternatives fitted to twelve integrated traits, at integration 0.2 and 0.6 with 600 individuals and at 0.6 with 1,200 and 2,400. (A) Relative MSE of G. (B) Estimated over true heritability and mean absolute genetic correlation. (C) Coverage of the 95% intervals. (D) Minimum effective sample size of G per 1,000 gradient evaluations."><div class="figcaption">The default prior and four alternatives fitted
 to twelve integrated traits, at integration 0.2 and 0.6 with 600
@@ -413,8 +419,9 @@ effects.</p>
 <span></span>
 <span><span class="co"># the unstructured model on size and shape scores</span></span>
 <span><span class="va">ss</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/size_shape.html">size_shape</a></span><span class="op">(</span><span class="va">Y</span><span class="op">)</span></span>
-<span><span class="va">fit_ss</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/lmm_animal.html">lmm_animal</a></span><span class="op">(</span><span class="va">ss</span><span class="op">$</span><span class="va">scores</span>, <span class="va">X</span>, <span class="va">A</span>, iter <span class="op">=</span> <span class="fl">4000</span>, warmup <span class="op">=</span> <span class="fl">2000</span>, chains <span class="op">=</span> <span class="fl">4</span>,</span>
-<span>                     seed <span class="op">=</span> <span class="fl">20261106L</span>, eigen_A <span class="op">=</span> <span class="va">eigen_A</span><span class="op">)</span></span></code></pre></div>
+<span><span class="va">fit_ss</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/lmm_animal.html">lmm_animal</a></span><span class="op">(</span><span class="va">ss</span><span class="op">$</span><span class="va">scores</span>, <span class="va">X</span>, <span class="va">A</span>, prior_basis <span class="op">=</span> <span class="st">"traits"</span>, iter <span class="op">=</span> <span class="fl">4000</span>,</span>
+<span>                     warmup <span class="op">=</span> <span class="fl">2000</span>, chains <span class="op">=</span> <span class="fl">4</span>, seed <span class="op">=</span> <span class="fl">20261106L</span>,</span>
+<span>                     eigen_A <span class="op">=</span> <span class="va">eigen_A</span><span class="op">)</span></span></code></pre></div>
 <p>All the fits are compared by leave-one-individual-out prediction. The
 size and shape fit is moved to the scale of the traits with
 <code>transform</code>, so it is compared with the others directly.</p>
@@ -455,55 +462,55 @@ size and shape scores (E) and the size prior (F).</div>
 <td align="right">0.172</td>
 <td align="right">0.297</td>
 <td align="right">18</td>
-<td align="right">5.4 (2.0)</td>
+<td align="right">1.0 (2.9)</td>
 </tr>
 <tr class="even">
 <td>unstructured, LKJ(1)</td>
 <td align="right">0.170</td>
 <td align="right">0.306</td>
 <td align="right">17</td>
-<td align="right">8.7 (2.3)</td>
+<td align="right">4.3 (3.0)</td>
 </tr>
 <tr class="odd">
 <td>unstructured, LKJ on the traits</td>
 <td align="right">0.132</td>
 <td align="right">0.221</td>
 <td align="right">3</td>
-<td align="right">12.7 (6.0)</td>
+<td align="right">8.3 (5.3)</td>
 </tr>
 <tr class="even">
 <td>unstructured, size prior</td>
 <td align="right">0.168</td>
 <td align="right">0.417</td>
 <td align="right">19</td>
-<td align="right">10.3 (6.0)</td>
+<td align="right">5.9 (5.3)</td>
 </tr>
 <tr class="odd">
 <td>two factors</td>
 <td align="right">0.142</td>
 <td align="right">0.277</td>
 <td align="right">9</td>
-<td align="right">8.9 (6.8)</td>
+<td align="right">4.4 (6.4)</td>
 </tr>
 <tr class="even">
 <td>three factors</td>
 <td align="right">0.140</td>
 <td align="right">0.280</td>
 <td align="right">8</td>
-<td align="right">9.3 (6.4)</td>
+<td align="right">4.8 (6.0)</td>
 </tr>
 <tr class="odd">
 <td>size and shape</td>
-<td align="right">0.174</td>
-<td align="right">0.286</td>
-<td align="right">17</td>
-<td align="right">2.5 (0.8)</td>
+<td align="right">0.172</td>
+<td align="right">0.314</td>
+<td align="right">18</td>
+<td align="right">4.1 (0.9)</td>
 </tr>
 <tr class="even">
 <td>size and shape, LKJ(4)</td>
-<td align="right">0.176</td>
-<td align="right">0.273</td>
-<td align="right">17</td>
+<td align="right">0.172</td>
+<td align="right">0.302</td>
+<td align="right">18</td>
 <td align="right">best</td>
 </tr>
 </tbody>

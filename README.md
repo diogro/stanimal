@@ -361,7 +361,7 @@ The animal model has one parameter per gap, which costs little for a few hundred
 
 ### Size and shape reparametrization (when size and shape are of interest)
 
-**Fit size and shape scores when size and shape are themselves the traits of interest.** Morphometric traits are often dominated by one size axis, and the default `prior_basis` already handles them as raw traits: in simulations with 12 such traits, fits to the scores recovered `G` about as well as the default (relative error 0.061 against 0.060, and 0.019 against 0.016 for more integrated traits) and sampled 1.2 to 1.6 times as efficiently. The LKJ prior on the traits (`prior_basis = "traits"`) is the one to avoid there.
+**Fit size and shape scores when size and shape are themselves the traits of interest.** Morphometric traits are often dominated by one size axis, and the default `prior_basis` already handles them as raw traits: in simulations with 12 such traits, fits to the scores recovered `G` less accurately than the default (relative error 0.092 against 0.060, and 0.029 against 0.016 for more integrated traits), although they gave 1.5 to 2 times as many effective draws per gradient evaluation. Avoid `prior_basis = "traits"` on such raw traits: it is the prior for the scores, not for the traits they come from.
 
 The share of variance in the first principal component shows how much one axis dominates:
 
@@ -380,7 +380,8 @@ ss_dat <- cbind(morphology, ss$scores)        # size, shape1, shape2, ...
 f <- reformulate(c("sex", "site"),
                  response = sprintf("cbind(%s)", paste(ss$traits, collapse = ", ")))
 design <- animal_design(f, ss_dat)
-fit <- lmm_animal(design$Y, design$X, A)
+# a separate heritability prior for each score, not one pooled over size and shape
+fit <- lmm_animal(design$Y, design$X, A, prior_basis = "traits")
 
 post <- back_transform(fit, ss)               # G, E, P, corrG, corrP and h2 on the log scale
 draws_mean(post, "G")                         # posterior mean G
@@ -391,7 +392,9 @@ draws_mean(post, "h2")                        # posterior mean h2 per trait
 
 `animal_design()` warns when the response has three or more traits and its first principal component explains 80% or more of the variance.
 
-The LKJ prior is not invariant under this change of traits: it acts on correlations between size and shape, which are expected to be small because the shape axes are principal components, so a larger `lkj_prior` than for the same traits fitted raw is often reasonable (see `?size_shape`).
+Set `prior_basis = "traits"` when fitting the scores. The default pools the heritabilities toward a common value, which would shrink a real difference between size and shape, and rotates the scores back to nearly the axes of the raw fit.
+
+The LKJ prior is not invariant under this change of traits: with `prior_basis = "traits"` it acts on correlations between size and shape, which are expected to be small because the shape axes are principal components, so a larger `lkj_prior` than for the same traits fitted raw is often reasonable (see `?size_shape`).
 
 Size is `rowMeans(Y)` and the shape axes are the principal components of `Y - size`, so `Y = scores %*% t(loadings)` up to the means and covariance matrices map exactly as $B M B^\top$. Keeping fewer axes (`n_shape`) gives a lower-rank, singular covariance in the original trait space. Heritabilities and genetic correlations are recomputed after the transformation, since neither is invariant under a change of traits; `beta` stays on the model scale. `back_transform()` also accepts an `lm_phen_cov()` fit, in which case it returns `P`, `corrP` and `sigma_P`.
 

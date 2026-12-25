@@ -18,8 +18,8 @@
     }
   };
 </script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-<link href="../deps/bootstrap-5.3.1/bootstrap.min.css" rel="stylesheet">
-<script src="../deps/bootstrap-5.3.1/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
+<link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
+<script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Real data: mice from a selection experiment">
 </head>
@@ -31,7 +31,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">stanimal</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.10.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.10.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -166,14 +166,14 @@ parents without records are added as founders.</p>
 <span>                  iter <span class="op">=</span> <span class="fl">3000</span>, warmup <span class="op">=</span> <span class="fl">1500</span>, chains <span class="op">=</span> <span class="fl">4</span>, cores <span class="op">=</span> <span class="fl">4</span>,</span>
 <span>                  refresh <span class="op">=</span> <span class="fl">0</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Running MCMC with 4 parallel chains...</span></span>
-<span><span class="co">#&gt; Chain 3 finished in 29.6 seconds.</span></span>
-<span><span class="co">#&gt; Chain 2 finished in 35.0 seconds.</span></span>
-<span><span class="co">#&gt; Chain 1 finished in 35.6 seconds.</span></span>
-<span><span class="co">#&gt; Chain 4 finished in 45.4 seconds.</span></span>
+<span><span class="co">#&gt; Chain 3 finished in 30.0 seconds.</span></span>
+<span><span class="co">#&gt; Chain 2 finished in 35.7 seconds.</span></span>
+<span><span class="co">#&gt; Chain 1 finished in 35.9 seconds.</span></span>
+<span><span class="co">#&gt; Chain 4 finished in 53.5 seconds.</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; All 4 chains finished successfully.</span></span>
-<span><span class="co">#&gt; Mean chain execution time: 36.4 seconds.</span></span>
-<span><span class="co">#&gt; Total execution time: 45.7 seconds.</span></span>
+<span><span class="co">#&gt; Mean chain execution time: 38.8 seconds.</span></span>
+<span><span class="co">#&gt; Total execution time: 54.0 seconds.</span></span>
 <span><span class="va">fit</span><span class="op">$</span><span class="fu">summary</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"h2"</span>, <span class="st">"sigma_G"</span>, <span class="st">"sigma_E"</span>, <span class="st">"corrG"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt; # A tibble: 28 × 10</span></span>
 <span><span class="co">#&gt;    variable    mean median      sd     mad     q5    q95  rhat ess_bulk ess_tail</span></span>
@@ -296,16 +296,15 @@ plot of chunk corr
 <h2 id="the-same-model-in-size-and-shape-coordinates">The same model in size and shape coordinates<a class="anchor" aria-label="anchor" href="#the-same-model-in-size-and-shape-coordinates"></a>
 </h2>
 <p>Size plus the three shape axes span the same space as the four
-traits, so this is the same model in another parametrisation: same
-number of traits, same <code>X</code> and <code>A</code>. With the
-default <code>prior_basis</code> the priors of both fits act on the
-principal axes of the residual phenotypic covariance, so the prior is
-nearly the same in the two parametrisations as well, and they differ
-only through the standardization of the responses. With
-<code>prior_basis = "traits"</code> the LKJ prior would act on
-correlations between size and shape in one fit and between the raw
-traits in the other. <code>lkj_prior</code> stays at 2 to keep the two
-fits comparable.</p>
+traits, so the likelihood is the same in another parametrisation: same
+number of traits, same <code>X</code> and <code>A</code>. The priors
+differ. The fit to the scores sets <code>prior_basis = "traits"</code>,
+which gives size and each shape axis its own prior on the heritability
+and puts the LKJ prior on the correlations between them. The default
+would pool the four heritabilities toward a common value, and so shrink
+a difference between size and shape, and would rotate the scores back to
+nearly the axes of the first fit. <code>lkj_prior</code> stays at 2 in
+both.</p>
 <div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">ss</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/size_shape.html">size_shape</a></span><span class="op">(</span><span class="va">dat</span><span class="op">[</span><span class="va">traits</span><span class="op">]</span>, n_shape <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">traits</span><span class="op">)</span> <span class="op">-</span> <span class="fl">1L</span><span class="op">)</span></span>
 <span><span class="va">dat_ss</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="va">dat</span>, <span class="va">ss</span><span class="op">$</span><span class="va">scores</span><span class="op">)</span></span>
@@ -313,17 +312,18 @@ fits comparable.</p>
 <span>  <span class="fu"><a href="../reference/animal_design.html">animal_design</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="va">size</span>, <span class="va">shape1</span>, <span class="va">shape2</span>, <span class="va">shape3</span><span class="op">)</span> <span class="op">~</span> <span class="va">SEX</span> <span class="op">+</span> <span class="va">AGE</span> <span class="op">+</span> <span class="va">LIN</span>,</span>
 <span>                <span class="va">dat_ss</span>, pedigree <span class="op">=</span> <span class="va">ped</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">fit_ss</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/lmm_animal.html">lmm_animal</a></span><span class="op">(</span><span class="va">design_ss</span><span class="op">$</span><span class="va">Y</span>, <span class="va">design_ss</span><span class="op">$</span><span class="va">X</span>, <span class="va">design_ss</span><span class="op">$</span><span class="va">A</span>, lkj_prior <span class="op">=</span> <span class="fl">2</span>,</span>
+<span>                     prior_basis <span class="op">=</span> <span class="st">"traits"</span>,</span>
 <span>                     iter <span class="op">=</span> <span class="fl">3000</span>, warmup <span class="op">=</span> <span class="fl">1500</span>, chains <span class="op">=</span> <span class="fl">4</span>, cores <span class="op">=</span> <span class="fl">4</span>,</span>
 <span>                     refresh <span class="op">=</span> <span class="fl">0</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Running MCMC with 4 parallel chains...</span></span>
-<span><span class="co">#&gt; Chain 3 finished in 30.9 seconds.</span></span>
-<span><span class="co">#&gt; Chain 4 finished in 31.3 seconds.</span></span>
-<span><span class="co">#&gt; Chain 1 finished in 33.5 seconds.</span></span>
-<span><span class="co">#&gt; Chain 2 finished in 35.2 seconds.</span></span>
+<span><span class="co">#&gt; Chain 4 finished in 37.1 seconds.</span></span>
+<span><span class="co">#&gt; Chain 3 finished in 44.8 seconds.</span></span>
+<span><span class="co">#&gt; Chain 1 finished in 50.5 seconds.</span></span>
+<span><span class="co">#&gt; Chain 2 finished in 69.8 seconds.</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; All 4 chains finished successfully.</span></span>
-<span><span class="co">#&gt; Mean chain execution time: 32.7 seconds.</span></span>
-<span><span class="co">#&gt; Total execution time: 35.3 seconds.</span></span></code></pre></div>
+<span><span class="co">#&gt; Mean chain execution time: 50.5 seconds.</span></span>
+<span><span class="co">#&gt; Total execution time: 70.1 seconds.</span></span></code></pre></div>
 <p><code><a href="../reference/back_transform.html">back_transform()</a></code> maps every draw back to the measured
 traits, returning <code>G</code> as a traits by traits by draws array
 named after the traits.</p>
@@ -339,13 +339,13 @@ named after the traits.</p>
 <span><span class="co">#&gt; BA_OPI -1e-04  0e+00 0e+00  5e-04</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">G_size_shape</span>, <span class="fl">4</span><span class="op">)</span></span>
 <span><span class="co">#&gt;         IS_PM NSL_NA PT_BA BA_OPI</span></span>
-<span><span class="co">#&gt; IS_PM   6e-04  2e-04 3e-04 -1e-04</span></span>
-<span><span class="co">#&gt; NSL_NA  2e-04  5e-04 2e-04  0e+00</span></span>
-<span><span class="co">#&gt; PT_BA   3e-04  2e-04 6e-04  0e+00</span></span>
-<span><span class="co">#&gt; BA_OPI -1e-04  0e+00 0e+00  5e-04</span></span>
+<span><span class="co">#&gt; IS_PM   4e-04  3e-04 3e-04 -1e-04</span></span>
+<span><span class="co">#&gt; NSL_NA  3e-04  5e-04 2e-04  0e+00</span></span>
+<span><span class="co">#&gt; PT_BA   3e-04  2e-04 7e-04  1e-04</span></span>
+<span><span class="co">#&gt; BA_OPI -1e-04  0e+00 1e-04  6e-04</span></span>
 <span><span class="co"># largest difference, relative to the largest element of G</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">G_traits</span> <span class="op">-</span> <span class="va">G_size_shape</span><span class="op">)</span><span class="op">)</span> <span class="op">/</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">G_traits</span><span class="op">)</span><span class="op">)</span>, <span class="fl">3</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] 0.114</span></span></code></pre></div>
+<span><span class="co">#&gt; [1] 0.177</span></span></code></pre></div>
 <p>The two fits are to linear maps of the same data, so
 <code><a href="../reference/fit_loo.html">fit_loo()</a></code> can compare them on the trait scale once it is
 told the transformation:</p>
@@ -353,15 +353,15 @@ told the transformation:</p>
 <code class="sourceCode R"><span><span class="fu">loo</span><span class="fu">::</span><span class="fu"><a href="https://mc-stan.org/loo/reference/loo_compare.html" class="external-link">loo_compare</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>raw <span class="op">=</span> <span class="fu"><a href="../reference/fit_loo.html">fit_loo</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span>,</span>
 <span>                      size_shape <span class="op">=</span> <span class="fu"><a href="../reference/fit_loo.html">fit_loo</a></span><span class="op">(</span><span class="va">fit_ss</span>, transform <span class="op">=</span> <span class="va">ss</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;       model elpd_diff se_diff p_worse       diag_diff diag_elpd</span></span>
-<span><span class="co">#&gt;         raw       0.0     0.0      NA                          </span></span>
-<span><span class="co">#&gt;  size_shape       0.0     0.7    0.51 |elpd_diff| &lt; 4</span></span>
+<span><span class="co">#&gt;  size_shape       0.0     0.0      NA                          </span></span>
+<span><span class="co">#&gt;         raw      -0.6     1.7    0.63 |elpd_diff| &lt; 4</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Diagnostic flags present.</span></span>
 <span><span class="co">#&gt; See ?`loo-glossary` (sections `diag_diff` and `diag_elpd`)</span></span>
 <span><span class="co">#&gt; or https://mc-stan.org/loo/reference/loo-glossary.html.</span></span></code></pre></div>
 <p>The difference is well inside two standard errors, so the data do not
-prefer one parametrisation: they are the same model under slightly
-different priors.</p>
+prefer one parametrisation: they are the same model under different
+priors.</p>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

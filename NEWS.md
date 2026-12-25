@@ -1,3 +1,24 @@
+# stanimal 0.10.1
+
+* Fits to `size_shape()` scores are now documented with
+  `prior_basis = "traits"`, which gives size and each shape axis its own
+  heritability prior and puts the LKJ prior on the correlations between them.
+  The default prior pools the heritabilities toward a common value, so it
+  shrinks a real difference between size and shape, and it rotates the scores
+  back to nearly the axes of a fit to the raw traits. No model or default
+  changed: add the argument to existing calls that fit the scores. The
+  independent priors cost some accuracy in `G` where the scores have similar
+  heritabilities. In the paper's simulations of 12 integrated traits the
+  relative error of `G` is 0.092, against 0.061 with the default prior on the
+  scores and 0.060 with the default on the raw traits (0.029, 0.019 and 0.016
+  for more integrated traits), so the default on the raw traits remains the
+  choice when `G` itself is of interest.
+* The size and shape fits of the paper scripts, of the website article and of
+  the `ratones` vignette use these priors. Both scripts store the fits under
+  new cache names, so fits cached with the old prior are not reused.
+* `examples/manuscript/R/size_shape_mixing.R` runs again with its default
+  arguments, which still listed the size prior removed in 0.10.0.
+
 # stanimal 0.10.0
 
 * The `parametrization` argument of `lmm_animal()` and `lmm_animal_laplace()`

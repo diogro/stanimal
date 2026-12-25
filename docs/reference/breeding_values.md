@@ -62,28 +62,29 @@ the first few individuals with their standard errors and reliabilities.
 
 ## Details
 
-Write the model as \\y = X\beta + u + e\\ with \\u \sim N(0, A \otimes
-G)\\ and \\e \sim N(0, I \otimes E)\\. The predicted breeding values are
-the conditional means \$\$\hat u = (A \otimes G) V^{-1} (y - X\beta),
-\quad V = A \otimes G + I \otimes E,\$\$ evaluated at the posterior
-means of `G`, `E` and `beta`. This is therefore an empirical Bayes
-estimate rather than a posterior: it does not propagate the uncertainty
-in the covariance parameters, and the standard errors below are
-conditional on them.
+Write the model as \\(y = X\beta + u + e\\) with \\(u \sim N(0, A
+\otimes G)\\) and \\(e \sim N(0, I \otimes E)\\). The predicted breeding
+values are the conditional means \$\$\hat u = (A \otimes G) V^{-1} (y -
+X\beta), \quad V = A \otimes G + I \otimes E,\$\$ evaluated at the
+posterior means of `G`, `E` and `beta`. This is therefore an empirical
+Bayes estimate rather than a posterior: it does not propagate the
+uncertainty in the covariance parameters, and the standard errors below
+are conditional on them.
 
-`se` is the square root of \\\mathrm{Var}(u \mid y\_\mathrm{observed})\\
-at the same plug-in parameters. For complete responses it is based on
-\\A \otimes G - (A \otimes G)V^{-1}(A \otimes G)\\. For incomplete
-responses it accounts for the conditional uncertainty in the gaps rather
-than treating the imputations as observed. `reliability` is \\1 -
-\mathrm{Var}(u\_{nk} \mid y\_\mathrm{observed})/(A\_{nn}G\_{kk})\\, the
-share of the individual's prior additive variance (which is
-\\A\_{nn}G\_{kk}\\, larger than \\G\_{kk}\\ for an inbred individual)
-that the prediction accounts for, between 0 and 1. A value near 1 means
-the individual's relatives and its own records pin its breeding value
-down; near 0 means the prediction is close to the population mean. These
-are the usual BLUP quantities, so they are directly comparable with what
-a classical animal-model program reports.
+`se` is the square root of \\(\mathrm{Var}(u \mid
+y\_\mathrm{observed})\\) at the same plug-in parameters. For complete
+responses it is based on \\(A \otimes G - (A \otimes G)V^{-1}(A \otimes
+G)\\). For incomplete responses it accounts for the conditional
+uncertainty in the gaps rather than treating the imputations as
+observed. `reliability` is \\(1 - \mathrm{Var}(u\_{nk} \mid
+y\_\mathrm{observed})/(A\_{nn}G\_{kk})\\), the share of the individual's
+prior additive variance (which is \\(A\_{nn}G\_{kk}\\), larger than
+\\(G\_{kk}\\) for an inbred individual) that the prediction accounts
+for, between 0 and 1. A value near 1 means the individual's relatives
+and its own records pin its breeding value down; near 0 means the
+prediction is close to the population mean. These are the usual BLUP
+quantities, so they are directly comparable with what a classical
+animal-model program reports.
 
 Predictions are deviations from the fixed effects, so they are on the
 scale of the trait and can be read as "this individual is above or below
@@ -92,16 +93,17 @@ the mean of its group by this much".
 Missing values are handled by averaging the completed datasets from
 [`imputed_data`](https://diogro.github.io/stanimal/reference/imputed_data.md)
 and predicting from that mean, which is not the approximation it looks
-like: the predictor is linear in the response, so plugging in \\E\[y
-\mid y\_\mathrm{observed}\]\\ gives \\E\[u \mid y\_\mathrm{observed}\]\\
-at fixed `G`, `E` and `beta`. The imputed draws each use their own
-posterior draw of those parameters, so the match with the plug-in values
-is approximate and depends on the selected draws. The standard errors
-and reliabilities use the observed-data conditional variance at the
-plug-in parameters, not the variance across the imputed datasets and not
-full posterior uncertainty. Computing them with \\m\\ gaps requires a
-dense \\m\\ by \\m\\ matrix and its Cholesky factorization; use
-`se = FALSE` to skip this cost when only predictions are needed.
+like: the predictor is linear in the response, so plugging in \\(E\[y
+\mid y\_\mathrm{observed}\]\\) gives \\(E\[u \mid
+y\_\mathrm{observed}\]\\) at fixed `G`, `E` and `beta`. The imputed
+draws each use their own posterior draw of those parameters, so the
+match with the plug-in values is approximate and depends on the selected
+draws. The standard errors and reliabilities use the observed-data
+conditional variance at the plug-in parameters, not the variance across
+the imputed datasets and not full posterior uncertainty. Computing them
+with \\(m\\) gaps requires a dense \\(m\\) by \\(m\\) matrix and its
+Cholesky factorization; use `se = FALSE` to skip this cost when only
+predictions are needed.
 
 Because `A` enters through its eigendecomposition, this is also a direct
 check on a fit: with `A` equal to the identity the predictions are

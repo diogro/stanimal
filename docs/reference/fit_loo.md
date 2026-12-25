@@ -59,8 +59,9 @@ loo(x, ...)
 
   Optional eigendecomposition of the relationship matrix the fit used
   (`attr(fit, "stanimal_data")$A`, after any reordering and `blend_A`),
-  as a list with `Q` and `lambda`, to skip the \\O(N^3)\\ decomposition
-  for `unit = "individual"`. It is checked against that matrix.
+  as a list with `Q` and `lambda`, to skip the \\(O(N^3)\\)
+  decomposition for `unit = "individual"`. It is checked against that
+  matrix.
 
 - transform:
 
@@ -81,7 +82,8 @@ An object from the `loo` package: a `psis_loo` or `waic` object.
 `loo_compare()` accepts several of them, which is how fits are compared;
 the differences in ELPD are what matters, not the absolute value. For
 `unit = "individual"`, the attribute `"units"` names the individual of
-each pointwise term, so a high Pareto \\k\\ can be traced to an animal.
+each pointwise term, so a high Pareto \\(k\\) can be traced to an
+animal.
 
 ## Details
 
@@ -93,9 +95,9 @@ draw, the conditional density of an individual's observed traits given
 every other individual, with that individual's own gaps integrated out.
 When other individuals have gaps, the draw conditions on their sampled
 values (`Y_mis`), which keeps the importance sampling exact. Individuals
-with no observed trait carry no term. The cost per draw is two \\N
-\times N\\ by \\N \times K\\ matrix products, batched over draws, plus
-one decomposition of `A`.
+with no observed trait carry no term. The cost per draw is two \\(N
+\times N\\) by \\(N \times K\\) matrix products, batched over draws,
+plus one decomposition of `A`.
 
 Phenotypic models use one term per individual, integrating missing
 traits out, from their own `log_lik`.
@@ -121,20 +123,21 @@ these checks.
 
 **Fits to size and shape scores.** The scores of
 [`size_shape`](https://diogro.github.io/stanimal/reference/size_shape.md)
-are the same linear map of every individual's traits, \\s = M y + c\\.
+are the same linear map of every individual's traits, \\(s = M y + c\\).
 Conditioning on the other individuals' scores is conditioning on their
 traits, so a term of the score fit becomes the term of the traits by the
-Jacobian \\\|\det M\|\\, a constant, together with the change from the
+Jacobian \\(\|\det M\|\\), a constant, together with the change from the
 scores' standard deviations to the traits'. `transform` adds that
 constant to every term, and `loo_compare()` can then set a fit to the
-scores against a fit to the traits. The constant leaves the Pareto \\k\\
-values and the standard error of a difference unchanged. It needs a
-complete response (gaps are filled before the rotation, so the scores
-are not a function of the observed data) and every shape axis (with
-fewer, \\M\\ is not invertible). The shape axes are principal components
-of the data, including the individual left out; that touches the prior
-and not the likelihood, and with more than a few dozen individuals it is
-negligible. The result carries `attr(, "scale") = "traits"`.
+scores against a fit to the traits. The constant leaves the Pareto
+\\(k\\) values and the standard error of a difference unchanged. It
+needs a complete response (gaps are filled before the rotation, so the
+scores are not a function of the observed data) and every shape axis
+(with fewer, \\(M\\) is not invertible). The shape axes are principal
+components of the data, including the individual left out; that touches
+the prior and not the likelihood, and with more than a few dozen
+individuals it is negligible. The result carries
+`attr(, "scale") = "traits"`.
 
 ## References
 
@@ -157,7 +160,7 @@ loo::loo_compare(fit_loo(fit1), fit_loo(fit2))
 
 # raw traits against size and shape scores
 ss <- size_shape(Y)
-fit3 <- lmm_animal(ss$scores, X, A)
+fit3 <- lmm_animal(ss$scores, X, A, prior_basis = "traits")
 loo::loo_compare(fit_loo(fit1), fit_loo(fit3, transform = ss))
 } # }
 ```

@@ -62,9 +62,9 @@ posterior::summarise_draws(draws$corrG)
 #> # A tibble: 3 × 10
 #>   variable    mean median    sd   mad    q5   q95  rhat ess_bulk ess_tail
 #>   <chr>      <dbl>  <dbl> <dbl> <dbl> <dbl> <dbl> <dbl>    <dbl>    <dbl>
-#> 1 corrG[1,2] 0.496  0.496     0     0 0.496 0.496    NA       NA       NA
-#> 2 corrG[1,3] 0.199  0.199     0     0 0.199 0.199    NA       NA       NA
-#> 3 corrG[2,3] 0.243  0.243     0     0 0.243 0.243    NA       NA       NA
+#> 1 corrG[1,2] 0.161  0.161     0     0 0.161 0.161    NA       NA       NA
+#> 2 corrG[1,3] 0.235  0.235     0     0 0.235 0.235    NA       NA       NA
+#> 3 corrG[2,3] 0.548  0.548     0     0 0.548 0.548    NA       NA       NA
 combined <- do.call(posterior::bind_draws, unname(draws))
 posterior::variables(combined)[1:4]
 #> [1] "G[1,1]" "G[2,1]" "G[3,1]" "G[1,2]"

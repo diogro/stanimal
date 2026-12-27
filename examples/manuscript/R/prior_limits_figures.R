@@ -7,13 +7,17 @@
 # replicates and bars their interquartile range.
 #
 # Run from the manuscript root:
-#   Rscript R/prior_limits_figures.R
-# Writes R/figures/prior_limits.{pdf,svg} and R/results/prior_limits_gaps.csv, and prints the bodies of the tables of
-# the Supporting Information.
+#   Rscript R/prior_limits_figures.R [results folder]
+# The folder is R/results (the default, size axis in G and E) or
+# R/results/size_in_G_only. Writes prior_limits_gaps.csv there and
+# R/figures/prior_limits.{pdf,svg} (prior_limits_G_only for the second), and prints
+# the bodies of the tables of the Supporting Information. The figure of the main text
+# is drawn by R/two_designs_figures.R.
 
 suppressMessages(library(ggplot2))
 
-rows <- read.csv("R/results/prior_limits.csv")
+dir <- c(commandArgs(trailingOnly = TRUE), "R/results")[1]
+rows <- read.csv(file.path(dir, "prior_limits.csv"))
 arm_labels <- c(default = "default", traits = "LKJ on the traits", size = "size prior",
                 iw_half = "inverse-Wishart, V = I/2",
                 iw_small = "inverse-Wishart, V = 0.02 I")
@@ -82,8 +86,9 @@ figure <- row_plot(quantities[[1]], TRUE, FALSE) / row_plot(quantities[[2]], TRU
   plot_layout(guides = "collect") + plot_annotation(tag_levels = "A") &
   theme(legend.position = "bottom") &
   guides(colour = guide_legend(nrow = 2), shape = guide_legend(nrow = 2))
-ggsave("R/figures/prior_limits.pdf", figure, width = 9.6, height = 7.6)
-ggsave("R/figures/prior_limits.svg", figure, width = 9.6, height = 7.6)
+figure_name <- if (basename(dir) == "size_in_G_only") "prior_limits_G_only" else "prior_limits"
+ggsave(paste0("R/figures/", figure_name, ".pdf"), figure, width = 9.6, height = 7.6)
+ggsave(paste0("R/figures/", figure_name, ".svg"), figure, width = 9.6, height = 7.6)
 
 ## Table -----------------------------------------------------------------------
 
@@ -135,4 +140,4 @@ for (a in c("size", "traits")) {
 gap_table <- merge(unique(rows[c("case", "varied", "h2", "N", "K", "integration")]),
                    aggregate(cbind(default_error, r_gap, h2_gap) ~ case + prior, gaps, stats::median))
 write.csv(gap_table[order(gap_table$prior, gap_table$case), ],
-          "R/results/prior_limits_gaps.csv", row.names = FALSE)
+          file.path(dir, "prior_limits_gaps.csv"), row.names = FALSE)

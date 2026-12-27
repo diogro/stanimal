@@ -1,15 +1,15 @@
 # The LKJ prior on the traits against the default, by number of traits
 #
-# Integrated traits with every genetic and residual correlation equal to
-# sqrt(0.6) = 0.77, 600 individuals in a five-generation pedigree, 2, 3, 4, 6,
-# 8 and 12 traits, 20 replicates. G and E have the same correlations, which
-# favors the default. Each fit runs two chains of 750 iterations after 750 of
-# warm-up on one core.
+# Traits with every genetic correlation equal to sqrt(0.6) = 0.77, 600 individuals
+# in a five-generation pedigree, 2, 3, 4, 6, 8 and 12 traits, 20 replicates. Each
+# fit runs two chains of 750 iterations after 750 of warm-up on one core.
+# --design shared (default) gives E the correlations of G, which favors the default,
+# and --design G_only draws E from an LKJ(2) distribution, with no size axis.
 #
 # Launch with OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1:
 #   Rscript R/prior_basis_few_traits.R --reps 20 --parallel 100
-# Needs stanimal 0.10.0. Writes R/results/prior_basis_few_traits.csv, or the
-# file given by --out.
+# Needs stanimal 0.10.0. Writes prior_basis_few_traits.csv to R/results/, or to
+# R/results/size_in_G_only/ for --design G_only, unless --out names another folder.
 
 suppressMessages(library(stanimal))
 stopifnot(utils::packageVersion("stanimal") >= "0.10.0")
@@ -21,7 +21,9 @@ arg_value <- function(name, default) {
 }
 reps     <- as.integer(arg_value("--reps", 20L))
 parallel <- as.integer(arg_value("--parallel", 4L))
-out      <- arg_value("--out", "R/results/prior_basis_few_traits.csv")
+design   <- match.arg(arg_value("--design", "shared"), c("shared", "G_only"))
+out_dir  <- arg_value("--out", if (design == "shared") "R/results" else "R/results/size_in_G_only")
+dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
 traits   <- as.integer(strsplit(arg_value("--traits", "2,3,4,6,8,12"), ",")[[1]])
 integration <- 0.6
 
@@ -39,7 +41,9 @@ simulate_traits <- function(K, rep) {
   A <- makeA(ped); n <- nrow(A)
   R <- matrix(sqrt(integration), K, K); diag(R) <- 1
   s_G <- sqrt(runif(K, 0.25, 0.6)); s_E <- sqrt(runif(K, 0.6, 1))
-  G <- R * (s_G %o% s_G); E <- R * (s_E %o% s_E)
+  G <- R * (s_G %o% s_G)
+  E <- if (design == "shared") R * (s_E %o% s_E) else
+    random_covariance(K, variances = s_E^2, method = "lkj", lkj_prior = 2)
   Y <- 10 + t(chol(A)) %*% matrix(rnorm(n * K), n) %*% chol(G) +
     matrix(rnorm(n * K), n) %*% chol(E)
   list(Y = Y, A = A, G = G, E = E)
@@ -70,5 +74,5 @@ rows <- parallel::mclapply(seq_len(nrow(tasks)), function(i)
 failed <- Filter(is.character, rows)
 if (length(failed)) cat("Failed fits:", unlist(failed), sep = "\n")
 rows <- do.call(rbind, Filter(is.data.frame, rows))
-write.csv(rows, out, row.names = FALSE)
+write.csv(rows, file.path(out_dir, "prior_basis_few_traits.csv"), row.names = FALSE)
 print(aggregate(cbind(G_mse, h2_true, h2, r_true, r, rhat, div) ~ basis + K, rows, median))

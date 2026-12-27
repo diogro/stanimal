@@ -5,8 +5,15 @@
 # parameters, and the package documentation says a size-dominated G is a long,
 # thin ridge that samples slowly on the raw traits. This script measures that.
 #
-# Per replicate, G and E are drawn with random_covariance(method = "factor") at
-# a fixed integration (relative eigenvalue variance), genetic variances uniform
+# Per replicate, G is drawn with random_covariance(method = "factor") at a fixed
+# integration (relative eigenvalue variance), so it has a size axis. E depends on
+# the design:
+#   shared   E is drawn as G, at the same integration, so G and P have similar
+#            shapes and size and shape are about equally heritable
+#   G_only   E is an unstructured LKJ(2) draw with no size axis, as in
+#            R/recovery_simulation.R, so size is far more heritable than shape
+#            (medians 0.76 and 0.23 at integration 0.2, 0.84 and 0.11 at 0.6)
+# Genetic variances are uniform
 # on (0.25, 0.6) and residual on (0.6, 1.0), on the pedigree and fixed-effect
 # design of R/recovery_simulation.R (five generations of 120, 12 traits). The
 # same data are fitted three ways, all unstructured G and E with the default
@@ -21,6 +28,8 @@
 #                scores. The default prior would pool the heritabilities of
 #                size and shape and rotate the scores back to nearly the
 #                axes of the raw fit
+#   ss pooled    the scores with that default prior, to measure what the common
+#                heritability costs when size and shape differ in it
 #   ss LKJ(4)    the same with lkj_prior = 4, the larger shrinkage the Methods
 #                suggests for the size-shape basis
 #   raw factor   lmm_animal(Y, X, A, genetic_structure = "factor",
@@ -46,14 +55,18 @@
 #   Rscript R/size_shape_mixing.R --reps 1 --parallel 3 --iter 60 --warmup 30 \
 #     --chains 2 --levels 60
 # --levels takes integration levels in percent, comma separated (default
-# 20,60). --arms takes arm ids (raw, rawtraits, ss, ssLKJ4, rawfactorM3, rawsize;
+# 20,60). --arms takes arm ids (raw, rawtraits, ss, ssLKJ4, rawfactorM3, rawsize, sspooled;
 # default all). --suffix appends to every output name, so a run
 # with other arms does not overwrite the results the manuscript reads.
 # --n_breed sets the animals per generation (default 120, so N = 600); any
 # other value writes its own cache and size_shape_mixing_n<N> outputs, for
 # checking whether the raw fit's bias shrinks with more data. Fits are cached in $STANIMAL_MS_CACHE/size_shape_mixing/. Writes
-# R/results/size_shape_mixing{,_summary,_meta}.csv and
-# R/figures/size_shape_mixing.{pdf,svg}.
+# size_shape_mixing{,_summary,_meta}.csv and R/figures/size_shape_mixing.{pdf,svg}
+# (size_shape_mixing_G_only.{pdf,svg} for that design).
+# --design shared (default) gives E a size axis at the integration of G, and
+# --design G_only draws E from an LKJ(2) distribution, with no size axis. The first
+# writes to R/results/ and the second to R/results/size_in_G_only/, unless --out
+# names another folder, and each has its own cache.
 
 suppressMessages(library(stanimal))
 stopifnot(utils::packageVersion("stanimal") >= "0.9.0")
@@ -72,7 +85,9 @@ chains   <- as.integer(arg_value("--chains", 4L))
 levels   <- as.numeric(strsplit(arg_value("--levels", "20,60"), ",")[[1]]) / 100
 n_breed  <- as.integer(arg_value("--n_breed", 120L))
 arm_ids  <- strsplit(arg_value(
-  "--arms", "raw,rawtraits,ss,ssLKJ4,rawfactorM3,rawsize"), ",")[[1]]
+  "--arms", "raw,rawtraits,ss,ssLKJ4,rawfactorM3,rawsize,sspooled"), ",")[[1]]
+design   <- match.arg(arg_value("--design", "shared"), c("shared", "G_only"))
+out_dir  <- arg_value("--out", if (design == "shared") "R/results" else "R/results/size_in_G_only")
 force    <- "--force" %in% args
 suffix   <- arg_value("--suffix", "")
 tag      <- sprintf("iter%d_warmup%d_chains%d", iter, warmup, chains)
@@ -84,9 +99,9 @@ out_name <- paste0(out_name, suffix)
 
 cache_dir <- file.path(Sys.getenv("STANIMAL_MS_CACHE",
                                   path.expand("~/.cache/stanimal-manuscript")),
-                       "size_shape_mixing")
+                       paste0("size_shape_mixing_", design))
 dir.create(cache_dir, recursive = TRUE, showWarnings = FALSE)
-dir.create("R/results", showWarnings = FALSE)
+dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
 dir.create("R/figures", showWarnings = FALSE)
 
 source("R/recovery_simulation.R")   # n_traits, traits
@@ -112,9 +127,11 @@ simulate_integrated <- function(level, rep, n_breed = 120L) {
   G <- random_covariance(n_traits, min_var = 0.25, max_var = 0.6,
                          method = "factor", integration = level,
                          trait_names = traits)
-  E <- random_covariance(n_traits, min_var = 0.6, max_var = 1.0,
-                         method = "factor", integration = level,
-                         trait_names = traits)
+  E <- if (design == "shared")
+    random_covariance(n_traits, min_var = 0.6, max_var = 1.0, method = "factor",
+                      integration = level, trait_names = traits) else
+    random_covariance(n_traits, min_var = 0.6, max_var = 1.0, method = "lkj",
+                      lkj_prior = 2, trait_names = traits)
   n <- nrow(A)
   X <- cbind(Intercept = 1, sex = rbinom(n, 1, 0.5),
              age = round(rnorm(n, 3, 0.5), 2))
@@ -145,7 +162,9 @@ arms <- list(raw = list(basis = "raw", lkj_prior = 2),
                                     genetic_structure = "factor",
                                     n_factors = 3L),
              "raw size" = list(basis = "raw", lkj_prior = 2,
-                               correlation_prior = "size"))
+                               correlation_prior = "size"),
+             "ss pooled" = list(basis = "ss", lkj_prior = 2,
+                                prior_basis = "phenotypic"))
 arm_id <- function(a) gsub("[^A-Za-z0-9]", "", a)
 stopifnot("raw" %in% arm_ids, all(arm_ids %in% arm_id(names(arms))))
 arms <- arms[arm_id(names(arms)) %in% arm_ids]
@@ -154,7 +173,8 @@ tasks <- expand.grid(level = levels, rep = seq_len(n_reps), arm = names(arms),
                      stringsAsFactors = FALSE)
 # The size-shape fits had the default prior basis up to stanimal 0.10.0; the
 # suffix keeps those caches from being read as the current ones.
-prior_tag <- function(arm) if (arms[[arm]]$basis == "ss") "-traits" else ""
+prior_tag <- function(arm)
+  if (arms[[arm]]$basis == "ss" && arms[[arm]]$prior_basis == "traits") "-traits" else ""
 task_file <- function(t)
   file.path(cache_dir, sprintf("%sint%02d_rep%02d_%s%s_%s.rds", prefix,
                                round(100 * t$level), t$rep, arm_id(t$arm),
@@ -346,7 +366,7 @@ ref <- raw[match(key, paste(raw$level, raw$rep)), ]
 for (v in c("G_min_ess_bulk", "corrG_min_ess_bulk", "h2_min_ess_bulk",
             "G_ess_per_s", "G_ess_per_kgrad", "corrG_ess_per_s"))
   rows[[paste0(v, "_ratio")]] <- rows[[v]] / ref[[v]]
-write.csv(rows, sprintf("R/results/%s.csv", out_name), row.names = FALSE)
+write.csv(rows, file.path(out_dir, sprintf("%s.csv", out_name)), row.names = FALSE)
 
 q <- function(x) sprintf("%.3g [%.3g, %.3g]", stats::median(x), min(x), max(x))
 summary_vars <- c("G_min_ess_bulk", "corrG_min_ess_bulk", "h2_min_ess_bulk",
@@ -367,15 +387,15 @@ summary_table <- do.call(rbind, lapply(groups, function(d)
              max_treedepth = sum(d$max_treedepth),
              t(vapply(summary_vars, function(v) q(d[[v]]), "")),
              ss_better_G_ess_per_s = sum(d$G_ess_per_s_ratio > 1))))
-write.csv(summary_table, sprintf("R/results/%s_summary.csv", out_name),
+write.csv(summary_table, file.path(out_dir, sprintf("%s_summary.csv", out_name)),
           row.names = FALSE)
-write.csv(data.frame(stanimal = as.character(packageVersion("stanimal")),
+write.csv(data.frame(design = design, stanimal = as.character(packageVersion("stanimal")),
                      cmdstan = as.character(cmdstanr::cmdstan_version()),
                      reps = n_reps, iter = iter, warmup = warmup,
                      chains = chains, levels = paste(levels, collapse = ","),
                      n_individuals = n_individuals, n_traits = n_traits,
                      seeds = "20261500 + 100 * round(100 * level) + rep"),
-          sprintf("R/results/%s_meta.csv", out_name), row.names = FALSE)
+          file.path(out_dir, sprintf("%s_meta.csv", out_name)), row.names = FALSE)
 
 options(width = 200)
 cat("\nMedian [min, max] over", n_reps, "replicates per cell\n")
@@ -408,7 +428,8 @@ figure <- ggplot(long, aes(x = level, y = ratio, colour = arm)) +
   facet_wrap(~quantity, nrow = 1) +
   labs(x = NULL, y = "size-shape / raw, same replicate", colour = NULL) +
   theme_bw() + theme(legend.position = "bottom")
-ggsave(sprintf("R/figures/%s.pdf", out_name), figure, width = 10, height = 4)
-ggsave(sprintf("R/figures/%s.svg", out_name), figure, width = 10, height = 4)
-cat(sprintf("\nWrote R/results/%s{,_summary,_meta}.csv and R/figures/%s.{pdf,svg}\n",
-            out_name, out_name))
+figure_name <- paste0(out_name, if (design == "G_only") "_G_only" else "")
+ggsave(sprintf("R/figures/%s.pdf", figure_name), figure, width = 10, height = 4)
+ggsave(sprintf("R/figures/%s.svg", figure_name), figure, width = 10, height = 4)
+cat(sprintf("\nWrote %s/%s{,_summary,_meta}.csv and R/figures/%s.{pdf,svg}\n",
+            out_dir, out_name, figure_name))

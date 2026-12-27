@@ -1,7 +1,10 @@
 # Numbers and table bodies for the section "Where REML fails", from the results
 # of R/reml_limits.R. Prints them.
-#   Rscript R/reml_limits_tables.R
-read <- function(name) read.csv(file.path("R/results", paste0(name, ".csv")))
+#   Rscript R/reml_limits_tables.R [results folder]
+# The folder is R/results (the default, size axis in G and E) or
+# R/results/size_in_G_only.
+dir <- c(commandArgs(trailingOnly = TRUE), "R/results")[1]
+read <- function(name) read.csv(file.path(dir, paste0(name, ".csv")))
 exact <- read("reml_limits_exact"); fits <- read("reml_limits"); stan <- read("reml_limits_stanimal")
 integ <- read("reml_limits_integration"); prior <- read("reml_prior_limits")
 options(width = 170)

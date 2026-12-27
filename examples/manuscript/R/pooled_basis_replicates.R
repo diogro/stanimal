@@ -16,7 +16,11 @@
 # Arms: <label> on the seven scenarios, <label>_miss (10% of records masked) on
 # int60 and A. Data sets, seeds and summaries match prior_basis_replicates.R, so
 # rows join on scenario and rep.
-# Writes R/results/pooled_basis_replicates{,_summary}.csv.
+# Writes pooled_basis_replicates{,_summary}.csv. Only the int60 and int20 scenarios depend on the design.
+# --design shared (default) gives E a size axis at the integration of G, and
+# --design G_only draws E from an LKJ(2) distribution, with no size axis. The first
+# writes to R/results/ and the second to R/results/size_in_G_only/, unless --out
+# names another folder, and each has its own cache.
 
 suppressMessages(library(stanimal))
 stopifnot("prior_basis" %in% names(formals(lmm_animal)),
@@ -33,6 +37,8 @@ reps     <- as.integer(arg_value("--reps", 10L))
 iter     <- as.integer(arg_value("--iter", 2000L))
 warmup   <- as.integer(arg_value("--warmup", 1000L))
 chains   <- 4L
+design   <- match.arg(arg_value("--design", "shared"), c("shared", "G_only"))
+out_dir  <- arg_value("--out", if (design == "shared") "R/results" else "R/results/size_in_G_only")
 label    <- arg_value("--label", NA_character_)
 collect  <- "--collect" %in% args
 stopifnot(collect || !is.na(label))
@@ -44,9 +50,9 @@ tag <- sprintf("iter%d_warmup%d", iter, warmup)
 
 cache_dir <- file.path(Sys.getenv("STANIMAL_MS_CACHE",
                                   path.expand("~/.cache/stanimal-manuscript")),
-                       "pooled_basis_replicates")
+                       paste0("pooled_basis_replicates_", design))
 dir.create(cache_dir, recursive = TRUE, showWarnings = FALSE)
-dir.create("R/results", showWarnings = FALSE)
+dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
 
 source("R/recovery_simulation.R")
 RNGkind("L'Ecuyer-CMRG")
@@ -200,7 +206,7 @@ rows <- do.call(rbind, lapply(all_rows, function(r) {
   r[setdiff(cols, names(r))] <- NA
   r[cols]
 }))
-write.csv(rows, "R/results/pooled_basis_replicates.csv", row.names = FALSE)
+write.csv(rows, file.path(out_dir, "pooled_basis_replicates.csv"), row.names = FALSE)
 numeric_cols <- setdiff(cols, c("scenario", "rep", "arm"))
 summary_rows <- stats::aggregate(rows[numeric_cols],
   rows[c("scenario", "arm")], stats::median, na.rm = TRUE)
@@ -208,7 +214,7 @@ summary_rows$fits <- stats::aggregate(rows$rep, rows[c("scenario", "arm")],
                                       length)$x
 summary_rows$scenario <- factor(summary_rows$scenario, scenarios)
 summary_rows <- summary_rows[order(summary_rows$scenario, summary_rows$arm), ]
-write.csv(summary_rows, "R/results/pooled_basis_replicates_summary.csv",
+write.csv(summary_rows, file.path(out_dir, "pooled_basis_replicates_summary.csv"),
           row.names = FALSE)
 options(width = 250)
 print(format(summary_rows[c("scenario", "arm", "fits", "G_relative_mse",

@@ -2,13 +2,13 @@
 # at a time, with every prior fitted to the same data.
 #
 # Reference: 6 traits, 600 individuals in a five-generation pedigree, mean
-# heritability 0.35, integration 0.4, G and E drawn independently. The two draws
-# are both dominated by a size axis, so G and P still have similar shapes.
+# heritability 0.35, and a G with a size axis and an integration of 0.4. E also has
+# a size axis at that integration (--design shared) or none (--design G_only).
 # Varied, one at a time:
 #   h2           0.05, 0.1, 0.2, 0.5
 #   N            150, 300, 1,200 (the same five generations, smaller or larger)
 #   K            2, 3, 12
-#   integration  0 (uncorrelated traits), 0.2, 0.6
+#   integration  of G: 0 (no genetic correlations), 0.2, 0.6
 # Weak data, a low heritability with 150 individuals: h2 = 0.05 and 0.1 with 6
 # traits, and h2 = 0.05 with 12.
 # Two cases built against a prior, each at h2 = 0.1 and 0.35:
@@ -20,6 +20,9 @@
 #   default      lmm_animal(), LKJ(2) on the phenotypic axes
 #   traits       prior_basis = "traits", LKJ(2) on the traits
 #   size         correlation_prior = "size"
+#   ss           the size and shape scores of size_shape(), LKJ(2) and an
+#                independent flat prior on the heritability of each score,
+#                back-transformed to the traits
 #   iw_half      inverse-Wishart on G and E, V = I/2, nu = K
 #   iw_small     inverse-Wishart on G and E, V = 0.02 I, nu = K - 1 + 0.002
 # The inverse-Wishart fits use lmm_animal_gibbs(), whose scale matrix is nu V as
@@ -27,9 +30,17 @@
 #
 # Launch with OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1:
 #   Rscript R/prior_limits.R --reps 20 --parallel 100
-# Each fit uses one core. Fits are cached in $STANIMAL_MS_CACHE/prior_limits/.
+# --design shared (default) gives E a size axis at the integration of G, and
+# --design G_only draws E from an LKJ(2) distribution, with no size axis. The first
+# writes to R/results/ and the second to R/results/size_in_G_only/, unless --out
+# names another folder, and each has its own cache.
+# In the shared design E has an integration of 0.2 in the modules. The opposed cases
+# have the same data in both designs.
+# --arms takes arm names, comma separated (default all).
+# Each fit uses one core. Fits are cached in $STANIMAL_MS_CACHE.
 # Needs stanimal 0.10.0, with the V and nu arguments of lmm_animal_gibbs().
-# Writes R/results/prior_limits{,_summary,_meta}.csv.
+# Writes prior_limits{,_summary}.csv for every arm but ss, prior_limits_scores.csv for
+# ss, with the heritabilities of size and shape, and prior_limits_meta.csv.
 
 suppressMessages(library(stanimal))
 stopifnot(utils::packageVersion("stanimal") >= "0.10.0",
@@ -49,11 +60,12 @@ warmup   <- as.integer(arg_value("--warmup", 1000L))
 chains   <- as.integer(arg_value("--chains", 4L))
 gibbs_iter <- as.integer(arg_value("--gibbs-iter", 22000L))
 case_ids <- arg_value("--cases", "all")
-out_dir  <- arg_value("--out", "R/results")
+design   <- match.arg(arg_value("--design", "shared"), c("shared", "G_only"))
+out_dir  <- arg_value("--out", if (design == "shared") "R/results" else "R/results/size_in_G_only")
 tag <- sprintf("iter%d_warmup%d_chains%d_gibbs%d", iter, warmup, chains, gibbs_iter)
 cache_dir <- file.path(Sys.getenv("STANIMAL_MS_CACHE",
                                   path.expand("~/.cache/stanimal-manuscript")),
-                       "prior_limits")
+                       paste0("prior_limits_", design))
 dir.create(cache_dir, recursive = TRUE, showWarnings = FALSE)
 dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
 
@@ -85,6 +97,9 @@ random_correlation <- function(K, integration) {
   if (K == 2L) return(matrix(c(1, sqrt(integration), sqrt(integration), 1), 2))
   stats::cov2cor(random_covariance(K, method = "factor", integration = integration))
 }
+# An unstructured residual correlation matrix, with no size axis: an LKJ(2) draw.
+residual_correlation <- function(K)
+  stats::cov2cor(random_covariance(K, method = "lkj", lkj_prior = 2))
 contrast <- function(K, within, between) {
   half <- rep(1:2, length.out = K)
   R <- ifelse(outer(half, half, "=="), within, between)
@@ -106,8 +121,9 @@ simulate_case <- function(cs, rep) {
   A <- makeA(ped)
   R_G <- switch(cs$pattern, independent = random_correlation(K, cs$integration),
                 opposed = contrast(K, 0.6, 0.6), modules = contrast(K, 0.7, -0.3))
-  R_E <- switch(cs$pattern, independent = random_correlation(K, cs$integration),
-                opposed = contrast(K, 0.6, -0.4), modules = random_correlation(K, 0.2))
+  R_E <- if (cs$pattern == "opposed") contrast(K, 0.6, -0.4) else
+    if (design == "G_only") residual_correlation(K) else
+      random_correlation(K, if (cs$pattern == "modules") 0.2 else cs$integration)
   # phenotypic variances of 0.5 to 2, heritabilities within 30% of their mean
   v_P <- stats::runif(K, 0.5, 2)
   h2 <- cs$h2 * stats::runif(K, 0.7, 1.3)
@@ -146,16 +162,30 @@ fit_iw <- function(sim, arm, seed) {
     vapply(runs, function(r) unname(r[[q]]) * c(tcrossprod(scale)), unname(runs[[1]][[q]]))
   list(G = back("G"), E = back("R"), divergences = 0)
 }
+# Draws of G or E of a fit to the scores, on the traits, transformed chain by chain.
+trait_scale <- function(fit, scores, q, names) {
+  d <- fit$draws(c("G", "E"))
+  per_chain <- lapply(seq_len(posterior::nchains(d)), function(ch) {
+    m <- posterior::as_draws_matrix(posterior::subset_draws(d, chain = ch))
+    unclass(posterior::as_draws_matrix(to_draws_list(back_transform(m, scores))[[q]]))[, names, drop = FALSE]
+  })
+  out <- array(NA_real_, c(nrow(per_chain[[1]]), length(per_chain), length(names)),
+               list(NULL, NULL, names))
+  for (ch in seq_along(per_chain)) out[, ch, ] <- per_chain[[ch]]
+  out
+}
 fit_stan <- function(sim, arm, seed) {
-  extra <- switch(arm, default = list(), traits = list(prior_basis = "traits"),
+  extra <- switch(arm, default = list(), traits = , ss = list(prior_basis = "traits"),
                   size = list(correlation_prior = "size"))
+  scores <- if (arm == "ss") size_shape(sim$Y)
   fit <- suppressWarnings(do.call(lmm_animal, c(
-    list(sim$Y, sim$X, sim$A, iter = iter, warmup = warmup, chains = chains,
+    list(if (is.null(scores)) sim$Y else scores$scores, sim$X, sim$A, iter = iter, warmup = warmup, chains = chains,
          cores = 1, refresh = 0, seed = seed, show_messages = FALSE), extra)))
   K <- ncol(sim$Y)
   get <- function(q) {
     names <- sprintf("%s[%d,%d]", q, rep(seq_len(K), K), rep(seq_len(K), each = K))
-    d <- unclass(fit$draws(q))[, , names, drop = FALSE]     # iteration, chain, entry
+    d <- if (is.null(scores)) unclass(fit$draws(q))[, , names, drop = FALSE] else
+      trait_scale(fit, scores, q, names)                    # iteration, chain, entry
     array(aperm(d, c(3, 1, 2)), c(K, K, dim(d)[1], dim(d)[2]))
   }
   list(G = get("G"), E = get("E"),
@@ -165,7 +195,19 @@ fit_stan <- function(sim, arm, seed) {
 ## One fit ---------------------------------------------------------------------
 
 relative_mse <- function(estimate, truth) mean((estimate - truth)^2) / mean(truth^2)
-arms <- c("default", "traits", "size", "iw_half", "iw_small")
+arms <- c("default", "traits", "size", "ss", "iw_half", "iw_small")
+if (!is.na(match("--arms", args))) {
+  chosen <- strsplit(arg_value("--arms", ""), ",")[[1]]
+  stopifnot(length(chosen) > 0, chosen %in% arms)
+  arms <- chosen
+}
+# Heritabilities of size, the mean of the traits, and of shape, the deviations
+# from it, from the entries of G and E, one column per draw.
+axis_h2 <- function(G, E, K) {
+  on <- seq(1, K * K, K + 1)
+  shape <- function(S) colSums(S[on, , drop = FALSE]) - colSums(S) / K
+  list(size = colSums(G) / colSums(G + E), shape = shape(G) / shape(G + E))
+}
 
 run_task <- function(t) {
   cs <- cases[cases$case == t$case, ]
@@ -189,6 +231,9 @@ run_task <- function(t) {
   }
   by_chain <- lapply(lower, function(i) matrix(G[i, ], d[3], d[4]))
   G_hat <- matrix(rowMeans(G), K); r_hat <- rowMeans(r_G)
+  axis <- axis_h2(G, E, K)
+  axis_true <- axis_h2(matrix(sim$G, K * K), matrix(sim$E, K * K), K)
+  gap <- unname(stats::quantile(axis$size - axis$shape, c(0.025, 0.975)))
   # projection of the correlations on the true pattern: 1 is no shrinkage
   slope <- if (all(r_true == 0)) NA_real_ else sum(r_hat * r_true) / sum(r_true^2)
   row <- data.frame(
@@ -201,7 +246,10 @@ run_task <- function(t) {
     r_coverage = covered(r_G, r_true),
     max_rhat = max(vapply(by_chain, posterior::rhat, 0)),
     min_ess = min(vapply(by_chain, posterior::ess_bulk, 0)),
-    divergences = f$divergences, time_s = elapsed, row.names = NULL)
+    divergences = f$divergences, time_s = elapsed,
+    size_h2_true = axis_true$size, size_h2_est = mean(axis$size),
+    shape_h2_true = axis_true$shape, shape_h2_est = mean(axis$shape),
+    axis_gap_low = gap[1], axis_gap_high = gap[2], row.names = NULL)
   saveRDS(row, task_file(t))
   TRUE
 }
@@ -238,7 +286,16 @@ if (nrow(pending)) {
 
 rows <- do.call(rbind, lapply(files[file.exists(files)], readRDS))
 if (nrow(rows) < nrow(tasks)) cat(nrow(tasks) - nrow(rows), "fits are missing\n")
-write.csv(rows, file.path(out_dir, "prior_limits.csv"), row.names = FALSE)
+# The fits to the scores have their own file, so that running one set of arms leaves
+# the results of the other in place.
+axis_columns <- c("size_h2_true", "size_h2_est", "shape_h2_true", "shape_h2_est",
+                  "axis_gap_low", "axis_gap_high")
+if ("ss" %in% arms)
+  write.csv(rows[rows$arm == "ss", ], file.path(out_dir, "prior_limits_scores.csv"), row.names = FALSE)
+others <- any(arms != "ss")
+if (others)
+  write.csv(rows[rows$arm != "ss", setdiff(names(rows), axis_columns)],
+            file.path(out_dir, "prior_limits.csv"), row.names = FALSE)
 keys <- c("case", "varied", "h2", "N", "K", "integration", "pattern", "arm")
 measures <- c("G_mse", "h2_true", "h2_est", "h2_coverage", "r_slope", "r_rmse",
               "r_mean_true", "r_mean_est", "r_coverage", "min_ess", "time_s")
@@ -248,8 +305,10 @@ summary_table <- do.call(rbind, lapply(split(rows, rows[c("arm", "case")], drop 
              h2_coverage_mean = mean(d$h2_coverage), r_coverage_mean = mean(d$r_coverage),
              not_converged = sum(d$max_rhat > 1.05), divergences = sum(d$divergences),
              row.names = NULL)))
-write.csv(summary_table, file.path(out_dir, "prior_limits_summary.csv"), row.names = FALSE)
-write.csv(data.frame(stanimal = as.character(utils::packageVersion("stanimal")),
+if (others)
+  write.csv(summary_table[summary_table$arm != "ss", ], file.path(out_dir, "prior_limits_summary.csv"),
+            row.names = FALSE)
+write.csv(data.frame(design = design, stanimal = as.character(utils::packageVersion("stanimal")),
                      cmdstan = cmdstanr::cmdstan_version(), R = as.character(getRversion()),
                      reps = reps, iter = iter, warmup = warmup, chains = chains,
                      gibbs_iter = gibbs_iter),

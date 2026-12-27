@@ -110,7 +110,7 @@
     
     
 <p>This article walks through the analyses of the paper that describes
-stanimal: two simulation studies, a worked example on real data and a
+stanimal: four simulation studies, a worked example on real data and a
 comparison with other packages. The code below is the core of each
 analysis. It is shown and not run here, because the full studies fit
 several hundred models and take hours on many cores. The complete
@@ -119,7 +119,8 @@ and table, are in <a href="https://github.com/diogro/stanimal/tree/master/exampl
 in the repository.</p>
 <p>The figures and numbers are those of the paper, from stanimal 0.10.0
 and CmdStan 2.40.0, and from stanimal 0.10.1 for the fits to size and
-shape scores.</p>
+shape scores and for the simulations with a size axis in <code>G</code>
+only.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://diogro.github.io/stanimal/">stanimal</a></span><span class="op">)</span></span></code></pre></div>
 <div class="section level2">
@@ -316,17 +317,26 @@ fits that misstate the residual structure.</p>
 <h2 id="size-and-shape-on-integrated-traits">Size and shape on integrated traits<a class="anchor" aria-label="anchor" href="#size-and-shape-on-integrated-traits"></a>
 </h2>
 <p>Morphological traits often share one size axis, so their correlations
-are all large and positive. Here <code>G</code> and <code>E</code> are
-drawn with a prescribed integration, the relative variance of the
-eigenvalues of the correlation matrix, on the same pedigree design.</p>
+are all large and positive. Here <code>G</code> is drawn with a
+prescribed integration, the relative variance of the eigenvalues of the
+correlation matrix, on the same pedigree design. The default prior
+expects <code>G</code> to have the shape of <code>P</code>, so there are
+two designs. In the shared-size design <code>E</code> has a size axis
+too, and size and shape are about equally heritable. In the
+size-in-G-only design <code>E</code> has none, and size is far more
+heritable than shape.</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">level</span> <span class="op">&lt;-</span> <span class="fl">0.6</span>   <span class="co"># 0.2 or 0.6</span></span>
 <span><span class="va">G</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/random_covariance.html">random_covariance</a></span><span class="op">(</span><span class="va">n_traits</span>, min_var <span class="op">=</span> <span class="fl">0.25</span>, max_var <span class="op">=</span> <span class="fl">0.6</span>,</span>
 <span>                       method <span class="op">=</span> <span class="st">"factor"</span>, integration <span class="op">=</span> <span class="va">level</span>,</span>
 <span>                       trait_names <span class="op">=</span> <span class="va">traits</span><span class="op">)</span></span>
+<span><span class="co"># shared-size design</span></span>
 <span><span class="va">E</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/random_covariance.html">random_covariance</a></span><span class="op">(</span><span class="va">n_traits</span>, min_var <span class="op">=</span> <span class="fl">0.6</span>, max_var <span class="op">=</span> <span class="fl">1.0</span>,</span>
 <span>                       method <span class="op">=</span> <span class="st">"factor"</span>, integration <span class="op">=</span> <span class="va">level</span>,</span>
-<span>                       trait_names <span class="op">=</span> <span class="va">traits</span><span class="op">)</span></span></code></pre></div>
+<span>                       trait_names <span class="op">=</span> <span class="va">traits</span><span class="op">)</span></span>
+<span><span class="co"># size-in-G-only design</span></span>
+<span><span class="va">E</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/random_covariance.html">random_covariance</a></span><span class="op">(</span><span class="va">n_traits</span>, min_var <span class="op">=</span> <span class="fl">0.6</span>, max_var <span class="op">=</span> <span class="fl">1.0</span>,</span>
+<span>                       method <span class="op">=</span> <span class="st">"lkj"</span>, lkj_prior <span class="op">=</span> <span class="fl">2</span>, trait_names <span class="op">=</span> <span class="va">traits</span><span class="op">)</span></span></code></pre></div>
 <p>Each data set is fitted six ways. Four fits use the raw traits, and
 two use size and shape scores. The fits to the scores set
 <code>prior_basis = "traits"</code>, so that size and each shape axis
@@ -350,23 +360,77 @@ common value and shrink a difference between size and shape.</p>
 <span><span class="va">fit_ss4</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/lmm_animal.html">lmm_animal</a></span><span class="op">(</span><span class="va">ss</span><span class="op">$</span><span class="va">scores</span>, <span class="va">X</span>, <span class="va">A</span>, prior_basis <span class="op">=</span> <span class="st">"traits"</span>, lkj_prior <span class="op">=</span> <span class="fl">4</span>,</span>
 <span>                      eigen_A <span class="op">=</span> <span class="va">eigen_A</span><span class="op">)</span></span>
 <span><span class="va">G_ss</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/to_draws_list.html">to_draws_list</a></span><span class="op">(</span><span class="fu"><a href="../reference/back_transform.html">back_transform</a></span><span class="op">(</span><span class="va">fit_ss</span>, <span class="va">ss</span><span class="op">)</span><span class="op">)</span><span class="op">$</span><span class="va">G</span></span></code></pre></div>
-<p>With LKJ and beta priors on the traits, the unstructured model
-shrinks the heritabilities and the genetic correlations toward zero. The
-default prior, on the axes of the phenotypic covariance, recovers both.
-The size prior and the fits to size and shape scores also recover them,
-with a larger error in <code>G</code> than the default. The fits to the
-scores give the most effective draws per gradient evaluation.</p>
+<p>In both designs the default prior, on the axes of the phenotypic
+covariance, recovers <code>G</code> better than LKJ and beta priors on
+the traits, which shrink the genetic correlations toward zero. When
+<code>G</code> and <code>E</code> share the size axis, the default is
+also more accurate than the size prior and the fits to size and shape
+scores. When only <code>G</code> has it the order reverses, and both
+have about 0.6 to 0.7 times the error of the default.</p>
 <div class="float">
-<img src="paper-figures/size_shape.png" alt="The default prior and four alternatives fitted to twelve integrated traits, at integration 0.2 and 0.6 with 600 individuals and at 0.6 with 1,200 and 2,400. (A) Relative MSE of G. (B) Estimated over true heritability and mean absolute genetic correlation. (C) Coverage of the 95% intervals. (D) Minimum effective sample size of G per 1,000 gradient evaluations."><div class="figcaption">The default prior and four alternatives fitted
-to twelve integrated traits, at integration 0.2 and 0.6 with 600
-individuals and at 0.6 with 1,200 and 2,400. (A) Relative MSE of G. (B)
-Estimated over true heritability and mean absolute genetic correlation.
-(C) Coverage of the 95% intervals. (D) Minimum effective sample size of
-G per 1,000 gradient evaluations.</div>
+<img src="paper-figures/size_shape.png" alt="The default prior and four alternatives fitted to twelve integrated traits, with a size axis in G and E (left) or in G only (right), at integration 0.2 and 0.6 with 600 individuals and at 0.6 with 1,200 and 2,400. (A) Relative MSE of G. (B) Estimated over true mean absolute genetic correlation. (C) Coverage of the 95% intervals of the genetic correlations. (D) Minimum effective sample size of G per 1,000 gradient evaluations."><div class="figcaption">The default prior and four alternatives fitted
+to twelve integrated traits, with a size axis in G and E (left) or in G
+only (right), at integration 0.2 and 0.6 with 600 individuals and at 0.6
+with 1,200 and 2,400. (A) Relative MSE of G. (B) Estimated over true
+mean absolute genetic correlation. (C) Coverage of the 95% intervals of
+the genetic correlations. (D) Minimum effective sample size of G per
+1,000 gradient evaluations.</div>
 </div>
-<p>Scripts: <code>size_shape_mixing.R</code> (run again with
-<code>--n_breed 240</code> and <code>--n_breed 480</code> for 1,200 and
-2,400 individuals) and <code>size_shape_figures.R</code>.</p>
+<p>Scripts: <code>size_shape_mixing.R</code>, with
+<code>--design shared</code> and <code>--design G_only</code> (run again
+with <code>--n_breed 240</code> and <code>--n_breed 480</code> for 1,200
+and 2,400 individuals), <code>size_shape_h2.R</code> for set
+heritabilities of size and shape, and <code>two_designs_figures.R</code>
+for the figure.</p>
+</div>
+<div class="section level2">
+<h2 id="where-each-prior-fails">Where each prior fails<a class="anchor" aria-label="anchor" href="#where-each-prior-fails"></a>
+</h2>
+<p>The same two designs are used to vary the heritability, the number of
+individuals, the number of traits and the integration, one at a time,
+around a reference of six traits, 600 individuals, a heritability of
+0.35 and an integration of 0.4. With informative data all the priors
+give similar estimates. With weak data they fail in different ways, and
+whether the default is more accurate than the size prior and the scores
+again depends on the design.</p>
+<div class="float">
+<img src="paper-figures/prior_limits.png" alt="Six models over 21 conditions, 20 replicates each. (A, B) Relative MSE of G in the two designs. (C, D) Slope of the estimated on the true genetic correlations. (E) Share of the fits to the scores in which the 95% interval of the difference in heritability between size and shape excludes zero."><div class="figcaption">Six models over 21 conditions, 20 replicates
+each. (A, B) Relative MSE of G in the two designs. (C, D) Slope of the
+estimated on the true genetic correlations. (E) Share of the fits to the
+scores in which the 95% interval of the difference in heritability
+between size and shape excludes zero.</div>
+</div>
+<p>The fit to the scores tests the assumption behind the default,
+because size and shape are equally heritable if <code>G</code> is
+proportional to <code>P</code>. The heritability of size is that of the
+mean of the traits, and that of shape is the share of genetic variance
+in the deviations from it.</p>
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co"># G and E: posterior draws on the traits, as traits x traits x draws</span></span>
+<span><span class="va">axis_h2</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">G</span>, <span class="va">E</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">K</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/dim.html" class="external-link">dim</a></span><span class="op">(</span><span class="va">G</span><span class="op">)</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span></span>
+<span>  <span class="va">size</span>  <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">S</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/apply.html" class="external-link">apply</a></span><span class="op">(</span><span class="va">S</span>, <span class="fl">3</span>, <span class="va">sum</span><span class="op">)</span></span>
+<span>  <span class="va">shape</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">S</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/apply.html" class="external-link">apply</a></span><span class="op">(</span><span class="va">S</span>, <span class="fl">3</span>, <span class="kw">function</span><span class="op">(</span><span class="va">s</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/diag.html" class="external-link">diag</a></span><span class="op">(</span><span class="va">s</span><span class="op">)</span><span class="op">)</span> <span class="op">-</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">s</span><span class="op">)</span> <span class="op">/</span> <span class="va">K</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>size  <span class="op">=</span> <span class="fu">size</span><span class="op">(</span><span class="va">G</span><span class="op">)</span> <span class="op">/</span> <span class="op">(</span><span class="fu">size</span><span class="op">(</span><span class="va">G</span><span class="op">)</span> <span class="op">+</span> <span class="fu">size</span><span class="op">(</span><span class="va">E</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>       shape <span class="op">=</span> <span class="fu">shape</span><span class="op">(</span><span class="va">G</span><span class="op">)</span> <span class="op">/</span> <span class="op">(</span><span class="fu">shape</span><span class="op">(</span><span class="va">G</span><span class="op">)</span> <span class="op">+</span> <span class="fu">shape</span><span class="op">(</span><span class="va">E</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="op">}</span></span></code></pre></div>
+<p>Scripts: <code>prior_limits.R</code>, with both designs, and
+<code>two_designs_figures.R</code>.</p>
+</div>
+<div class="section level2">
+<h2 id="where-reml-fails">Where REML fails<a class="anchor" aria-label="anchor" href="#where-reml-fails"></a>
+</h2>
+<p>Restricted maximum likelihood fits fail mostly where the estimate of
+<code>G</code> is singular, which is common at low heritability, with
+many traits and with few individuals. The script maximizes the exact
+restricted likelihood of 10,000 simulated data sets in each design, and
+fits 440 of them with ASReml-R, sommer, WOMBAT and stanimal. With a
+nonsingular estimate one of 2,766 REML fits failed, and with a singular
+one 671 of 888 did in the shared-size design and 1,217 of 1,626 in the
+size-in-G-only design. The default prior converged in all 880 data
+sets.</p>
+<p>Scripts: <code>reml_limits.R</code>, with both designs, and
+<code>reml_limits_tables.R</code>.</p>
 </div>
 <div class="section level2">
 <h2 id="cranial-traits-of-opossums">Cranial traits of opossums<a class="anchor" aria-label="anchor" href="#cranial-traits-of-opossums"></a>
@@ -376,7 +440,7 @@ opossums and their genomic relationship matrix. Twelve of the distances
 are chosen to avoid a dominant size axis, by a random search that
 favours a wide spread of correlations and penalises a first principal
 component above 30%.</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">traits35</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sets.html" class="external-link">setdiff</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">opossum</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"id"</span>, <span class="st">"sex"</span>, <span class="st">"age"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">ok35</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/complete.cases.html" class="external-link">complete.cases</a></span><span class="op">(</span><span class="va">opossum</span><span class="op">[</span><span class="va">traits35</span><span class="op">]</span><span class="op">)</span> <span class="op">&amp;</span> <span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">opossum</span><span class="op">$</span><span class="va">sex</span><span class="op">)</span> <span class="op">&amp;</span></span>
 <span>  <span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">opossum</span><span class="op">$</span><span class="va">age</span><span class="op">)</span></span>
@@ -395,7 +459,7 @@ component above 30%.</p>
 <span><span class="op">}</span></span></code></pre></div>
 <p>The traits are log-transformed and fitted with sex and age as fixed
 effects.</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">dat</span> <span class="op">&lt;-</span> <span class="va">opossum</span></span>
 <span><span class="va">dat</span><span class="op">[</span><span class="va">traits</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">dat</span><span class="op">[</span><span class="va">traits</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="va">dat</span> <span class="op">&lt;-</span> <span class="va">dat</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/stats/complete.cases.html" class="external-link">complete.cases</a></span><span class="op">(</span><span class="va">dat</span><span class="op">[</span><span class="va">traits</span><span class="op">]</span><span class="op">)</span> <span class="op">&amp;</span> <span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">dat</span><span class="op">$</span><span class="va">sex</span><span class="op">)</span> <span class="op">&amp;</span> <span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">dat</span><span class="op">$</span><span class="va">age</span><span class="op">)</span>, <span class="op">]</span></span>
@@ -425,15 +489,15 @@ effects.</p>
 <p>All the fits are compared by leave-one-individual-out prediction. The
 size and shape fit is moved to the scale of the traits with
 <code>transform</code>, so it is compared with the others directly.</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">loos</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="va">fits</span>, <span class="va">fit_loo</span>, eigen_A <span class="op">=</span> <span class="va">eigen_A</span><span class="op">)</span></span>
 <span><span class="va">loos</span><span class="op">[[</span><span class="st">"size and shape"</span><span class="op">]</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fit_loo.html">fit_loo</a></span><span class="op">(</span><span class="va">fit_ss</span>, eigen_A <span class="op">=</span> <span class="va">eigen_A</span>, transform <span class="op">=</span> <span class="va">ss</span><span class="op">)</span></span>
 <span><span class="fu">loo</span><span class="fu">::</span><span class="fu"><a href="https://mc-stan.org/loo/reference/loo_compare.html" class="external-link">loo_compare</a></span><span class="op">(</span><span class="va">loos</span><span class="op">)</span></span></code></pre></div>
-<p>Under the default prior 18 of the 66 genetic correlations are
-resolved, against 3 with the LKJ prior on the traits, 8 or 9 with a
-factor model and 19 under the size prior. Prediction places the LKJ
-prior on the traits last and does not separate the factor models and the
-size prior from the best fit.</p>
+<p>The genetic correlations depend on the prior more than the
+heritabilities do, and their mean absolute value ranges from 0.22 with
+the LKJ prior on the traits to 0.42 under the size prior. Prediction
+places the LKJ prior on the traits last and does not separate the factor
+models and the size prior from the best fit.</p>
 <div class="float">
 <img src="paper-figures/opossum_corrG.png" alt="Posterior mean genetic correlations of the 12 traits under the unstructured model with the default prior (A) and with the LKJ prior on the traits (B), two factors (C), three factors (D), size and shape scores (E) and the size prior (F)."><div class="figcaption">Posterior mean genetic correlations of the 12
 traits under the unstructured model with the default prior (A) and with
@@ -520,7 +584,9 @@ size and shape scores (E) and the size prior (F).</div>
 models, with 95% intervals.</div>
 </div>
 <p>Scripts: <code>opossum.R</code>, <code>opossum_size_shape.R</code>,
-<code>opossum_numbers.R</code> and <code>opossum_figures.R</code>.</p>
+<code>opossum_size_shape_gap.R</code>, <code>opossum_numbers.R</code>,
+<code>opossum_figures.R</code> and
+<code>opossum_corrG_figure.R</code>.</p>
 </div>
 <div class="section level2">
 <h2 id="comparison-with-other-packages">Comparison with other packages<a class="anchor" aria-label="anchor" href="#comparison-with-other-packages"></a>
@@ -529,7 +595,7 @@ models, with 95% intervals.</div>
 sets of six traits and 500 individuals with stanimal, brms, MCMCglmm,
 BGLR, sommer, ASReml-R and WOMBAT. The stanimal fit is the default
 call.</p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">design</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/animal_design.html">animal_design</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="va">t1</span>, <span class="va">t2</span>, <span class="va">t3</span>, <span class="va">t4</span>, <span class="va">t5</span>, <span class="va">t6</span><span class="op">)</span> <span class="op">~</span> <span class="va">sex</span> <span class="op">+</span> <span class="va">age</span>, <span class="va">dat</span>,</span>
 <span>                        pedigree <span class="op">=</span> <span class="va">ped</span><span class="op">)</span></span>
 <span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/lmm_animal.html">lmm_animal</a></span><span class="op">(</span><span class="va">design</span><span class="op">$</span><span class="va">Y</span>, <span class="va">design</span><span class="op">$</span><span class="va">X</span>, <span class="va">design</span><span class="op">$</span><span class="va">A</span>, iter <span class="op">=</span> <span class="fl">2000</span>, warmup <span class="op">=</span> <span class="fl">1000</span>,</span>

@@ -15,7 +15,9 @@
 #   integration  0, 0.2, 0.4, 0.6, 0.8
 #   N            150, 300, 600, 1,200
 #   h2           0.05, 0.1, 0.2, 0.35, 0.5
-# with G and E drawn independently, as in R/prior_limits.R. The exact optimum is
+# where the integration is that of G, and E is drawn as in R/prior_limits.R, with
+# the same integration (--design shared) or without a size axis (--design G_only).
+# The exact optimum is
 # computed for all of them. The engines run on two planes of it, K x integration
 # at N = 600 and h2 = 0.35, and N x h2 at K = 6 and integration 0.4.
 # Settings, for each engine:
@@ -39,10 +41,14 @@
 #   Rscript R/reml_limits.R --part stanimal --reps 10 --parallel 110
 #   Rscript R/reml_limits.R --part prior_limits --parallel 60
 #   Rscript R/reml_limits.R --part summary
+# --design shared (default) gives E a size axis at the integration of G, and
+# --design G_only draws E from an LKJ(2) distribution, with no size axis. The first
+# writes to R/results/ and the second to R/results/size_in_G_only/, unless --out
+# names another folder, and each has its own cache.
 # The prior_limits part computes the exact REML optimum of the data sets of
 # R/prior_limits.R, where the default prior was already fitted, because some of
 # them have a G and a P of different shapes.
-# R/results/reml_limits_integration.csv is the exact part and its summary run
+# reml_limits_integration.csv is the exact part and its summary run
 # again, in its own cache, with --reps 200 on the cases with N = 600, h2 = 0.35
 # and 6, 9 or 12 traits.
 
@@ -59,11 +65,13 @@ reps     <- as.integer(arg_value("--reps", 10L))
 parallel <- as.integer(arg_value("--parallel", 2L))
 limit    <- as.numeric(arg_value("--limit", 1200))      # seconds per fit
 only     <- arg_value("--cases", "all")
-out_dir  <- arg_value("--out", "R/results")
+design   <- match.arg(arg_value("--design", "shared"), c("shared", "G_only"))
+out_dir  <- arg_value("--out", if (design == "shared") "R/results" else "R/results/size_in_G_only")
 cache_dir <- file.path(Sys.getenv("STANIMAL_MS_CACHE",
                                   path.expand("~/.cache/stanimal-manuscript")),
-                       "reml_limits")
+                       paste0("reml_limits_", design))
 dir.create(cache_dir, recursive = TRUE, showWarnings = FALSE)
+dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
 
 cases <- expand.grid(K = c(2L, 3L, 6L, 9L, 12L), integration = c(0, 0.2, 0.4, 0.6, 0.8),
                      N = c(150L, 300L, 600L, 1200L), h2 = c(0.05, 0.1, 0.2, 0.35, 0.5))
@@ -79,6 +87,9 @@ random_correlation <- function(K, integration) {
   if (K == 2L) return(matrix(c(1, sqrt(integration), sqrt(integration), 1), 2))
   stats::cov2cor(random_covariance(K, method = "factor", integration = integration))
 }
+# An unstructured residual correlation matrix, with no size axis: an LKJ(2) draw.
+residual_correlation <- function(K)
+  stats::cov2cor(random_covariance(K, method = "lkj", lkj_prior = 2))
 simulate_case <- function(cs, rep) {
   set.seed(20262000L + 1000L * cs$case + rep)
   n_gen <- 5L; n_breed <- cs$N %/% n_gen; K <- cs$K; n <- cs$N
@@ -91,7 +102,8 @@ simulate_case <- function(cs, rep) {
     ped$dam[kids]  <- sample(pool[sex[pool] == "F"], n_breed, TRUE)
   }
   A <- as.matrix(makeA(ped))
-  R_G <- random_correlation(K, cs$integration); R_E <- random_correlation(K, cs$integration)
+  R_G <- random_correlation(K, cs$integration)
+  R_E <- if (design == "shared") random_correlation(K, cs$integration) else residual_correlation(K)
   v_P <- stats::runif(K, 0.5, 2)
   h2 <- cs$h2 * stats::runif(K, 0.7, 1.3)
   G <- R_G * tcrossprod(sqrt(h2 * v_P)); E <- R_E * tcrossprod(sqrt((1 - h2) * v_P))
@@ -335,8 +347,9 @@ run_task <- function(t) {
 if (part == "prior_limits") {
   for (x in parse("R/prior_limits.R"))
     if (is.call(x) && identical(x[[1]], as.name("<-")) &&
-        as.character(x[[2]])[1] %in% c("random_correlation", "contrast", "simulate_case")) eval(x)
-  fits <- read.csv("R/results/prior_limits.csv")
+        as.character(x[[2]])[1] %in% c("random_correlation", "residual_correlation", "contrast",
+                                       "simulate_case")) eval(x)
+  fits <- read.csv(file.path(out_dir, "prior_limits.csv"))
   fits <- fits[fits$arm == "default", ]
   rows <- parallel::mclapply(seq_len(nrow(fits)), function(i) {
     f <- fits[i, ]

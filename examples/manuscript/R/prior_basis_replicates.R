@@ -5,7 +5,7 @@
 # data by R/pooled_basis_replicates.R.
 #
 # Scenarios (12 traits, five-generation pedigree, 600 individuals unless noted):
-#   int60, int20   size-dominated G and E (R/size_shape_mixing.R)
+#   int60, int20   size-dominated G (R/size_shape_mixing.R)
 #   A              three overlapping factors with mixed signs (recovery_simulation.R)
 #   B              unstructured G drawn per replicate
 #   Alow           Scenario A with G multiplied by 0.15 (heritabilities near 0.1)
@@ -25,7 +25,11 @@
 # scales (trait_var, phen_var, uni_var) and the phenotypic basis with
 # independent beta priors on the axis heritabilities, before they were pooled
 # (phen_h2). The paper uses none of them, and a complete rerun drops them.
-# Writes R/results/prior_basis_replicates{,_summary}.csv.
+# Writes prior_basis_replicates{,_summary}.csv. Only the int60 and int20 scenarios depend on the design.
+# --design shared (default) gives E a size axis at the integration of G, and
+# --design G_only draws E from an LKJ(2) distribution, with no size axis. The first
+# writes to R/results/ and the second to R/results/size_in_G_only/, unless --out
+# names another folder, and each has its own cache.
 
 suppressMessages(library(stanimal))
 stopifnot(utils::packageVersion("stanimal") >= "0.10.0")
@@ -41,14 +45,16 @@ reps     <- as.integer(arg_value("--reps", 10L))
 iter     <- as.integer(arg_value("--iter", 2000L))
 warmup   <- as.integer(arg_value("--warmup", 1000L))
 chains   <- 4L
+design   <- match.arg(arg_value("--design", "shared"), c("shared", "G_only"))
+out_dir  <- arg_value("--out", if (design == "shared") "R/results" else "R/results/size_in_G_only")
 tag <- sprintf("iter%d_warmup%d", iter, warmup)
 `%||%` <- function(a, b) if (is.null(a)) b else a
 
 cache_dir <- file.path(Sys.getenv("STANIMAL_MS_CACHE",
                                   path.expand("~/.cache/stanimal-manuscript")),
-                       "prior_basis_replicates")
+                       paste0("prior_basis_replicates_", design))
 dir.create(cache_dir, recursive = TRUE, showWarnings = FALSE)
-dir.create("R/results", showWarnings = FALSE)
+dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
 
 source("R/recovery_simulation.R")
 RNGkind("L'Ecuyer-CMRG")
@@ -222,7 +228,7 @@ rows <- do.call(rbind, lapply(all_rows, function(r) {
   r[setdiff(cols, names(r))] <- NA
   r[cols]
 }))
-write.csv(rows, "R/results/prior_basis_replicates.csv", row.names = FALSE)
+write.csv(rows, file.path(out_dir, "prior_basis_replicates.csv"), row.names = FALSE)
 numeric_cols <- setdiff(cols, c("scenario", "rep", "arm"))
 summary_rows <- stats::aggregate(rows[numeric_cols],
   rows[c("scenario", "arm")], stats::median, na.rm = TRUE)
@@ -231,7 +237,7 @@ summary_rows$fits <- stats::aggregate(rows$rep, rows[c("scenario", "arm")],
 summary_rows$scenario <- factor(summary_rows$scenario, scenarios)
 summary_rows$arm <- factor(summary_rows$arm, names(arms))
 summary_rows <- summary_rows[order(summary_rows$scenario, summary_rows$arm), ]
-write.csv(summary_rows, "R/results/prior_basis_replicates_summary.csv",
+write.csv(summary_rows, file.path(out_dir, "prior_basis_replicates_summary.csv"),
           row.names = FALSE)
 options(width = 250)
 print(format(summary_rows[c("scenario", "arm", "fits", "G_relative_mse",

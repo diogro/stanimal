@@ -2,9 +2,8 @@
 #
 # Reads the fits cached by R/opossum.R (and the size-shape fit, back-transformed
 # to the traits, and the size-prior fit exported by R/opossum_size_shape.R)
-# and draws the genetic correlation matrices with the package's own
-# plot_corr(), which fixes the scale to [-1, 1] so the six panels are directly
-# comparable, plus a heritability figure and a table of the fit summaries.
+# and draws the genetic correlation matrices on a common scale fixed to [-1, 1]
+# (R/opossum_corrG_figure.R), a heritability figure and a table of the fit summaries.
 #
 # Run from the manuscript root, after R/opossum.R:
 #   Rscript R/opossum_figures.R   (after R/opossum_size_shape.R)
@@ -32,24 +31,15 @@ fits <- lapply(names(labels), function(lab)
 names(fits) <- names(labels)
 
 ## Genetic correlations, one panel per fit -----------------------------------
-# plot_corr() returns a ggplot with the scale already fixed to [-1, 1], so the
-# panels can be read against one another without further coaxing.
-
-panels <- lapply(names(fits), function(lab) {
+# The posterior means go to a CSV, from which R/opossum_corrG_figure.R draws the
+# figure, so that it can be redrawn without the cached fits.
+means <- do.call(rbind, lapply(names(fits), function(lab) {
   M <- draws_mean(fits[[lab]], "corrG", traits = traits)
-  plot_corr(M, paste0(labels[[lab]])) +
-    theme(axis.text.x = element_text(angle = 90, hjust = 1, size = 7),
-          axis.text.y = element_text(size = 7))
-})
-
-# The six panels share the fixed [-1, 1] scale, so one colour bar serves all.
-corr_figure <- wrap_plots(panels, nrow = 2) +
-  plot_layout(guides = "collect") +
-  plot_annotation(tag_levels = "A") &
-  theme(legend.position = "bottom",
-        legend.key.width = unit(1.6, "cm"))
-ggsave("R/figures/opossum_corrG.pdf", corr_figure, width = 14.4, height = 10.4)
-ggsave("R/figures/opossum_corrG.svg", corr_figure, width = 14.4, height = 10.4)
+  data.frame(fit = lab, row = rep(traits, times = length(traits)),
+             column = rep(traits, each = length(traits)), mean = round(as.vector(M), 6))
+}))
+write.csv(means, "R/results/opossum12_corrG_means.csv", row.names = FALSE, quote = FALSE)
+source("R/opossum_corrG_figure.R")
 
 ## Heritabilities -------------------------------------------------------------
 

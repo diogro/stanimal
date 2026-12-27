@@ -10,7 +10,7 @@ knitr::opts_chunk$set(eval = FALSE, collapse = TRUE, comment = "#>")
 ```
 
 This article walks through the analyses of the paper that describes stanimal:
-two simulation studies, a worked example on real data and a comparison with
+four simulation studies, a worked example on real data and a comparison with
 other packages. The code below is the core of each analysis. It is shown and
 not run here, because the full studies fit several hundred models and take
 hours on many cores. The complete scripts, with caching, parallel execution and
@@ -19,7 +19,8 @@ the code for every figure and table, are in
 in the repository.
 
 The figures and numbers are those of the paper, from stanimal 0.10.0 and
-CmdStan 2.40.0, and from stanimal 0.10.1 for the fits to size and shape scores.
+CmdStan 2.40.0, and from stanimal 0.10.1 for the fits to size and shape scores
+and for the simulations with a size axis in `G` only.
 
 ```{r}
 library(stanimal)
@@ -146,18 +147,25 @@ the fits that misstate the residual structure.
 ## Size and shape on integrated traits
 
 Morphological traits often share one size axis, so their correlations are all
-large and positive. Here `G` and `E` are drawn with a prescribed integration,
-the relative variance of the eigenvalues of the correlation matrix, on the same
-pedigree design.
+large and positive. Here `G` is drawn with a prescribed integration, the
+relative variance of the eigenvalues of the correlation matrix, on the same
+pedigree design. The default prior expects `G` to have the shape of `P`, so there
+are two designs. In the shared-size design `E` has a size axis too, and size and
+shape are about equally heritable. In the size-in-G-only design `E` has none, and
+size is far more heritable than shape.
 
 ```{r}
 level <- 0.6   # 0.2 or 0.6
 G <- random_covariance(n_traits, min_var = 0.25, max_var = 0.6,
                        method = "factor", integration = level,
                        trait_names = traits)
+# shared-size design
 E <- random_covariance(n_traits, min_var = 0.6, max_var = 1.0,
                        method = "factor", integration = level,
                        trait_names = traits)
+# size-in-G-only design
+E <- random_covariance(n_traits, min_var = 0.6, max_var = 1.0,
+                       method = "lkj", lkj_prior = 2, trait_names = traits)
 ```
 
 Each data set is fitted six ways. Four fits use the raw traits, and two use
@@ -186,21 +194,69 @@ fit_ss4 <- lmm_animal(ss$scores, X, A, prior_basis = "traits", lkj_prior = 4,
 G_ss <- to_draws_list(back_transform(fit_ss, ss))$G
 ```
 
-With LKJ and beta priors on the traits, the unstructured model shrinks the
-heritabilities and the genetic correlations toward zero. The default prior, on
-the axes of the phenotypic covariance, recovers both. The size prior and the
-fits to size and shape scores also recover them, with a larger error in `G` than
-the default. The fits to the scores give the most effective draws per gradient
-evaluation.
+In both designs the default prior, on the axes of the phenotypic covariance,
+recovers `G` better than LKJ and beta priors on the traits, which shrink the
+genetic correlations toward zero. When `G` and `E` share the size axis, the default
+is also more accurate than the size prior and the fits to size and shape scores.
+When only `G` has it the order reverses, and both have about 0.6 to 0.7 times the
+error of the default.
 
-![The default prior and four alternatives fitted to twelve integrated traits, at
-integration 0.2 and 0.6 with 600 individuals and at 0.6 with 1,200 and 2,400.
-(A) Relative MSE of G. (B) Estimated over true heritability and mean absolute
-genetic correlation. (C) Coverage of the 95% intervals. (D) Minimum effective
-sample size of G per 1,000 gradient evaluations.](paper-figures/size_shape.png)
+![The default prior and four alternatives fitted to twelve integrated traits, with
+a size axis in G and E (left) or in G only (right), at integration 0.2 and 0.6 with
+600 individuals and at 0.6 with 1,200 and 2,400. (A) Relative MSE of G. (B) Estimated
+over true mean absolute genetic correlation. (C) Coverage of the 95% intervals of the
+genetic correlations. (D) Minimum effective sample size of G per 1,000 gradient
+evaluations.](paper-figures/size_shape.png)
 
-Scripts: `size_shape_mixing.R` (run again with `--n_breed 240` and
-`--n_breed 480` for 1,200 and 2,400 individuals) and `size_shape_figures.R`.
+Scripts: `size_shape_mixing.R`, with `--design shared` and `--design G_only` (run
+again with `--n_breed 240` and `--n_breed 480` for 1,200 and 2,400 individuals),
+`size_shape_h2.R` for set heritabilities of size and shape, and
+`two_designs_figures.R` for the figure.
+
+## Where each prior fails
+
+The same two designs are used to vary the heritability, the number of individuals,
+the number of traits and the integration, one at a time, around a reference of six
+traits, 600 individuals, a heritability of 0.35 and an integration of 0.4. With
+informative data all the priors give similar estimates. With weak data they fail in
+different ways, and whether the default is more accurate than the size prior and the
+scores again depends on the design.
+
+![Six models over 21 conditions, 20 replicates each. (A, B) Relative MSE of G in the
+two designs. (C, D) Slope of the estimated on the true genetic correlations. (E)
+Share of the fits to the scores in which the 95% interval of the difference in
+heritability between size and shape excludes
+zero.](paper-figures/prior_limits.png)
+
+The fit to the scores tests the assumption behind the default, because size and
+shape are equally heritable if `G` is proportional to `P`. The heritability of size is
+that of the mean of the traits, and that of shape is the share of genetic variance in
+the deviations from it.
+
+```{r}
+# G and E: posterior draws on the traits, as traits x traits x draws
+axis_h2 <- function(G, E) {
+  K <- dim(G)[1]
+  size  <- function(S) apply(S, 3, sum)
+  shape <- function(S) apply(S, 3, function(s) sum(diag(s)) - sum(s) / K)
+  list(size  = size(G) / (size(G) + size(E)),
+       shape = shape(G) / (shape(G) + shape(E)))
+}
+```
+
+Scripts: `prior_limits.R`, with both designs, and `two_designs_figures.R`.
+
+## Where REML fails
+
+Restricted maximum likelihood fits fail mostly where the estimate of `G` is singular,
+which is common at low heritability, with many traits and with few individuals. The
+script maximizes the exact restricted likelihood of 10,000 simulated data sets in each
+design, and fits 440 of them with ASReml-R, sommer, WOMBAT and stanimal. With a
+nonsingular estimate one of 2,766 REML fits failed, and with a singular one 671 of 888
+did in the shared-size design and 1,217 of 1,626 in the size-in-G-only design. The
+default prior converged in all 880 data sets.
+
+Scripts: `reml_limits.R`, with both designs, and `reml_limits_tables.R`.
 
 ## Cranial traits of opossums
 
@@ -269,9 +325,9 @@ loos[["size and shape"]] <- fit_loo(fit_ss, eigen_A = eigen_A, transform = ss)
 loo::loo_compare(loos)
 ```
 
-Under the default prior 18 of the 66 genetic correlations are resolved, against
-3 with the LKJ prior on the traits, 8 or 9 with a factor model and 19 under the
-size prior. Prediction places the LKJ prior on the traits last and does not
+The genetic correlations depend on the prior more than the heritabilities do, and
+their mean absolute value ranges from 0.22 with the LKJ prior on the traits to 0.42
+under the size prior. Prediction places the LKJ prior on the traits last and does not
 separate the factor models and the size prior from the best fit.
 
 ![Posterior mean genetic correlations of the 12 traits under the unstructured
@@ -293,8 +349,8 @@ factors (C), three factors (D), size and shape scores (E) and the size prior
 ![Heritabilities of the 12 traits under six of the models, with 95%
 intervals.](paper-figures/opossum_h2.png){width=70%}
 
-Scripts: `opossum.R`, `opossum_size_shape.R`, `opossum_numbers.R` and
-`opossum_figures.R`.
+Scripts: `opossum.R`, `opossum_size_shape.R`, `opossum_size_shape_gap.R`,
+`opossum_numbers.R`, `opossum_figures.R` and `opossum_corrG_figure.R`.
 
 ## Comparison with other packages
 

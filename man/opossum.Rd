@@ -25,8 +25,9 @@ Two objects.
       is the additive genetic covariance of the population. Rows and columns are named with the individual IDs
       of \code{opossum}, so the rows of the subset being analysed can be
       passed as the \code{A} argument of \code{\link{lmm_animal}} directly,
-      as in the example. The full matrix is only positive semidefinite, so
-      pass \code{blend_A = TRUE} if it is given whole. The diagonal runs
+      as in the example. The full matrix is positive semidefinite and can be
+      passed directly to \code{\link{lmm_animal}} (with \code{blend_A = TRUE}
+      optional). The diagonal runs
       from 0.64 to 1.70 with a mean of 1.05, and the off-diagonal entries
       average zero, since the allele frequencies come from the same
       animals. Versions up to 0.8.1 shipped the same matrix divided by the

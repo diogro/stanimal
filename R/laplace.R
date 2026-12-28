@@ -143,8 +143,7 @@ lmm_animal_laplace <- function(Y, X = NULL, A,
                 .animal_lkj_used(ncol(Y), genetic_structure, residual_structure),
                 "lkj_prior")
 
-  relationship <- .animal_relationship(A, Y, blend_A = blend_A,
-                                       need = "for the Laplace approximation")
+  relationship <- .animal_relationship(A, Y, blend_A = blend_A)
   A <- relationship$A
 
   if (ncol(Y) == 1L) {

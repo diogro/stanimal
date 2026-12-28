@@ -259,10 +259,8 @@
 # A validated relationship matrix and its eigendecomposition, ready for the
 # animal models: A matched to the rows of Y and symmetrized, Q and lambda from
 # `eigen_A` when supplied (its rows permuted with A's) or computed here, and
-# `blend_A` applied to both. `need` is the text of the error for an A that is
-# not positive definite.
-.animal_relationship <- function(A, Y, eigen_A = NULL, blend_A = FALSE,
-                                 need = "for Stan") {
+# `blend_A` applied to both.
+.animal_relationship <- function(A, Y, eigen_A = NULL, blend_A = FALSE) {
   original_ids <- rownames(as.matrix(A))
   A <- .check_relationship_matrix(A, Y)
   A <- .check_symmetric(A)
@@ -283,8 +281,5 @@
     A <- 0.99 * A + 0.01 * diag(nrow(A))
     eig$lambda <- 0.99 * eig$lambda + 0.01
   }
-  if (min(eig$lambda) <= .eigen_tolerance(eig$lambda))
-    stop("`A` must be positive definite ", need, "; set `blend_A = TRUE` to ",
-         "regularize it.", call. = FALSE)
   list(A = A, Q = eig$Q, lambda = pmax(eig$lambda, 0))
 }

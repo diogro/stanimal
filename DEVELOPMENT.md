@@ -232,8 +232,7 @@ directory, not the repository; the check output identifies their location.
   the `@param blend_A` text in `R/lmm_animal.R`, the `.check_flag()` call near
   the start of the body (which has to branch on `is.logical()` and send the rest
   to `.check_in_range(0, 1, open_high = TRUE)`, since neither validator accepts
-  both kinds), the `if (blend_A)` branch, the warning itself, the error that
-  tells a user to set `blend_A = TRUE` when `A` is not positive definite, the two
+  both kinds), the `if (blend_A)` branch, the warning itself, the two
   validation tests in `tests/testthat/test-validation.R` that pass `NA` and
   `"yes"`, and the Methods text of the manuscript, which states the 0.99 and 0.01
   numbers as fixed.

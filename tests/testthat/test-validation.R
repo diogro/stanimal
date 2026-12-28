@@ -24,7 +24,9 @@ test_that("lmm_animal validates A and flags", {
   Ai <- diag(nrow(A)); Ai[1, 1] <- -1
   expect_error(lmm_animal(Y, X, Ai), "positive semidefinite")
   Asing <- A; Asing[2, ] <- Asing[1, ]; Asing[, 2] <- Asing[, 1]
-  expect_error(lmm_animal(Y, X, Asing), "positive definite")
+  rel <- stanimal:::.animal_relationship(Asing, Y)
+  expect_equal(min(rel$lambda), 0)
+  expect_equal(rel$Q %*% (rel$lambda * t(rel$Q)), Asing, tolerance = 1e-10)
   expect_error(lmm_animal(Y, X, A, blend_A = NA), "blend_A")
   expect_error(lmm_animal(Y, X, A, residual_structure = "bad"), "should be one of")
 })

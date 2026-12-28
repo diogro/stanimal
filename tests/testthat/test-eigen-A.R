@@ -189,3 +189,31 @@ test_that("a different but valid decomposition fits the same model", {
   g_desc <- colMeans(posterior::as_draws_matrix(fit_desc$draws("G")))
   expect_equal(g_desc, g, tolerance = 0.2)
 })
+
+test_that("singular positive-semidefinite A works end to end", {
+  skip_if_no_cmdstan()
+  sim <- simulate_animal(n_fam = 6, size = 4,
+                         G = matrix(c(1, 0.2, 0.2, 0.9), 2), E = diag(2))
+  Asing <- sim$A
+  Asing[2, ] <- Asing[1, ]
+  Asing[, 2] <- Asing[, 1]
+
+  fit <- suppressWarnings(lmm_animal(
+    sim$Y, sim$X, Asing, chains = 2, iter = 60, cores = 1,
+    seed = 5, init = 0.5, refresh = 0, show_messages = FALSE))
+  expect_s3_class(fit, "CmdStanMCMC")
+
+  ebv <- breeding_values(fit)
+  expect_true(all(is.finite(ebv$values)))
+  expect_true(all(is.finite(ebv$se)))
+  expect_true(all(is.finite(ebv$reliability)))
+
+  yrep <- posterior_predictive(fit, ndraws = 10)
+  expect_true(all(is.finite(yrep$yrep)))
+
+  if (requireNamespace("loo", quietly = TRUE)) {
+    out <- suppressWarnings(fit_loo(fit))
+    expect_s3_class(out, "psis_loo")
+    expect_true(all(is.finite(out$estimates[, "Estimate"])))
+  }
+})

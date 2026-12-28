@@ -64,7 +64,7 @@ lmm_animal_gibbs(Y, X = NULL, A, iter = 1000, warmup = floor(iter/2), thin = 1,
 ```
 
 `Y` is a numeric matrix (individuals × traits) or a vector; `X` defaults to an
-intercept; `A` is a symmetric positive-definite relationship matrix whose rows
+intercept; `A` is a symmetric positive-semidefinite relationship matrix whose rows
 are matched to `Y` by name when both have names. `A` is decomposed once per fit
 (`eigen(A)`, the `O(N^3)` step); when fitting many models on the same `A`, pass
 `eigen_A = list(Q = e$vectors, lambda = e$values)` with

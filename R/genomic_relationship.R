@@ -18,9 +18,9 @@
 #'   value are dropped. Fully missing markers are always dropped, even when
 #'   \code{max_missing = 1} and \code{p} is supplied.
 #' @param blend Weight \code{w} in \code{(1 - w) * G + w * I}. Default 0 returns
-#'   the raw GRM; a small value (e.g. 0.01) makes a singular GRM, such as one
-#'   with fewer markers than individuals or duplicated genotypes, positive
-#'   definite.
+#'   the raw GRM; \code{\link{lmm_animal}} accepts a singular
+#'   positive-semidefinite GRM directly, while a small value (e.g. 0.01) makes
+#'   it strictly positive definite when needed.
 #' @return A symmetric positive-semidefinite matrix with the individuals' row
 #'   names of \code{M} on both dimensions. The number of markers used and their
 #'   scaling constant are stored in the attributes \code{n_markers} and

@@ -51,7 +51,7 @@ does not take one.}
 
 \item{beta_prior}{Parameters of the beta prior on h2. Used by the univariate model, the unstructured multivariate model and the ordinary factor model for the trait heritabilities, and by the shared-factor model for the factor heritabilities. The default \code{c(1, 1)} is flat on h2 and on each factor heritability. With a rotated \code{prior_basis}, the default of the unstructured multivariate model, it is the prior on the common heritability that the basis axes are pooled toward.}
 
-\item{blend_A}{If TRUE, replace A with 0.99 * A + 0.01 * I before fitting, making singular A positive definite.}
+\item{blend_A}{If TRUE, replace A with 0.99 * A + 0.01 * I before fitting. Optional regularization that makes a singular A strictly positive definite (for example for a custom \code{model_file} that declares \code{cov_matrix[N] A}).}
 
 \item{model_file}{Optional path to a custom Stan file replacing the default model.}
 

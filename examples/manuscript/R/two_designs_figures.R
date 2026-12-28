@@ -74,62 +74,98 @@ scores <- do.call(rbind, Map(function(s, d) data.frame(s, design = factor(d, nam
 rows[setdiff(names(scores), names(rows))] <- NA
 rows <- rbind(rows, scores[names(rows)])
 rows$flagged <- rows$axis_gap_low > 0 | rows$axis_gap_high < 0
-arms <- c(default = "default", traits = "LKJ on the traits", size = "size prior",
-          ss = "size and shape scores", iw_half = "inverse-Wishart, V = I/2", iw_small = "inverse-Wishart, V = 0.02 I")
-colours <- setNames(c("#B2182B", "#4D4D4D", "#1B7837", "#762A83", "#2166AC", "#67A9CF"), arms)
-rows$prior <- factor(arms[rows$arm], arms)
+
+arms_all <- c(default = "default", traits = "LKJ on the traits", size = "size prior",
+              ss = "size and shape scores", iw_half = "inverse-Wishart, V = I/2",
+              iw_small = "inverse-Wishart, V = 0.02 I")
+colours_all <- setNames(c("#B2182B", "#4D4D4D", "#1B7837", "#762A83", "#2166AC", "#67A9CF"), arms_all)
+shapes_all <- setNames(c(16, 15, 17, 1, 18, 5), arms_all)
+rows$prior <- factor(arms_all[rows$arm], arms_all)
+
 panels <- c(h2 = "heritability", N = "individuals", K = "traits", integration = "integration")
 varied <- do.call(rbind, lapply(names(panels), function(v) {
-  d <- rows[rows$varied %in% c("reference", v), ]
-  data.frame(d, panel = panels[[v]], order = d[[v]],
-             label = format(d[[v]], big.mark = ",", trim = TRUE, drop0trailing = TRUE))
+  sub <- rows[rows$varied %in% c("reference", v), ]
+  data.frame(sub, panel = panels[[v]], order = sub[[v]],
+             label = format(sub[[v]], big.mark = ",", trim = TRUE, drop0trailing = TRUE))
 }))
 hard <- rows[rows$varied %in% c("weak", "opposed", "modules"), ]
 hard <- data.frame(hard, panel = ifelse(hard$varied == "weak", "N = 150", hard$varied),
   order = 10 * hard$K + hard$h2,
   label = ifelse(hard$varied == "weak", sprintf("%g, K=%d", hard$h2, hard$K), sprintf("%g", hard$h2)))
-d <- rbind(varied, hard)
-d$panel <- factor(d$panel, c(unname(panels), "N = 150", "opposed", "modules"))
-keys <- unique(d[order(d$panel, d$order), c("panel", "label")])
-d$x <- factor(paste(d$panel, d$label, sep = "|"), paste(keys$panel, keys$label, sep = "|"))
-row_plot <- function(q, design, label, log, first, last) {
-  m <- aggregate(d[[q]][d$design == design],
-                 d[d$design == design, c("panel", "x", "prior")],
-                 function(v) if (all(is.na(v))) rep(NA_real_, 3) else stats::quantile(v, c(.25, .5, .75), na.rm = TRUE))
-  m <- data.frame(m[1:3], low = m[[4]][, 1], mid = m[[4]][, 2], high = m[[4]][, 3])
-  p <- ggplot(m, aes(x, mid, colour = prior, shape = prior)) +
-    geom_hline(yintercept = 1, linetype = 2) +
-    geom_linerange(aes(ymin = low, ymax = high), position = position_dodge(0.7), alpha = 0.5, na.rm = TRUE) +
-    geom_point(position = position_dodge(0.7), size = 1.5, na.rm = TRUE) +
-    facet_grid(cols = vars(panel), scales = "free_x", space = "free_x") +
-    scale_colour_manual(values = colours) + scale_shape_manual(values = c(16, 15, 17, 1, 18, 5)) +
-    scale_x_discrete(labels = function(x) sub(".*\\|", "", x)) +
-    labs(x = NULL, y = label, colour = NULL, shape = NULL) + theme_bw() +
-    theme(panel.grid.major.x = element_blank(), strip.text = element_text(size = 8.5), strip.clip = "off")
-  if (log) p <- p + scale_y_log10(limits = range(d[[q]]), labels = function(v) format(v, drop0trailing = TRUE, trim = TRUE, scientific = FALSE))
-  if (!first) p <- p + no_strip
-  if (!last) p <- p + no_x
-  p
+d_all <- rbind(varied, hard)
+d_all$panel <- factor(d_all$panel, c(unname(panels), "N = 150", "opposed", "modules"))
+keys <- unique(d_all[order(d_all$panel, d_all$order), c("panel", "label")])
+d_all$x <- factor(paste(d_all$panel, d_all$label, sep = "|"), paste(keys$panel, keys$label, sep = "|"))
+
+make_prior_limits_grid <- function(dat, line_panels, dodge_w = 0.55) {
+  dat <- droplevels(dat)
+  arms_use <- levels(dat$prior)
+  mse_lim <- range(dat$G_mse, na.rm = TRUE)
+  slope_lim <- c(0, max(1.5, max(dat$r_slope, na.rm = TRUE)))
+  row_plot <- function(q, design, label, log, first, last) {
+    sub <- dat[dat$design == design, ]
+    m <- aggregate(sub[[q]], sub[c("panel", "x", "prior")],
+                   function(v) if (all(is.na(v))) rep(NA_real_, 3) else stats::quantile(v, c(.25, .5, .75), na.rm = TRUE))
+    m <- data.frame(m[1:3], low = m[[4]][, 1], mid = m[[4]][, 2], high = m[[4]][, 3])
+    m_line <- m[m$panel %in% line_panels, ]
+    p <- ggplot(m, aes(x, mid, colour = prior, shape = prior)) +
+      geom_hline(yintercept = 1, linetype = 2, colour = "grey35") +
+      geom_line(data = m_line, aes(group = prior), position = position_dodge(dodge_w),
+                linewidth = 0.35, alpha = 0.35, na.rm = TRUE) +
+      geom_linerange(aes(ymin = low, ymax = high), position = position_dodge(dodge_w),
+                     alpha = 0.45, linewidth = 0.45, na.rm = TRUE) +
+      geom_point(position = position_dodge(dodge_w), size = 1.75, na.rm = TRUE) +
+      facet_grid(cols = vars(panel), scales = "free_x", space = "free_x") +
+      scale_colour_manual(values = colours_all[arms_use]) +
+      scale_shape_manual(values = shapes_all[arms_use]) +
+      scale_x_discrete(labels = function(x) sub(".*\\|", "", x)) +
+      labs(x = NULL, y = label, colour = NULL, shape = NULL) + theme_bw() +
+      theme(panel.grid.major.x = element_blank(), strip.text = element_text(size = 9), strip.clip = "off")
+    if (log) {
+      p <- p + scale_y_log10(limits = mse_lim, breaks = c(0.01, 0.1, 1, 10, 100),
+                             labels = c("0.01", "0.1", "1", "10", "100"))
+    } else {
+      p <- p + coord_cartesian(ylim = c(0, 1.5)) + scale_y_continuous(breaks = c(0, 0.5, 1, 1.5))
+    }
+    if (!first) p <- p + no_strip
+    if (!last) p <- p + no_x
+    p
+  }
+  g <- names(dirs)
+  fig <- row_plot("G_mse", g[1], "MSE of G,\nshared size", TRUE, TRUE, FALSE) /
+    row_plot("G_mse", g[2], "MSE of G,\nsize in G only", TRUE, FALSE, FALSE) /
+    row_plot("r_slope", g[1], "slope of r,\nshared size", FALSE, FALSE, FALSE) /
+    row_plot("r_slope", g[2], "slope of r,\nsize in G only", FALSE, FALSE, TRUE) +
+    plot_layout(guides = "collect") + plot_annotation(tag_levels = "A") &
+    theme(legend.position = "bottom", legend.box = "vertical", legend.spacing.y = unit(0, "pt")) & text &
+    guides(colour = guide_legend(nrow = 2), shape = guide_legend(nrow = 2))
+  fig[[4]] <- fig[[4]] + theme(axis.text.x = element_text(angle = 45, hjust = 1, vjust = 1))
+  fig
 }
-g <- names(dirs)
-f <- d[!is.na(d$flagged), ]
+
+# Main Figure 2: 5 core conditions x 5 models (Option 2)
+d_main <- d_all[d_all$panel %in% c("heritability", "individuals", "traits", "N = 150", "opposed") &
+                d_all$arm != "iw_small", ]
+fig_main <- make_prior_limits_grid(d_main, c("heritability", "individuals", "traits"), dodge_w = 0.55)
+ggsave(paste0(out, "prior_limits_two_designs.pdf"), fig_main, width = width, height = 6.3)
+
+# SI companion 1: size-vs-shape heritability diagnostic across all 7 conditions
+f <- d_all[!is.na(d_all$flagged), ]
 f <- aggregate(flagged ~ panel + x + design, f, mean)
-flags <- ggplot(f, aes(x, 100 * flagged, fill = design)) +
-  geom_hline(yintercept = 5, linetype = 2) +
-  geom_point(shape = 21, size = 2, position = position_dodge(0.5)) +
+fig_diag <- ggplot(f, aes(x, 100 * flagged, fill = design)) +
+  geom_hline(yintercept = 5, linetype = 2, colour = "grey35") +
+  geom_point(shape = 21, size = 2.2, position = position_dodge(0.5)) +
   facet_grid(cols = vars(panel), scales = "free_x", space = "free_x") +
   scale_fill_manual(values = c("white", "black")) +
   scale_x_discrete(labels = function(x) sub(".*\\|", "", x)) +
-  labs(x = NULL, y = "size and shape\ndiffer (%)", fill = NULL) + theme_bw() + no_strip +
-  theme(panel.grid.major.x = element_blank())
-figure <- row_plot("G_mse", g[1], "MSE of G,\nshared size", TRUE, TRUE, FALSE) /
-  row_plot("G_mse", g[2], "MSE of G,\nsize in G only", TRUE, FALSE, FALSE) /
-  row_plot("r_slope", g[1], "slope of r,\nshared size", FALSE, FALSE, FALSE) /
-  row_plot("r_slope", g[2], "slope of r,\nsize in G only", FALSE, FALSE, FALSE) /
-  flags +
-  plot_layout(guides = "collect") + plot_annotation(tag_levels = "A") &
-  theme(legend.position = "bottom", legend.box = "vertical", legend.spacing.y = unit(0, "pt")) & text &
-  guides(colour = guide_legend(nrow = 2), shape = guide_legend(nrow = 2))
-# vertical labels, set on the only panel that shows them
-figure[[5]] <- figure[[5]] + theme(axis.text.x = element_text(angle = 90, hjust = 1, vjust = 0.5))
-ggsave(paste0(out, "prior_limits_two_designs.pdf"), figure, width = width, height = 7.4)
+  scale_y_continuous(breaks = seq(0, 100, 25), limits = c(0, 100)) +
+  labs(x = NULL, y = "size and shape\ndiffer (%)", fill = NULL) + theme_bw() + text +
+  theme(panel.grid.major.x = element_blank(), legend.position = "bottom",
+        strip.text = element_text(size = 8.5), strip.clip = "off",
+        axis.text.x = element_text(angle = 45, hjust = 1, vjust = 1))
+ggsave(paste0(out, "prior_limits_diagnostic.pdf"), fig_diag, width = width, height = 2.9)
+
+# SI companion 2: integration and modules conditions with all 6 models (including V = 0.02 I)
+d_extra <- d_all[d_all$panel %in% c("integration", "modules"), ]
+fig_extra <- make_prior_limits_grid(d_extra, c("integration"), dodge_w = 0.65)
+ggsave(paste0(out, "prior_limits_extra.pdf"), fig_extra, width = 6.8, height = 6.1)

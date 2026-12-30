@@ -1,12 +1,13 @@
-# Package comparison: seven engines, six traits, twenty simulated data sets
+# Package comparison: eight engines, six traits, twenty simulated data sets
 #
 # Simulates six genetically correlated traits with a known G and E on a
 # five-generation pedigree of 500, then fits the same multivariate animal model
-# with stanimal, brms, MCMCglmm, BGLR (Bayesian) and sommer, ASReml-R and WOMBAT
-# (REML), and compares each estimate with the simulated truth. G and E are the
-# same in every replicate; each replicate draws its own pedigree, fixed-effect
-# design and data. Replicate 1 reproduces the single data set of earlier
-# versions of this script (seeds 1234 and 4321, samplers 20261109-20261111).
+# with four samplers (stanimal, brms, MCMCglmm and BGLR) and four REML engines
+# (stanimal's lmm_animal_reml(), sommer, ASReml-R and WOMBAT), and compares each
+# estimate with the simulated truth. G and E are the same in every replicate;
+# each replicate draws its own pedigree, fixed-effect design and data.
+# Replicate 1 reproduces the single data set of earlier versions of this script
+# (seeds 1234 and 4321, samplers 20261109-20261111).
 #
 # Per replicate and engine:
 #   - relative MSE of G, E, h2 and corrG against the truth;
@@ -33,6 +34,13 @@
 # inverse relationship and parameter files and reads its estimates. It needs
 # INDRI_SRC, a checkout of indri, and WOMBAT, the binary, and is skipped without
 # them. Only the run of the program is timed, with one thread.
+#
+# The REML fits of stanimal (engine "stanimal_reml") need stanimal 0.11.0 or
+# newer and run last, one at a time on one thread. Their time includes the
+# eigendecomposition of A, which is part of the call.
+#
+# Every engine has its own cache files, apart from the samplers and sommer, which
+# share one, so adding an engine does not rerun the others.
 #
 # Launch with OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1, so
 # that each chain uses one core.
@@ -448,6 +456,26 @@ fit_wombat <- function(r) {
   invisible(TRUE)
 }
 
+## REML with stanimal, for one replicate (run sequentially) ----------------------
+
+fit_stanimal_reml <- function(r) {
+  sim <- simulate_replicate(r)
+  design <- animal_design(reformulate(c("sex", "age"), response = response),
+                          sim$dat, pedigree = sim$ped)
+  time_reml <- system.time(
+    fit <- lmm_animal_reml(design$Y, design$X, design$A))
+  out <- compare(sim, "stanimal_reml", fit$G, fit$E,
+                 elapsed = time_reml[["elapsed"]])
+  out$rep <- r
+  # smallest eigenvalue of G relative to the largest: zero when G is singular
+  values <- eigen(fit$G, symmetric = TRUE, only.values = TRUE)$values
+  saveRDS(list(results = out, converged = fit$converged, loglik = fit$loglik,
+               eigen_ratio = min(values) / max(values), G = fit$G, E = fit$E,
+               version = as.character(packageVersion("stanimal"))),
+          rep_file(r, "stanimal_reml"))
+  invisible(TRUE)
+}
+
 ## Run ---------------------------------------------------------------------------
 
 reps <- seq_len(n_reps)
@@ -487,9 +515,10 @@ if (length(pending)) {
 
 has_asreml <- requireNamespace("asreml", quietly = TRUE)
 if (has_asreml) {
-  suppressMessages(library(asreml))
-  for (r in reps)
-    if (force || !file.exists(rep_file(r, "asreml"))) fit_asreml(r)
+  # loading asreml takes a licence seat, so only when there is something to fit
+  todo <- reps[force | !file.exists(vapply(reps, rep_file, "", what = "asreml"))]
+  if (length(todo)) suppressMessages(library(asreml))
+  for (r in todo) fit_asreml(r)
 } else {
   message("asreml is not installed; it is licensed and not on CRAN, so the ",
           "ASReml-R fits are skipped")
@@ -500,6 +529,15 @@ if (has_wombat) {
     if (force || !file.exists(rep_file(r, "wombat"))) fit_wombat(r)
 } else {
   message("WOMBAT or INDRI_SRC is not set, so the WOMBAT fits are skipped")
+}
+
+todo <- reps[force |
+               !file.exists(vapply(reps, rep_file, "", what = "stanimal_reml"))]
+if (length(todo)) {
+  # one untimed fit, so that loading compiled code is not in the first time
+  warm <- simulate_replicate(1L)
+  invisible(lmm_animal_reml(warm$Y, warm$X, warm$A))
+  for (r in todo) fit_stanimal_reml(r)
 }
 
 ## Tables ------------------------------------------------------------------------
@@ -519,6 +557,12 @@ if (all(file.exists(vapply(reps, rep_file, "", what = "wombat")))) {
       length(wombat), "replicates\n")
   rows <- rbind(rows, do.call(rbind, lapply(wombat, `[[`, "results")))
 }
+stanimal_reml <- lapply(reps, function(r) readRDS(rep_file(r, "stanimal_reml")))
+cat("stanimal REML converged in",
+    sum(vapply(stanimal_reml, `[[`, TRUE, "converged")), "of",
+    length(stanimal_reml), "replicates, with a singular G in",
+    sum(vapply(stanimal_reml, `[[`, 1, "eigen_ratio") < 1e-6), "\n")
+rows <- rbind(rows, do.call(rbind, lapply(stanimal_reml, `[[`, "results")))
 rows$ess_per_s <- rows$min_ess / rows$time_s
 stan_rate <- setNames(rows$ess_per_s[rows$engine == "stanimal"],
                       rows$rep[rows$engine == "stanimal"])
@@ -548,8 +592,8 @@ bglr_order <- vapply(cached, function(x)
 cat(sprintf("BGLR sample file vs reported Omega, largest max abs difference over replicates %.3g\n",
             max(bglr_order, na.rm = TRUE)))
 
-engines <- c("stanimal", "brms", "MCMCglmm", "BGLR", "sommer", "asreml",
-             "wombat")
+engines <- c("stanimal", "brms", "MCMCglmm", "BGLR", "stanimal_reml", "sommer",
+             "asreml", "wombat")
 engines <- engines[engines %in% rows$engine]
 summary_table <- do.call(rbind, lapply(engines, function(e) {
   d <- rows[rows$engine == e, ]
@@ -577,8 +621,15 @@ write.csv(summary_table, file.path(results_dir, "package_comparison.csv"),
 
 ver <- function(p) tryCatch(as.character(packageVersion(p)),
                              error = function(e) NA_character_)
+# Sampled fits read from the cache keep the version recorded when they were run.
+meta_file <- file.path(results_dir, "package_comparison_meta.csv")
+sampled_with <- if (length(pending) || !file.exists(meta_file))
+  ver("stanimal") else read.csv(meta_file)$stanimal
 meta <- data.frame(
-  stanimal = ver("stanimal"), cmdstan = cmdstanr::cmdstan_version(),
+  stanimal = sampled_with,
+  stanimal_reml = paste(unique(vapply(stanimal_reml, `[[`, "", "version")),
+                        collapse = ", "),
+  cmdstan = cmdstanr::cmdstan_version(),
   brms = ver("brms"), MCMCglmm = ver("MCMCglmm"), BGLR = ver("BGLR"),
   sommer = ver("sommer"), asreml = ver("asreml"),
   # the build date in the program's own banner
@@ -592,8 +643,7 @@ meta <- data.frame(
   seed = paste("pedigree 1234 + rep - 1; truth 4321; data 20261400 + rep",
                "(rep 1 continues the 4321 stream); samplers 20261109-20261111",
                "+ 1000 (rep - 1)"))
-write.csv(meta, file.path(results_dir, "package_comparison_meta.csv"),
-          row.names = FALSE)
+write.csv(meta, meta_file, row.names = FALSE)
 
 cat("\n", n_traits, " traits, ", meta$n_individuals, " individuals, ",
     n_reps, " replicates: median [min, max]\n", sep = "")

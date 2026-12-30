@@ -51,7 +51,7 @@ Rscript R/prior_limits.R --design G_only --reps 20 --parallel 100
 | `opossum_corrG_figure.R` | the figure of the genetic correlations, from the posterior means `opossum_figures.R` saves |
 | `opossum_size_shape_gap.R` | the heritabilities of size and shape in the opossum fits |
 | `opossum_timing16.R` | timing of the same analysis at 16 traits |
-| `package_comparison.R` | the same model in stanimal, brms, MCMCglmm, BGLR, sommer, ASReml-R and WOMBAT |
+| `package_comparison.R` | the same model in stanimal, brms, MCMCglmm, BGLR, sommer, ASReml-R and WOMBAT, and stanimal's REML fit |
 | `shortest_wall_time.R` | the wall times of the text, from two runs of the same fits, with the first in `R/results/first_run/` |
 | `eigengap_share.R` | how often the likelihood takes its fallback route |
 | `number_of_factors.R` | what `suggest_n_factors()` returns on the recovery replicates, and the prior of the communality; it fits no models |

@@ -3,7 +3,7 @@
 # The simulated fits with 600 individuals, the opossum fits and the package
 # comparison were run twice with the same seeds under stanimal 0.10.0, on a
 # shared machine (R/results/first_run/ and R/results/). The fits with 1,200 and
-# 2,400 individuals and those of WOMBAT were run once. The estimates of the two
+# 2,400 individuals, those of WOMBAT and the REML fits of stanimal were run once. The estimates of the two
 # runs are identical, and only the wall time differs, with the load of the
 # machine. A fit's wall time is therefore taken as the shorter of its two runs,
 # and every quantity of the text that depends on a wall time is recomputed here
@@ -21,7 +21,7 @@ put <- function(analysis, quantity, value)
 shorter <- function(file, key, time) {
   new <- read.csv(file.path("R/results", file))
   old <- read.csv(file.path("R/results/first_run", file))
-  # a fit without a first run (WOMBAT) keeps its only time
+  # a fit without a first run (WOMBAT, stanimal_reml) keeps its only time
   m <- merge(new, old[c(key, time)], by = key, suffixes = c("", ".first"), all.x = TRUE)
   stopifnot(nrow(m) == nrow(new))
   m[[time]] <- pmin(m[[time]], m[[paste0(time, ".first")]], na.rm = TRUE)

@@ -34,7 +34,7 @@
 
     <a class="navbar-brand me-2" href="index.html">stanimal</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.11.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.12.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -325,6 +325,7 @@ E = \Lambda\mathrm{diag}(1-h^2_{\text{factor}})\Lambda^\top + \mathrm{diag}(\Psi
 <span><span class="co"># ebv                # the first individuals, with standard errors and reliability</span></span>
 <span><span class="co"># ebv$values         # individuals x traits, on the response scale</span></span>
 <span><span class="co"># ebv$reliability    # 1 - Var(u | observed y) / (A_nn G_kk), between 0 and 1</span></span></code></pre></div>
+<p><code><a href="reference/breeding_values.html">breeding_values()</a></code> also takes a fit from <code><a href="reference/lmm_animal_reml.html">lmm_animal_reml()</a></code>. The predictions are then the usual BLUPs at the REML estimates, and their standard errors include the uncertainty of the fixed effects.</p>
 <p>The prediction is the conditional mean</p>
 <p><span class="math display">\[
 \hat u = (A \otimes G)\,V^{-1}(y - X\beta), \qquad V = A \otimes G + I \otimes E,
@@ -531,7 +532,7 @@ E = \Lambda\mathrm{diag}(1-h^2_{\text{factor}})\Lambda^\top + \mathrm{diag}(\Psi
 <div class="section level3">
 <h3 id="reml">REML<a class="anchor" aria-label="anchor" href="#reml"></a>
 </h3>
-<p><code>lmm_animal_reml(Y, X, A)</code> fits the multivariate animal model by restricted maximum likelihood, with the compiled solver of <a href="https://diogro.github.io/indri/" class="external-link">indri</a>. It has no priors and returns point estimates (<code>fit$G</code>, <code>fit$E</code>, <code>fit$h2</code>, <code>fit$beta</code>) with approximate standard errors for <code>G</code>, usually in well under a second for a few traits. It accepts gaps in <code>Y</code>. With weak data the REML <code>G</code> can be singular, with genetic correlations at or near -1 and 1, which is where the priors of <code><a href="reference/lmm_animal.html">lmm_animal()</a></code> matter most. See the <a href="https://diogro.github.io/stanimal/articles/reml.html">REML article</a>.</p>
+<p><code>lmm_animal_reml(Y, X, A)</code> fits the multivariate animal model by restricted maximum likelihood, with the compiled solver of <a href="https://diogro.github.io/indri/" class="external-link">indri</a>. It has no priors and returns point estimates (<code>fit$G</code>, <code>fit$E</code>, <code>fit$h2</code>, <code>fit$beta</code>) with approximate standard errors for <code>G</code>, usually in well under a second for a few traits. It accepts gaps in <code>Y</code>, and <code>breeding_values(fit)</code> gives the BLUPs. With weak data the REML <code>G</code> can be singular, with genetic correlations at or near -1 and 1, which is where the priors of <code><a href="reference/lmm_animal.html">lmm_animal()</a></code> matter most. See the <a href="https://diogro.github.io/stanimal/articles/reml.html">REML article</a>.</p>
 </div>
 <div class="section level3">
 <h3 id="laplace-approximation">Laplace approximation<a class="anchor" aria-label="anchor" href="#laplace-approximation"></a>

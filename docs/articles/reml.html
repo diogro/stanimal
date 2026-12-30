@@ -31,7 +31,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">stanimal</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.11.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.12.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -201,7 +201,7 @@ the average information matrix.</p>
 <span><span class="co">#&gt; tail   -1 -0.2</span></span>
 <span><span class="co">#&gt; beak    0  0.3</span></span></code></pre></div>
 <p>There are no draws, so <code><a href="../reference/fit_draws.html">fit_draws()</a></code> and the other
-functions that read a posterior refuse the fit.
+functions that need them refuse the fit.
 <code>plot_corr(fit$corrG)</code> works, because it takes a matrix.</p>
 </div>
 <div class="section level2">
@@ -220,12 +220,41 @@ used, and the likelihood is exactly that of the observed records.</p>
 <span><span class="co">#&gt; beak 0.13 0.12 0.37</span></span></code></pre></div>
 </div>
 <div class="section level2">
+<h2 id="breeding-values">Breeding values<a class="anchor" aria-label="anchor" href="#breeding-values"></a>
+</h2>
+<p><code><a href="../reference/breeding_values.html">breeding_values()</a></code> predicts the additive genetic value of
+each individual, as a deviation from the fixed effects. For a REML fit
+these are the usual BLUPs. The standard errors are square roots of
+prediction error variances, which include the uncertainty of the fixed
+effects but not that of <code>G</code> and <code>E</code>. An individual
+with missing records is predicted from its other traits and its
+relatives.</p>
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">ebv</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/breeding_values.html">breeding_values</a></span><span class="op">(</span><span class="va">fit_gaps</span><span class="op">)</span></span>
+<span><span class="va">ebv</span></span>
+<span><span class="co">#&gt; &lt;stanimal_breeding_values&gt; 500 individual(s), 3 trait(s), BLUP</span></span>
+<span><span class="co">#&gt; G and E at their REML estimates, beta by GLS; reliability is 1 - PEV / (A_nn G_kk)</span></span>
+<span><span class="co">#&gt;  individual trait  value    se reliability</span></span>
+<span><span class="co">#&gt;           1  wing  0.160 0.568       0.583</span></span>
+<span><span class="co">#&gt;           2  wing  0.456 0.568       0.583</span></span>
+<span><span class="co">#&gt;           3  wing -0.117 0.567       0.584</span></span>
+<span><span class="co">#&gt;           4  wing  0.322 0.734       0.302</span></span>
+<span><span class="co">#&gt;           1  tail -0.387 0.481       0.456</span></span>
+<span><span class="co">#&gt;           2  tail -0.749 0.481       0.456</span></span>
+<span><span class="co">#&gt;           3  tail -0.827 0.481       0.456</span></span>
+<span><span class="co">#&gt;           4  tail -0.584 0.484       0.448</span></span>
+<span><span class="co">#&gt;           1  beak  0.181 0.456       0.430</span></span>
+<span><span class="co">#&gt;           2  beak  0.278 0.456       0.430</span></span>
+<span><span class="co">#&gt;           3  beak  0.172 0.456       0.430</span></span>
+<span><span class="co">#&gt;           4  beak  0.414 0.460       0.421</span></span></code></pre></div>
+</div>
+<div class="section level2">
 <h2 id="many-fits-on-one-relationship-matrix">Many fits on one relationship matrix<a class="anchor" aria-label="anchor" href="#many-fits-on-one-relationship-matrix"></a>
 </h2>
 <p>Nearly all the time of a small fit goes into the eigendecomposition
 of <code>A</code>. Compute it once when fitting several sets of traits
 on the same individuals.</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">e</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/eigen.html" class="external-link">eigen</a></span><span class="op">(</span><span class="va">sim</span><span class="op">$</span><span class="va">A</span>, symmetric <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="va">eigen_A</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>Q <span class="op">=</span> <span class="va">e</span><span class="op">$</span><span class="va">vectors</span>, lambda <span class="op">=</span> <span class="va">e</span><span class="op">$</span><span class="va">values</span><span class="op">)</span></span>
 <span><span class="va">fit_pair</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/lmm_animal_reml.html">lmm_animal_reml</a></span><span class="op">(</span><span class="va">sim</span><span class="op">$</span><span class="va">Y</span><span class="op">[</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">2</span><span class="op">]</span>, <span class="va">sim</span><span class="op">$</span><span class="va">X</span>, <span class="va">sim</span><span class="op">$</span><span class="va">A</span>, eigen_A <span class="op">=</span> <span class="va">eigen_A</span><span class="op">)</span></span>
@@ -241,7 +270,7 @@ to regularize it. With few individuals the estimate can be singular: a
 genetic variance of zero, or a genetic correlation of -1 or 1. Here the
 wing and tail are simulated 200 times with 100 individuals, at a true
 genetic correlation of 0.55.</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">small</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">vapply</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">200</span>, <span class="kw">function</span><span class="op">(</span><span class="va">i</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">s</span> <span class="op">&lt;-</span> <span class="fu">simulate_families</span><span class="op">(</span>n_fam <span class="op">=</span> <span class="fl">20</span>, size <span class="op">=</span> <span class="fl">5</span><span class="op">)</span></span>
 <span>  <span class="va">f</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/lmm_animal_reml.html">lmm_animal_reml</a></span><span class="op">(</span><span class="va">s</span><span class="op">$</span><span class="va">Y</span><span class="op">[</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">2</span><span class="op">]</span>, <span class="va">s</span><span class="op">$</span><span class="va">X</span>, <span class="va">s</span><span class="op">$</span><span class="va">A</span><span class="op">)</span></span>
@@ -253,7 +282,7 @@ genetic correlation of 0.55.</p>
 <span>  at_plus_or_minus_1 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">rG</span><span class="op">)</span> <span class="op">&gt;</span> <span class="fl">0.999</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;          converged      zero_variance at_plus_or_minus_1 </span></span>
 <span><span class="co">#&gt;               1.00               0.00               0.13</span></span></code></pre></div>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/hist.html" class="external-link">hist</a></span><span class="op">(</span><span class="va">rG</span>, breaks <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="op">-</span><span class="fl">1.0001</span>, <span class="fl">1.0001</span>, length.out <span class="op">=</span> <span class="fl">41</span><span class="op">)</span>, col <span class="op">=</span> <span class="st">"#2e5878"</span>,</span>
 <span>     border <span class="op">=</span> <span class="st">"white"</span>, main <span class="op">=</span> <span class="cn">NULL</span>, xlab <span class="op">=</span> <span class="st">"REML genetic correlation"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/abline.html" class="external-link">abline</a></span><span class="op">(</span>v <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/cor.html" class="external-link">cov2cor</a></span><span class="op">(</span><span class="va">G</span><span class="op">)</span><span class="op">[</span><span class="fl">1</span>, <span class="fl">2</span><span class="op">]</span>, lwd <span class="op">=</span> <span class="fl">2</span>, lty <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span></code></pre></div>

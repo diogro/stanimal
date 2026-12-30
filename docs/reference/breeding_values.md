@@ -22,7 +22,9 @@ print(x, n = 4L, ...)
 - fit:
 
   A fit from
-  [`lmm_animal`](https://diogro.github.io/stanimal/reference/lmm_animal.md).
+  [`lmm_animal`](https://diogro.github.io/stanimal/reference/lmm_animal.md)
+  or
+  [`lmm_animal_reml`](https://diogro.github.io/stanimal/reference/lmm_animal_reml.md).
 
 - se:
 
@@ -32,7 +34,7 @@ print(x, n = 4L, ...)
 - ndraws:
 
   Number of completed datasets to average over when the response had
-  missing values; ignored when it is complete.
+  missing values; ignored when it is complete, and for REML fits.
 
 - seed:
 
@@ -81,9 +83,7 @@ share of the individual's prior additive variance (which is
 \\A\_{nn}G\_{kk}\\, larger than \\G\_{kk}\\ for an inbred individual)
 that the prediction accounts for, between 0 and 1. A value near 1 means
 the individual's relatives and its own records pin its breeding value
-down; near 0 means the prediction is close to the population mean. These
-are the usual BLUP quantities, so they are directly comparable with what
-a classical animal-model program reports.
+down; near 0 means the prediction is close to the population mean.
 
 Predictions are deviations from the fixed effects, so they are on the
 scale of the trait and can be read as "this individual is above or below
@@ -103,6 +103,20 @@ full posterior uncertainty. Computing them with \\m\\ gaps requires a
 dense \\m\\ by \\m\\ matrix and its Cholesky factorization; use
 `se = FALSE` to skip this cost when only predictions are needed.
 
+For a fit from
+[`lmm_animal_reml`](https://diogro.github.io/stanimal/reference/lmm_animal_reml.md)
+the predictions are the usual BLUPs, at the REML estimates of `G` and
+`E` and the generalized least squares estimate of `beta`. Three things
+differ. Missing records need no imputation: the predictions condition on
+the observed ones exactly, so `ndraws` and `seed` are ignored. `se` is
+the square root of the prediction error variance, which includes the
+uncertainty of `beta`, as REML programs report it; the standard errors
+of
+[`lmm_animal`](https://diogro.github.io/stanimal/reference/lmm_animal.md)
+fits take `beta` as known and are a little smaller. And `reliability` is
+`NA` for a trait whose genetic variance is estimated as zero, for which
+every prediction is zero.
+
 Because `A` enters through its eigendecomposition, this is also a direct
 check on a fit: with `A` equal to the identity the predictions are
 ordinary ridge shrinkage of each individual's own residual, and with
@@ -111,6 +125,7 @@ relatedness they borrow from relatives.
 ## See also
 
 [`lmm_animal`](https://diogro.github.io/stanimal/reference/lmm_animal.md),
+[`lmm_animal_reml`](https://diogro.github.io/stanimal/reference/lmm_animal_reml.md),
 [`imputed_data`](https://diogro.github.io/stanimal/reference/imputed_data.md),
 [`draws_mean`](https://diogro.github.io/stanimal/reference/draws_mean.md)
 

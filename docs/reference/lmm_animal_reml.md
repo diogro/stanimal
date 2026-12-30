@@ -74,7 +74,8 @@ An object of class `stanimal_reml`, a list with
 
 - `call` the matched call.
 
-There are no draws, so
+[`breeding_values`](https://diogro.github.io/stanimal/reference/breeding_values.md)
+predicts the breeding values from it. There are no draws, so
 [`fit_draws`](https://diogro.github.io/stanimal/reference/fit_draws.md)
 and the other functions that read a posterior refuse it.
 
@@ -100,7 +101,8 @@ same `Y` and `X`. Programs differ in the constants they drop from it.
 ## See also
 
 [`lmm_animal`](https://diogro.github.io/stanimal/reference/lmm_animal.md),
-[`lmm_animal_gibbs`](https://diogro.github.io/stanimal/reference/lmm_animal_gibbs.md)
+[`lmm_animal_gibbs`](https://diogro.github.io/stanimal/reference/lmm_animal_gibbs.md),
+[`breeding_values`](https://diogro.github.io/stanimal/reference/breeding_values.md)
 
 ## Examples
 
@@ -133,4 +135,16 @@ fit$G_se
 #>           wing      tail
 #> wing 0.3556539 0.2625773
 #> tail 0.2625773 0.3501762
+breeding_values(fit)
+#> <stanimal_breeding_values> 200 individual(s), 2 trait(s), BLUP
+#> G and E at their REML estimates, beta by GLS; reliability is 1 - PEV / (A_nn G_kk)
+#>  individual trait  value    se reliability
+#>           1  wing  0.128 0.639       0.533
+#>           2  wing  0.755 0.639       0.533
+#>           3  wing -0.183 0.639       0.533
+#>           4  wing  0.306 0.639       0.533
+#>           1  tail  0.319 0.631       0.490
+#>           2  tail  1.108 0.631       0.490
+#>           3  tail  0.527 0.631       0.490
+#>           4  tail  0.709 0.631       0.490
 ```

@@ -221,6 +221,15 @@ are refused). With gaps, point predictions plug in posterior-mean
 imputations and SE/reliability factorize a dense `m × m` matrix
 (`se = FALSE` skips it).
 
+[`lmm_animal_reml()`](https://diogro.github.io/stanimal/reference/lmm_animal_reml.md)
+fits are accepted too and give the usual BLUPs at the REML estimates.
+Gaps are conditioned on exactly, with no imputation (`ndraws` and `seed`
+are ignored). `se` is the square root of the prediction error variance,
+including the uncertainty of `beta`, so it is slightly larger than for
+[`lmm_animal()`](https://diogro.github.io/stanimal/reference/lmm_animal.md)
+fits, which take `beta` as known. `reliability` is `NA` for a trait with
+zero estimated genetic variance.
+
 ## Choosing the model
 
 - **Residual structure.** Default `"unstructured"` fits a full `E`.
@@ -272,7 +281,9 @@ imputations and SE/reliability factorize a dense `m × m` matrix
   and `E` (indri’s solver, no Stan). It returns a list of matrices on
   the scale of `Y` (`G`, `E`, `P`, `corrG`, `h2`, `beta`, `G_se`,
   `G_vcov`, `loglik`, `converged`), not draws, so draw-based tools
-  refuse it. Gaps in `Y` are handled exactly, at some cost in time (1.4
+  refuse it;
+  [`breeding_values()`](https://diogro.github.io/stanimal/reference/breeding_values.md)
+  accepts it. Gaps in `Y` are handled exactly, at some cost in time (1.4
   s with 1000 gaps in 500 individuals by 5 traits, against 0.01 s
   without). Estimates of `G` on the boundary (correlations of ±1, zero
   variances) occur with weak data, and `G_se` is not reliable there. See

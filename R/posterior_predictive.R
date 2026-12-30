@@ -20,7 +20,8 @@ utils::globalVariables("replicated")
   data <- attr(fit, "stanimal_data")
   if (is.null(data))
     stop("this fit does not carry the data it was fitted to, so ", what, ". ",
-         "Fits from `lmm_animal()` and `lm_phen_cov()` do; ",
+         "Fits from `lmm_animal()`, `lmm_animal_reml()` and `lm_phen_cov()` ",
+         "do; ",
          "`lmm_animal_gibbs()` and other objects do not.", call. = FALSE)
   data
 }

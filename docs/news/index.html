@@ -13,7 +13,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">stanimal</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.11.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.12.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -71,6 +71,11 @@
       <small>Source: <a href="https://github.com/diogro/stanimal/blob/HEAD/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.12.0" id="stanimal-0120">stanimal 0.12.0<a class="anchor" aria-label="anchor" href="#stanimal-0120"></a></h2>
+<ul><li>
+<code><a href="../reference/breeding_values.html">breeding_values()</a></code> accepts fits from <code><a href="../reference/lmm_animal_reml.html">lmm_animal_reml()</a></code> and returns the BLUPs at the REML estimates. Missing records are conditioned on exactly, without imputation, and the standard errors are those of the mixed model equations, which include the uncertainty of the fixed effects. REML fits now carry the data they were fitted to, so refit objects saved with 0.11.0.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.11.0" id="stanimal-0110">stanimal 0.11.0<a class="anchor" aria-label="anchor" href="#stanimal-0110"></a></h2>
 <ul><li>New <code><a href="../reference/lmm_animal_reml.html">lmm_animal_reml()</a></code> fits the univariate or multivariate animal model by REML, with the compiled solver of the indri package. It returns <code>G</code>, <code>E</code>, heritabilities, fixed effects and approximate standard errors of <code>G</code>, takes incomplete records, and accepts <code>eigen_A</code>. It needs neither CmdStan nor rstan. The package now contains C++ code, so installing it from source needs a C++ compiler, as CmdStan already did.</li>

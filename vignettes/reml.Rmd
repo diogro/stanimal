@@ -112,8 +112,8 @@ round(fit$beta, 2); t(sim$B)
 #> beak    0  0.3
 ```
 
-There are no draws, so `fit_draws()` and the other functions that read a
-posterior refuse the fit. `plot_corr(fit$corrG)` works, because it takes a
+There are no draws, so `fit_draws()` and the other functions that need them
+refuse the fit. `plot_corr(fit$corrG)` works, because it takes a
 matrix.
 
 ## Missing records
@@ -131,6 +131,35 @@ round(fit_gaps$G, 2)
 #> wing 0.77 0.12 0.13
 #> tail 0.12 0.42 0.12
 #> beak 0.13 0.12 0.37
+```
+
+## Breeding values
+
+`breeding_values()` predicts the additive genetic value of each individual, as a
+deviation from the fixed effects. For a REML fit these are the usual BLUPs. The
+standard errors are square roots of prediction error variances, which include
+the uncertainty of the fixed effects but not that of `G` and `E`. An individual
+with missing records is predicted from its other traits and its relatives.
+
+
+``` r
+ebv <- breeding_values(fit_gaps)
+ebv
+#> <stanimal_breeding_values> 500 individual(s), 3 trait(s), BLUP
+#> G and E at their REML estimates, beta by GLS; reliability is 1 - PEV / (A_nn G_kk)
+#>  individual trait  value    se reliability
+#>           1  wing  0.160 0.568       0.583
+#>           2  wing  0.456 0.568       0.583
+#>           3  wing -0.117 0.567       0.584
+#>           4  wing  0.322 0.734       0.302
+#>           1  tail -0.387 0.481       0.456
+#>           2  tail -0.749 0.481       0.456
+#>           3  tail -0.827 0.481       0.456
+#>           4  tail -0.584 0.484       0.448
+#>           1  beak  0.181 0.456       0.430
+#>           2  beak  0.278 0.456       0.430
+#>           3  beak  0.172 0.456       0.430
+#>           4  beak  0.414 0.460       0.421
 ```
 
 ## Many fits on one relationship matrix

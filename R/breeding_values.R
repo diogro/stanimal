@@ -39,8 +39,14 @@
 # built from. In the rotated basis this is block diagonal, one k x k block per
 # record, and the marginal variance of individual n comes back by the same
 # rotation: Var(u[n, k]) = sum_i Q[n, i]^2 * Var(u_rot[i, k]).
+#
+# With `estimated_beta`, beta is taken to be the generalized least squares
+# estimate, and the variance is that of the prediction error, u_hat - u, which
+# includes the error of beta: the prediction error variance of the mixed model
+# equations.
 .conditional_breeding_values <- function(Y, X, A, G, E, beta, se = TRUE,
-                                         missing = NULL) {
+                                         missing = NULL,
+                                         estimated_beta = FALSE) {
   n <- nrow(Y)
   k <- ncol(Y)
   traits <- colnames(Y) %||% paste0("trait", seq_len(k))
@@ -57,8 +63,9 @@
   u_rot <- matrix(0, n, k)
   variance <- if (se) matrix(0, n, k) else NULL
   has_gaps <- se && !is.null(missing) && any(missing)
-  inverse <- if (has_gaps) array(0, c(n, k, k)) else NULL
-  gains <- if (has_gaps) array(0, c(n, k, k)) else NULL
+  estimated <- has_gaps || (se && estimated_beta)
+  inverse <- if (estimated) array(0, c(n, k, k)) else NULL
+  gains <- if (estimated) array(0, c(n, k, k)) else NULL
   for (i in seq_len(n)) {
     # lambda_i G + E is positive definite whenever E is, which every model
     # guarantees: s_E > 0 times a correlation matrix, or s_E > 0 diagonal.
@@ -70,7 +77,7 @@
     if (se) {
       conditional <- lambda[i] * G - gain %*% precision %*% t(gain)
       variance[i, ] <- diag(conditional)
-      if (has_gaps) {
+      if (estimated) {
         inverse[i, , ] <- solve(precision)
         gains[i, , ] <- gain
       }
@@ -84,8 +91,20 @@
 
   # The marginal variance of each prediction, rotating the per-record blocks
   marginal <- (Q^2) %*% variance
-  if (has_gaps)
-    marginal <- marginal + .missing_breeding_variance(Q, inverse, gains, missing)
+  if (estimated) {
+    gaps <- if (has_gaps) which(missing, arr.ind = TRUE) else
+      matrix(integer(), 0L, 2L)
+    vectors <- t(Q[gaps[, 1L], , drop = FALSE])
+    trait <- gaps[, 2L]
+    if (estimated_beta) {
+      # any basis of X gives the same variance, and this one is well scaled
+      design <- crossprod(Q, qr.Q(qr(X)))
+      vectors <- cbind(vectors, design[, rep(seq_len(ncol(X)), k)])
+      trait <- c(trait, rep(seq_len(k), each = ncol(X)))
+    }
+    marginal <- marginal +
+      .estimated_breeding_variance(Q, inverse, gains, vectors, trait)
+  }
   standard_error <- sqrt(pmax(marginal, 0))
   dimnames(standard_error) <- list(individuals, traits)
   # the prior variance of individual n is A[n, n] * G[k, k], not G[k, k]
@@ -97,18 +116,21 @@
   list(values = values, se = standard_error, reliability = reliability)
 }
 
-# Var(u | y_obs) adds the variance of E[u | y_complete] over the missing
-# responses. Their conditional precision is the missing block of V^-1.
-.missing_breeding_variance <- function(Q, inverse, gains, missing) {
+# The variance that estimating part of the response adds to the predictions.
+# Column c of the design of what is estimated is the rotated vector
+# `weights[, c]` in trait `trait[c]`. For a missing response it is the rotated
+# indicator of its individual: Var(u | y_obs) adds the variance of
+# E[u | y_complete] over the missing responses, whose conditional precision is
+# the missing block of V^-1. Fixed effects enter in the same way, with their
+# generalized least squares precision X'V^-1 X.
+.estimated_breeding_variance <- function(Q, inverse, gains, weights, trait) {
   n <- nrow(Q)
-  k <- ncol(missing)
-  gaps <- which(missing, arr.ind = TRUE)
-  m <- nrow(gaps)
-  weights <- t(Q[gaps[, 1L], , drop = FALSE])
+  k <- dim(inverse)[2L]
+  m <- length(trait)
   precision <- matrix(0, m, m)
   for (a in seq_len(k)) for (b in seq_len(k)) {
-    ia <- which(gaps[, 2L] == a)
-    ib <- which(gaps[, 2L] == b)
+    ia <- which(trait == a)
+    ib <- which(trait == b)
     if (!length(ia) || !length(ib)) next
     precision[ia, ib] <- crossprod(weights[, ia, drop = FALSE],
                                    weights[, ib, drop = FALSE] * inverse[, a, b])
@@ -119,7 +141,7 @@
   for (a in seq_len(k)) {
     coefficients <- matrix(0, n, m)
     for (b in seq_len(k)) {
-      ib <- which(gaps[, 2L] == b)
+      ib <- which(trait == b)
       if (length(ib))
         coefficients[, ib] <- weights[, ib, drop = FALSE] * gains[, a, b]
     }
@@ -151,11 +173,12 @@
 #'   predictions use posterior imputations and are an approximation at those
 #'   plug-in parameters.
 #'
-#' @param fit A fit from \code{\link{lmm_animal}}.
+#' @param fit A fit from \code{\link{lmm_animal}} or
+#'   \code{\link{lmm_animal_reml}}.
 #' @param se Logical: also report the conditional standard error of each
 #'   prediction and its reliability. Default \code{TRUE}.
 #' @param ndraws Number of completed datasets to average over when the response
-#'   had missing values; ignored when it is complete.
+#'   had missing values; ignored when it is complete, and for REML fits.
 #' @param seed Optional seed for those completions, so that a run is
 #'   reproducible. The sampler's seed does not cover this step.
 #' @return An object of class \code{stanimal_breeding_values}: a list with
@@ -183,8 +206,7 @@
 #'   \eqn{A_{nn}G_{kk}}, larger than \eqn{G_{kk}} for an inbred individual) that the prediction accounts for,
 #'   between 0 and 1. A value near 1 means the individual's relatives and its own
 #'   records pin its breeding value down; near 0 means the prediction is close to
-#'   the population mean. These are the usual BLUP quantities, so they are
-#'   directly comparable with what a classical animal-model program reports.
+#'   the population mean.
 #'
 #'   Predictions are deviations from the fixed effects, so they are on the scale
 #'   of the trait and can be read as "this individual is above or below the mean
@@ -204,11 +226,23 @@
 #'   matrix and its Cholesky factorization; use \code{se = FALSE} to skip this
 #'   cost when only predictions are needed.
 #'
+#'   For a fit from \code{\link{lmm_animal_reml}} the predictions are the usual
+#'   BLUPs, at the REML estimates of \code{G} and \code{E} and the generalized
+#'   least squares estimate of \code{beta}. Three things differ. Missing
+#'   records need no imputation: the predictions condition on the observed ones
+#'   exactly, so \code{ndraws} and \code{seed} are ignored. \code{se} is the
+#'   square root of the prediction error variance, which includes the
+#'   uncertainty of \code{beta}, as REML programs report it; the standard errors
+#'   of \code{\link{lmm_animal}} fits take \code{beta} as known and are a little
+#'   smaller. And \code{reliability} is \code{NA} for a trait whose genetic
+#'   variance is estimated as zero, for which every prediction is zero.
+#'
 #'   Because \code{A} enters through its eigendecomposition, this is also a
 #'   direct check on a fit: with \code{A} equal to the identity the predictions
 #'   are ordinary ridge shrinkage of each individual's own residual, and with
 #'   relatedness they borrow from relatives.
-#' @seealso \code{\link{lmm_animal}}, \code{\link{imputed_data}},
+#' @seealso \code{\link{lmm_animal}}, \code{\link{lmm_animal_reml}},
+#'   \code{\link{imputed_data}},
 #'   \code{\link{draws_mean}}
 #' @examples
 #' \dontrun{
@@ -231,6 +265,9 @@ breeding_values <- function(fit, se = TRUE, ndraws = 100, seed = NULL) {
     stop("`breeding_values()` needs an animal model: `lm_phen_cov()` has no ",
          "genetic component, so there is no breeding value to predict.",
          call. = FALSE)
+
+  if (inherits(fit, "stanimal_reml"))
+    return(.reml_breeding_values(fit, data, se))
 
   Y <- data$Y
   n <- nrow(Y)
@@ -277,6 +314,22 @@ breeding_values <- function(fit, se = TRUE, ndraws = 100, seed = NULL) {
             class = "stanimal_breeding_values")
 }
 
+# BLUPs at the REML estimates. The gaps hold their expected values given the
+# observed records, so the predictions condition on those exactly.
+.reml_breeding_values <- function(fit, data, se) {
+  predicted <- .conditional_breeding_values(
+    data$Y_completed, data$X, data$A, fit$G, fit$E, fit$beta, se = se,
+    missing = is.na(data$Y), estimated_beta = TRUE)
+  traits <- rownames(fit$G)
+  if (se) # a ratio of two zeros
+    predicted$reliability[, is.na(diag(fit$corrG))] <- NA
+  structure(list(values = predicted$values, se = predicted$se,
+                 reliability = predicted$reliability, G = fit$G, E = fit$E,
+                 traits = traits, individuals = rownames(predicted$values),
+                 method = "REML"),
+            class = "stanimal_breeding_values")
+}
+
 #' @rdname breeding_values
 #' @param x An object from \code{breeding_values()}.
 #' @param n Number of individuals to show. Default 4.
@@ -286,11 +339,18 @@ print.stanimal_breeding_values <- function(x, n = 4L, ...) {
   values <- x$values
   n <- min(as.integer(n), nrow(values))
   cat("<stanimal_breeding_values>", nrow(values), "individual(s),",
-      ncol(values), "trait(s), empirical Bayes\n")
+      ncol(values), "trait(s),",
+      if (identical(x$method, "REML")) "BLUP\n" else "empirical Bayes\n")
+  plug_in <- if (identical(x$method, "REML"))
+    "G and E at their REML estimates, beta by GLS; " else
+      "G, E and beta at their posterior means; "
   if (is.null(x$reliability))
-    cat("G, E and beta at their posterior means; no standard errors requested\n")
+    cat(plug_in, "no standard errors requested\n", sep = "")
+  else if (identical(x$method, "REML"))
+    cat(plug_in, "reliability is 1 - PEV / (A_nn G_kk)\n", sep = "")
   else
-    cat("G, E and beta at their posterior means; reliability is 1 - Var(u | observed y) / (A_nn G_kk)\n")
+    cat(plug_in, "reliability is 1 - Var(u | observed y) / (A_nn G_kk)\n",
+        sep = "")
 
   selected <- seq_len(n)
   out <- data.frame(

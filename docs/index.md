@@ -543,6 +543,12 @@ predicts them from the fitted covariance:
 # ebv$reliability    # 1 - Var(u | observed y) / (A_nn G_kk), between 0 and 1
 ```
 
+[`breeding_values()`](https://diogro.github.io/stanimal/reference/breeding_values.md)
+also takes a fit from
+[`lmm_animal_reml()`](https://diogro.github.io/stanimal/reference/lmm_animal_reml.md).
+The predictions are then the usual BLUPs at the REML estimates, and
+their standard errors include the uncertainty of the fixed effects.
+
 The prediction is the conditional mean
 
 \\ \hat u = (A \otimes G)\\V^{-1}(y - X\beta), \qquad V = A \otimes G +
@@ -1029,9 +1035,9 @@ restricted maximum likelihood, with the compiled solver of
 [indri](https://diogro.github.io/indri/). It has no priors and returns
 point estimates (`fit$G`, `fit$E`, `fit$h2`, `fit$beta`) with
 approximate standard errors for `G`, usually in well under a second for
-a few traits. It accepts gaps in `Y`. With weak data the REML `G` can be
-singular, with genetic correlations at or near -1 and 1, which is where
-the priors of
+a few traits. It accepts gaps in `Y`, and `breeding_values(fit)` gives
+the BLUPs. With weak data the REML `G` can be singular, with genetic
+correlations at or near -1 and 1, which is where the priors of
 [`lmm_animal()`](https://diogro.github.io/stanimal/reference/lmm_animal.md)
 matter most. See the [REML
 article](https://diogro.github.io/stanimal/articles/reml.html).

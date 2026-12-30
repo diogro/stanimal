@@ -58,8 +58,9 @@
 #'       \code{A}.
 #'     \item \code{call} the matched call.
 #'   }
-#'   There are no draws, so \code{\link{fit_draws}} and the other functions that
-#'   read a posterior refuse it.
+#'   \code{\link{breeding_values}} predicts the breeding values from it. There
+#'   are no draws, so \code{\link{fit_draws}} and the other functions that read
+#'   a posterior refuse it.
 #' @details The model is the one of \code{\link{lmm_animal}} with unstructured
 #'   \code{G} and \code{E}, without its priors. Both matrices are kept positive
 #'   semidefinite, so with weak data the estimate of \code{G} can be singular,
@@ -74,7 +75,8 @@
 #'
 #'   Restricted log-likelihoods can be compared only between fits with the same
 #'   \code{Y} and \code{X}. Programs differ in the constants they drop from it.
-#' @seealso \code{\link{lmm_animal}}, \code{\link{lmm_animal_gibbs}}
+#' @seealso \code{\link{lmm_animal}}, \code{\link{lmm_animal_gibbs}},
+#'   \code{\link{breeding_values}}
 #' @examples
 #' set.seed(1)
 #' A <- kronecker(diag(40), matrix(0.5, 5, 5) + diag(0.5, 5))
@@ -85,6 +87,7 @@
 #' fit <- lmm_animal_reml(Y, A = A)
 #' fit
 #' fit$G_se
+#' breeding_values(fit)
 #' @useDynLib stanimal, .registration = TRUE, .fixes = "C_"
 #' @export
 lmm_animal_reml <- function(Y, X = NULL, A, eigen_A = NULL, max_iter = 200) {
@@ -115,8 +118,8 @@ lmm_animal_reml <- function(Y, X = NULL, A, eigen_A = NULL, max_iter = 200) {
   }
   G <- square(fit$cov[[1L]] * scales)
   E <- square(fit$cov[[2L]] * scales)
-  B <- .reml_beta(data$solver, fit$cov[[1L]], fit$cov[[2L]])
-  beta <- t(backsolve(data$x_root, B)) * data$y_scale
+  fixed <- .reml_fixed(data$solver, fit$cov[[1L]], fit$cov[[2L]])
+  beta <- t(backsolve(data$x_root, fixed$beta)) * data$y_scale
   dimnames(beta) <- list(y_names, x_names)
 
   G_se <- G_vcov <- NULL
@@ -135,6 +138,12 @@ lmm_animal_reml <- function(Y, X = NULL, A, eigen_A = NULL, max_iter = 200) {
   loglik <- -fit$value - 0.5 * sum(df) * log(2 * pi) -
     sum(df * log(data$y_scale)) - k * sum(log(abs(diag(data$x_root))))
 
+  # The zero standing in each gap, less its estimated effect, is the expected
+  # record given the observed ones; breeding_values() predicts from these.
+  Y_completed <- YX$Y
+  gaps <- YX$missing$miss == 1L
+  Y_completed[gaps] <- (-fixed$gaps * data$y_scale[data$solver$gap_trait])
+
   # A variance this small is zero to the optimizer, and its correlations noise.
   sd_G <- sqrt(diag(G))
   sd_G[diag(fit$cov[[1L]]) < 1e-8] <- NA
@@ -145,7 +154,9 @@ lmm_animal_reml <- function(Y, X = NULL, A, eigen_A = NULL, max_iter = 200) {
          beta = beta, G_se = G_se, G_vcov = G_vcov, loglik = loglik,
          converged = fit$converged, iterations = fit$iterations,
          elapsed = proc.time()[["elapsed"]] - started, call = call),
-    class = "stanimal_reml")
+    class = "stanimal_reml",
+    stanimal_data = list(family = "animal", Y = YX$Y_raw, X = YX$X,
+                         A = relationship$A, Y_completed = Y_completed))
 }
 
 #' @export
@@ -240,10 +251,11 @@ print.stanimal_reml <- function(x, digits = 3, ...) {
     (weights[r, 1L] * products[[1L]] + weights[r, 2L] * products[[2L]]) * scale)
 }
 
-# Generalized least squares estimates of the fixed effects (term by trait), on
-# the scale of the solver. The effects of the gaps are estimated first; with
-# those taken off, the data are complete and the traits separate.
-.reml_beta <- function(d, G, E) {
+# Generalized least squares estimates of the fixed effects (`beta`, term by
+# trait) and of the effect of each gap (`gaps`), on the scale of the solver. The
+# gaps are estimated first; with those taken off, the data are complete and the
+# traits separate.
+.reml_fixed <- function(d, G, E) {
   k <- ncol(d$Y)
   to_E <- solve(t(chol(E)))
   eig <- eigen(to_E %*% G %*% t(to_E), symmetric = TRUE)
@@ -252,6 +264,7 @@ print.stanimal_reml <- function(x, digits = 3, ...) {
   gls <- function(a, M)
     solve(crossprod(d$X, W[, a] * d$X), crossprod(d$X, W[, a] * M))
   Y <- d$Y
+  gaps <- numeric()
   if (length(d$gap_trait)) {
     Z <- tcrossprod(Y, Tr)
     H <- 0
@@ -264,11 +277,12 @@ print.stanimal_reml <- function(x, digits = 3, ...) {
       rhs <- rhs + load * crossprod(PV, Z[, a])[d$gap_vector]
     }
     effects <- matrix(0, ncol(d$V), k)
-    effects[cbind(d$gap_vector, d$gap_trait)] <- solve(H, rhs)
+    gaps <- solve(H, rhs)
+    effects[cbind(d$gap_vector, d$gap_trait)] <- gaps
     Y <- Y - d$V %*% effects
   }
   Z <- tcrossprod(Y, Tr)
   B <- vapply(seq_len(k), function(a) drop(gls(a, Z[, a])),
               numeric(ncol(d$X)))
-  matrix(B, ncol(d$X), k) %*% solve(t(Tr))
+  list(beta = matrix(B, ncol(d$X), k) %*% solve(t(Tr)), gaps = gaps)
 }

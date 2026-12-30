@@ -214,7 +214,7 @@ test_that("breeding_values uses imputations for means and the observed mask for 
 
 test_that("se FALSE does not compute the missing-data covariance correction", {
   local_mocked_bindings(
-    .missing_breeding_variance = function(...) stop("unexpected correction"),
+    .estimated_breeding_variance = function(...) stop("unexpected correction"),
     .package = "stanimal")
   expect_silent(stanimal:::.conditional_breeding_values(
     matrix(c(1, 2), 2), matrix(1, 2, 1), diag(2), matrix(1), matrix(1),

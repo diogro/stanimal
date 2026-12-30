@@ -25,7 +25,7 @@ out and so never reports them; this recovers them by post-processing the fit,
 
     <a class="navbar-brand me-2" href="../index.html">stanimal</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.11.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.12.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -107,7 +107,8 @@ out and so never reports them; this recovers them by post-processing the fit,
 
 
 <dl><dt id="arg-fit">fit<a class="anchor" aria-label="anchor" href="#arg-fit"></a></dt>
-<dd><p>A fit from <code><a href="lmm_animal.html">lmm_animal</a></code>.</p></dd>
+<dd><p>A fit from <code><a href="lmm_animal.html">lmm_animal</a></code> or
+<code><a href="lmm_animal_reml.html">lmm_animal_reml</a></code>.</p></dd>
 
 
 <dt id="arg-se">se<a class="anchor" aria-label="anchor" href="#arg-se"></a></dt>
@@ -117,7 +118,7 @@ prediction and its reliability. Default <code>TRUE</code>.</p></dd>
 
 <dt id="arg-ndraws">ndraws<a class="anchor" aria-label="anchor" href="#arg-ndraws"></a></dt>
 <dd><p>Number of completed datasets to average over when the response
-had missing values; ignored when it is complete.</p></dd>
+had missing values; ignored when it is complete, and for REML fits.</p></dd>
 
 
 <dt id="arg-seed">seed<a class="anchor" aria-label="anchor" href="#arg-seed"></a></dt>
@@ -166,8 +167,7 @@ reproducible. The sampler's seed does not cover this step.</p></dd>
   \(A_{nn}G_{kk}\), larger than \(G_{kk}\) for an inbred individual) that the prediction accounts for,
   between 0 and 1. A value near 1 means the individual's relatives and its own
   records pin its breeding value down; near 0 means the prediction is close to
-  the population mean. These are the usual BLUP quantities, so they are
-  directly comparable with what a classical animal-model program reports.</p>
+  the population mean.</p>
 <p>Predictions are deviations from the fixed effects, so they are on the scale
   of the trait and can be read as "this individual is above or below the mean
   of its group by this much".</p>
@@ -184,6 +184,16 @@ reproducible. The sampler's seed does not cover this step.</p></dd>
   Computing them with \(m\) gaps requires a dense \(m\) by \(m\)
   matrix and its Cholesky factorization; use <code>se = FALSE</code> to skip this
   cost when only predictions are needed.</p>
+<p>For a fit from <code><a href="lmm_animal_reml.html">lmm_animal_reml</a></code> the predictions are the usual
+  BLUPs, at the REML estimates of <code>G</code> and <code>E</code> and the generalized
+  least squares estimate of <code>beta</code>. Three things differ. Missing
+  records need no imputation: the predictions condition on the observed ones
+  exactly, so <code>ndraws</code> and <code>seed</code> are ignored. <code>se</code> is the
+  square root of the prediction error variance, which includes the
+  uncertainty of <code>beta</code>, as REML programs report it; the standard errors
+  of <code><a href="lmm_animal.html">lmm_animal</a></code> fits take <code>beta</code> as known and are a little
+  smaller. And <code>reliability</code> is <code>NA</code> for a trait whose genetic
+  variance is estimated as zero, for which every prediction is zero.</p>
 <p>Because <code>A</code> enters through its eigendecomposition, this is also a
   direct check on a fit: with <code>A</code> equal to the identity the predictions
   are ordinary ridge shrinkage of each individual's own residual, and with
@@ -191,7 +201,8 @@ reproducible. The sampler's seed does not cover this step.</p></dd>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p><code><a href="lmm_animal.html">lmm_animal</a></code>, <code><a href="imputed_data.html">imputed_data</a></code>,
+    <div class="dont-index"><p><code><a href="lmm_animal.html">lmm_animal</a></code>, <code><a href="lmm_animal_reml.html">lmm_animal_reml</a></code>,
+  <code><a href="imputed_data.html">imputed_data</a></code>,
   <code><a href="draws_mean.html">draws_mean</a></code></p></div>
     </div>
     <div class="section level2">

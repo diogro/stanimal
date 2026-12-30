@@ -1,3 +1,11 @@
+# stanimal 0.12.0
+
+* `breeding_values()` accepts fits from `lmm_animal_reml()` and returns the BLUPs
+  at the REML estimates. Missing records are conditioned on exactly, without
+  imputation, and the standard errors are those of the mixed model equations,
+  which include the uncertainty of the fixed effects. REML fits now carry the
+  data they were fitted to, so refit objects saved with 0.11.0.
+
 # stanimal 0.11.0
 
 * New `lmm_animal_reml()` fits the univariate or multivariate animal model by

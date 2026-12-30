@@ -146,3 +146,54 @@ test_that("models that are not identified are refused", {
   expect_warning(lmm_animal_reml(sim$Y, sim$X, sim$A, max_iter = 1),
                  "did not converge")
 })
+
+test_that("breeding values are the BLUPs of the mixed model equations", {
+  for (gaps in c(0, 40)) {
+    sim <- reml_data(gaps = gaps)
+    if (gaps) sim$Y[7, ] <- NA                    # predicted from its relatives
+    fit <- lmm_animal_reml(sim$Y, sim$X, sim$A)
+    ebv <- breeding_values(fit)
+    n <- nrow(sim$Y)
+    y <- c(sim$Y)
+    seen <- !is.na(y)
+    # Henderson's equations for the observed records; their inverse holds the
+    # prediction error variances. An orthonormal X changes neither.
+    W <- cbind(kronecker(diag(3), qr.Q(qr(sim$X))), diag(3 * n))[seen, ]
+    R_inv <- solve(kronecker(fit$E, diag(n))[seen, seen])
+    C <- crossprod(W, R_inv %*% W)
+    u <- 9 + seq_len(3 * n)
+    C[u, u] <- C[u, u] + kronecker(solve(fit$G), solve(sim$A))
+    size <- 1 / sqrt(diag(C))
+    C_inv <- solve(C * tcrossprod(size)) * tcrossprod(size)
+    solution <- C_inv %*% crossprod(W, R_inv %*% y[seen])
+    expect_equal(unname(ebv$values), matrix(solution[u], n), tolerance = 1e-6)
+    pev <- matrix(diag(C_inv)[u], n)
+    expect_equal(unname(ebv$se), sqrt(pev), tolerance = 1e-6)
+    expect_equal(unname(ebv$reliability),
+                 1 - pev / outer(diag(sim$A), unname(diag(fit$G))),
+                 tolerance = 1e-6)
+  }
+  expect_output(print(ebv), "REML estimates")
+  expect_null(breeding_values(fit, se = FALSE)$se)
+  expect_equal(colnames(ebv$values), c("a", "b", "c"))
+})
+
+test_that("a trait without genetic variance has predictions of zero", {
+  set.seed(4)
+  Y <- matrix(rnorm(320), 160)
+  family <- rep(1:40, each = 4)
+  Y[, 1] <- Y[, 1] - (rowsum(Y[, 1], family) / 4)[family]
+  Y[, 2] <- Y[, 2] + rnorm(40)[family]
+  ebv <- breeding_values(lmm_animal_reml(Y, A = make_A(40, 4)))
+  expect_lt(max(abs(ebv$values[, 1])), 1e-4)
+  expect_true(all(is.na(ebv$reliability[, 1])))
+  expect_false(anyNA(ebv$reliability[, 2]))
+})
+
+test_that("functions that need draws still refuse a REML fit", {
+  sim <- reml_data(gaps = 5)
+  fit <- lmm_animal_reml(sim$Y, sim$X, sim$A)
+  expect_error(imputed_data(fit), "point estimates")
+  expect_error(posterior_predictive(fit), "point estimates")
+  expect_error(fit_loo(fit), "point estimates")
+})

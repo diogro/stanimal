@@ -71,8 +71,8 @@ round(fit$corrG, 2)
 round(fit$beta, 2); t(sim$B)
 ```
 
-There are no draws, so `fit_draws()` and the other functions that read a
-posterior refuse the fit. `plot_corr(fit$corrG)` works, because it takes a
+There are no draws, so `fit_draws()` and the other functions that need them
+refuse the fit. `plot_corr(fit$corrG)` works, because it takes a
 matrix.
 
 ## Missing records
@@ -85,6 +85,19 @@ Y_gaps <- sim$Y
 Y_gaps[sample(length(Y_gaps), 150)] <- NA
 fit_gaps <- lmm_animal_reml(Y_gaps, sim$X, sim$A)
 round(fit_gaps$G, 2)
+```
+
+## Breeding values
+
+`breeding_values()` predicts the additive genetic value of each individual, as a
+deviation from the fixed effects. For a REML fit these are the usual BLUPs. The
+standard errors are square roots of prediction error variances, which include
+the uncertainty of the fixed effects but not that of `G` and `E`. An individual
+with missing records is predicted from its other traits and its relatives.
+
+```{r breeding-values}
+ebv <- breeding_values(fit_gaps)
+ebv
 ```
 
 ## Many fits on one relationship matrix

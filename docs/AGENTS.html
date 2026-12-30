@@ -13,7 +13,7 @@
 
     <a class="navbar-brand me-2" href="index.html">stanimal</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.11.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.12.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -243,6 +243,7 @@
 <span><span class="va">ebv</span><span class="op">$</span><span class="va">se</span>            <span class="co"># conditional SD at posterior means of G, E, beta</span></span>
 <span><span class="va">ebv</span><span class="op">$</span><span class="va">reliability</span>   <span class="co"># 1 - Var(u | y_obs) / (A_nn G_kk), in [0, 1]</span></span></code></pre></div>
 <p>Empirical Bayes only: covariance-parameter uncertainty is not propagated, so do not treat <code>ebv$values</code> as data in downstream regressions. Requires the <code>stanimal_data</code> attribute (<code><a href="reference/lmm_animal_gibbs.html">lmm_animal_gibbs()</a></code> and <code><a href="reference/lm_phen_cov.html">lm_phen_cov()</a></code> are refused). With gaps, point predictions plug in posterior-mean imputations and SE/reliability factorize a dense <code>m × m</code> matrix (<code>se = FALSE</code> skips it).</p>
+<p><code><a href="reference/lmm_animal_reml.html">lmm_animal_reml()</a></code> fits are accepted too and give the usual BLUPs at the REML estimates. Gaps are conditioned on exactly, with no imputation (<code>ndraws</code> and <code>seed</code> are ignored). <code>se</code> is the square root of the prediction error variance, including the uncertainty of <code>beta</code>, so it is slightly larger than for <code><a href="reference/lmm_animal.html">lmm_animal()</a></code> fits, which take <code>beta</code> as known. <code>reliability</code> is <code>NA</code> for a trait with zero estimated genetic variance.</p>
 </div>
 <div class="section level2">
 <h2 id="choosing-the-model">Choosing the model<a class="anchor" aria-label="anchor" href="#choosing-the-model"></a></h2>
@@ -257,7 +258,7 @@
 <li>
 <strong><code><a href="reference/laplace.html">lmm_animal_laplace()</a></code> / <code><a href="reference/laplace.html">lm_phen_cov_laplace()</a></code></strong> fit Gaussian mode approximations (<code>cmdstanr</code> only, no <code>Rhat</code>/ESS, refused by draw-based tools; see <code><a href="articles/laplace.html">vignette("laplace", package = "stanimal")</a></code>).</li>
 <li>
-<strong><code><a href="reference/lmm_animal_reml.html">lmm_animal_reml()</a></code></strong> maximizes the restricted likelihood of the model with unstructured <code>G</code> and <code>E</code> (indri’s solver, no Stan). It returns a list of matrices on the scale of <code>Y</code> (<code>G</code>, <code>E</code>, <code>P</code>, <code>corrG</code>, <code>h2</code>, <code>beta</code>, <code>G_se</code>, <code>G_vcov</code>, <code>loglik</code>, <code>converged</code>), not draws, so draw-based tools refuse it. Gaps in <code>Y</code> are handled exactly, at some cost in time (1.4 s with 1000 gaps in 500 individuals by 5 traits, against 0.01 s without). Estimates of <code>G</code> on the boundary (correlations of ±1, zero variances) occur with weak data, and <code>G_se</code> is not reliable there. See <code><a href="articles/reml.html">vignette("reml", package = "stanimal")</a></code>.</li>
+<strong><code><a href="reference/lmm_animal_reml.html">lmm_animal_reml()</a></code></strong> maximizes the restricted likelihood of the model with unstructured <code>G</code> and <code>E</code> (indri’s solver, no Stan). It returns a list of matrices on the scale of <code>Y</code> (<code>G</code>, <code>E</code>, <code>P</code>, <code>corrG</code>, <code>h2</code>, <code>beta</code>, <code>G_se</code>, <code>G_vcov</code>, <code>loglik</code>, <code>converged</code>), not draws, so draw-based tools refuse it; <code><a href="reference/breeding_values.html">breeding_values()</a></code> accepts it. Gaps in <code>Y</code> are handled exactly, at some cost in time (1.4 s with 1000 gaps in 500 individuals by 5 traits, against 0.01 s without). Estimates of <code>G</code> on the boundary (correlations of ±1, zero variances) occur with weak data, and <code>G_se</code> is not reliable there. See <code><a href="articles/reml.html">vignette("reml", package = "stanimal")</a></code>.</li>
 <li>
 <strong><code><a href="reference/lmm_animal_gibbs.html">lmm_animal_gibbs()</a></code></strong> is a single-chain inverse-Wishart Gibbs sampler for teaching and comparison only (scale <code>nu * V</code> on raw <code>Y</code> scale, defaults <code>diag(K) / 2</code> and <code>K + 1</code>).</li>
 </ul></div>

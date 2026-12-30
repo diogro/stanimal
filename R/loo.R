@@ -413,6 +413,7 @@ fit_loo <- function(x, criterion = c("loo", "waic"), r_eff = NULL,
   individual <- unit == "individual" && is.list(data) &&
     identical(data$family, "animal")
   if (individual) {
+    if (inherits(x, "stanimal_reml")) .draws_matrix(x)   # refuses it
     # the refusals for Laplace and Gibbs objects live in .log_lik_draws()
     if (inherits(x, "stanimal_laplace") || .is_gibbs_draws(x))
       .log_lik_draws(x)

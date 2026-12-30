@@ -46,8 +46,9 @@ An object of class \code{stanimal_reml}, a list with
       \code{A}.
     \item \code{call} the matched call.
   }
-  There are no draws, so \code{\link{fit_draws}} and the other functions that
-  read a posterior refuse it.
+  \code{\link{breeding_values}} predicts the breeding values from it. There
+  are no draws, so \code{\link{fit_draws}} and the other functions that read
+  a posterior refuse it.
 }
 \description{
 Estimates the genetic and residual covariance matrices of a univariate or
@@ -83,7 +84,9 @@ colnames(Y) <- c("wing", "tail")
 fit <- lmm_animal_reml(Y, A = A)
 fit
 fit$G_se
+breeding_values(fit)
 }
 \seealso{
-\code{\link{lmm_animal}}, \code{\link{lmm_animal_gibbs}}
+\code{\link{lmm_animal}}, \code{\link{lmm_animal_gibbs}},
+  \code{\link{breeding_values}}
 }

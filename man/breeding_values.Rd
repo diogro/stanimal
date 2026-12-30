@@ -10,13 +10,14 @@ breeding_values(fit, se = TRUE, ndraws = 100, seed = NULL)
 \method{print}{stanimal_breeding_values}(x, n = 4L, ...)
 }
 \arguments{
-\item{fit}{A fit from \code{\link{lmm_animal}}.}
+\item{fit}{A fit from \code{\link{lmm_animal}} or
+\code{\link{lmm_animal_reml}}.}
 
 \item{se}{Logical: also report the conditional standard error of each
 prediction and its reliability. Default \code{TRUE}.}
 
 \item{ndraws}{Number of completed datasets to average over when the response
-had missing values; ignored when it is complete.}
+had missing values; ignored when it is complete, and for REML fits.}
 
 \item{seed}{Optional seed for those completions, so that a run is
 reproducible. The sampler's seed does not cover this step.}
@@ -64,8 +65,7 @@ Write the model as \eqn{y = X\beta + u + e} with
   \eqn{A_{nn}G_{kk}}, larger than \eqn{G_{kk}} for an inbred individual) that the prediction accounts for,
   between 0 and 1. A value near 1 means the individual's relatives and its own
   records pin its breeding value down; near 0 means the prediction is close to
-  the population mean. These are the usual BLUP quantities, so they are
-  directly comparable with what a classical animal-model program reports.
+  the population mean.
 
   Predictions are deviations from the fixed effects, so they are on the scale
   of the trait and can be read as "this individual is above or below the mean
@@ -84,6 +84,17 @@ Write the model as \eqn{y = X\beta + u + e} with
   Computing them with \eqn{m} gaps requires a dense \eqn{m} by \eqn{m}
   matrix and its Cholesky factorization; use \code{se = FALSE} to skip this
   cost when only predictions are needed.
+
+  For a fit from \code{\link{lmm_animal_reml}} the predictions are the usual
+  BLUPs, at the REML estimates of \code{G} and \code{E} and the generalized
+  least squares estimate of \code{beta}. Three things differ. Missing
+  records need no imputation: the predictions condition on the observed ones
+  exactly, so \code{ndraws} and \code{seed} are ignored. \code{se} is the
+  square root of the prediction error variance, which includes the
+  uncertainty of \code{beta}, as REML programs report it; the standard errors
+  of \code{\link{lmm_animal}} fits take \code{beta} as known and are a little
+  smaller. And \code{reliability} is \code{NA} for a trait whose genetic
+  variance is estimated as zero, for which every prediction is zero.
 
   Because \code{A} enters through its eigendecomposition, this is also a
   direct check on a fit: with \code{A} equal to the identity the predictions
@@ -104,7 +115,8 @@ order(ebv$values[, 1], decreasing = TRUE)[1:5]
 }
 }
 \seealso{
-\code{\link{lmm_animal}}, \code{\link{imputed_data}},
+\code{\link{lmm_animal}}, \code{\link{lmm_animal_reml}},
+  \code{\link{imputed_data}},
   \code{\link{draws_mean}}
 }
 \author{

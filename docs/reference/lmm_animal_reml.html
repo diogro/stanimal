@@ -23,7 +23,7 @@ for a quick first look at the data."><meta property="og:image" content="https://
 
     <a class="navbar-brand me-2" href="../index.html">stanimal</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.11.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.12.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -147,8 +147,9 @@ number.</p></dd>
 <li><p><code>elapsed</code> seconds the fit took, with the decomposition of
       <code>A</code>.</p></li>
 <li><p><code>call</code> the matched call.</p></li>
-</ul><p>There are no draws, so <code><a href="fit_draws.html">fit_draws</a></code> and the other functions that
-  read a posterior refuse it.</p>
+</ul><p><code><a href="breeding_values.html">breeding_values</a></code> predicts the breeding values from it. There
+  are no draws, so <code><a href="fit_draws.html">fit_draws</a></code> and the other functions that read
+  a posterior refuse it.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -167,7 +168,8 @@ number.</p></dd>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p><code><a href="lmm_animal.html">lmm_animal</a></code>, <code><a href="lmm_animal_gibbs.html">lmm_animal_gibbs</a></code></p></div>
+    <div class="dont-index"><p><code><a href="lmm_animal.html">lmm_animal</a></code>, <code><a href="lmm_animal_gibbs.html">lmm_animal_gibbs</a></code>,
+  <code><a href="breeding_values.html">breeding_values</a></code></p></div>
     </div>
 
     <div class="section level2">
@@ -200,6 +202,18 @@ number.</p></dd>
 <span class="r-out co"><span class="r-pr">#&gt;</span>           wing      tail</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> wing 0.3556539 0.2625773</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> tail 0.2625773 0.3501762</span>
+<span class="r-in"><span><span class="fu"><a href="breeding_values.html">breeding_values</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;stanimal_breeding_values&gt; 200 individual(s), 2 trait(s), BLUP</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> G and E at their REML estimates, beta by GLS; reliability is 1 - PEV / (A_nn G_kk)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  individual trait  value    se reliability</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>           1  wing  0.128 0.639       0.533</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>           2  wing  0.755 0.639       0.533</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>           3  wing -0.183 0.639       0.533</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>           4  wing  0.306 0.639       0.533</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>           1  tail  0.319 0.631       0.490</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>           2  tail  1.108 0.631       0.490</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>           3  tail  0.527 0.631       0.490</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>           4  tail  0.709 0.631       0.490</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

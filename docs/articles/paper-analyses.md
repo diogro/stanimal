@@ -12,7 +12,8 @@ in the repository.
 
 The figures and numbers are those of the paper, from stanimal 0.10.0 and
 CmdStan 2.40.0, and from stanimal 0.10.1 for the fits to size and shape
-scores and for the simulations with a size axis in `G` only.
+scores and for the simulations with a size axis in `G` only. The REML
+fits of the package comparison are from stanimal 0.12.0.
 
 ``` r
 
@@ -398,7 +399,8 @@ Scripts: `opossum.R`, `opossum_size_shape.R`,
 
 The same unstructured animal model is fitted to 20 simulated data sets
 of six traits and 500 individuals with stanimal, brms, MCMCglmm, BGLR,
-sommer, ASReml-R and WOMBAT. The stanimal fit is the default call.
+sommer, ASReml-R and WOMBAT. stanimal is fitted twice, with the sampler
+and by REML, both as the default call.
 
 ``` r
 
@@ -406,12 +408,16 @@ design <- animal_design(cbind(t1, t2, t3, t4, t5, t6) ~ sex + age, dat,
                         pedigree = ped)
 fit <- lmm_animal(design$Y, design$X, design$A, iter = 2000, warmup = 1000,
                   chains = 4)
+fit_reml <- lmm_animal_reml(design$Y, design$X, design$A)
 ```
 
-All seven packages find essentially the same `G`. The three restricted
-maximum likelihood packages are the fastest, and among the four samplers
-stanimal delivers the most effective draws per second, 5.8 times as many
-as BGLR, 31 times as many as MCMCglmm and 177 times as many as brms.
+All eight engines find essentially the same `G`. The four restricted
+maximum likelihood engines are the fastest,
+[`lmm_animal_reml()`](https://diogro.github.io/stanimal/reference/lmm_animal_reml.md)
+with a median of 0.15 seconds and the others with 1.2 to 4.9 seconds.
+Among the four samplers stanimal delivers the most effective draws per
+second, 5.8 times as many as BGLR, 31 times as many as MCMCglmm and 177
+times as many as brms.
 
 Script: `package_comparison.R`, which also has the calls and the priors
 used for the other six packages.

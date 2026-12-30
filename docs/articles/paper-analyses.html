@@ -121,7 +121,8 @@ in the repository.</p>
 <p>The figures and numbers are those of the paper, from stanimal 0.10.0
 and CmdStan 2.40.0, and from stanimal 0.10.1 for the fits to size and
 shape scores and for the simulations with a size axis in <code>G</code>
-only.</p>
+only. The REML fits of the package comparison are from stanimal
+0.12.0.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://diogro.github.io/stanimal/">stanimal</a></span><span class="op">)</span></span></code></pre></div>
 <div class="section level2">
@@ -594,18 +595,20 @@ models, with 95% intervals.</div>
 </h2>
 <p>The same unstructured animal model is fitted to 20 simulated data
 sets of six traits and 500 individuals with stanimal, brms, MCMCglmm,
-BGLR, sommer, ASReml-R and WOMBAT. The stanimal fit is the default
-call.</p>
+BGLR, sommer, ASReml-R and WOMBAT. stanimal is fitted twice, with the
+sampler and by REML, both as the default call.</p>
 <div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">design</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/animal_design.html">animal_design</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="va">t1</span>, <span class="va">t2</span>, <span class="va">t3</span>, <span class="va">t4</span>, <span class="va">t5</span>, <span class="va">t6</span><span class="op">)</span> <span class="op">~</span> <span class="va">sex</span> <span class="op">+</span> <span class="va">age</span>, <span class="va">dat</span>,</span>
 <span>                        pedigree <span class="op">=</span> <span class="va">ped</span><span class="op">)</span></span>
 <span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/lmm_animal.html">lmm_animal</a></span><span class="op">(</span><span class="va">design</span><span class="op">$</span><span class="va">Y</span>, <span class="va">design</span><span class="op">$</span><span class="va">X</span>, <span class="va">design</span><span class="op">$</span><span class="va">A</span>, iter <span class="op">=</span> <span class="fl">2000</span>, warmup <span class="op">=</span> <span class="fl">1000</span>,</span>
-<span>                  chains <span class="op">=</span> <span class="fl">4</span><span class="op">)</span></span></code></pre></div>
-<p>All seven packages find essentially the same <code>G</code>. The
-three restricted maximum likelihood packages are the fastest, and among
-the four samplers stanimal delivers the most effective draws per second,
-5.8 times as many as BGLR, 31 times as many as MCMCglmm and 177 times as
-many as brms.</p>
+<span>                  chains <span class="op">=</span> <span class="fl">4</span><span class="op">)</span></span>
+<span><span class="va">fit_reml</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/lmm_animal_reml.html">lmm_animal_reml</a></span><span class="op">(</span><span class="va">design</span><span class="op">$</span><span class="va">Y</span>, <span class="va">design</span><span class="op">$</span><span class="va">X</span>, <span class="va">design</span><span class="op">$</span><span class="va">A</span><span class="op">)</span></span></code></pre></div>
+<p>All eight engines find essentially the same <code>G</code>. The four
+restricted maximum likelihood engines are the fastest,
+<code><a href="../reference/lmm_animal_reml.html">lmm_animal_reml()</a></code> with a median of 0.15 seconds and the
+others with 1.2 to 4.9 seconds. Among the four samplers stanimal
+delivers the most effective draws per second, 5.8 times as many as BGLR,
+31 times as many as MCMCglmm and 177 times as many as brms.</p>
 <p>Script: <code>package_comparison.R</code>, which also has the calls
 and the priors used for the other six packages.</p>
 </div>

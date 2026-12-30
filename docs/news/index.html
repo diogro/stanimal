@@ -5,7 +5,7 @@
       fontURL: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2"
     }
   };
-</script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Changelog"><meta property="og:image" content="https://diogro.github.io/stanimal/logo.png"></head><body>
+</script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.1/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.1/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Changelog"><meta property="og:image" content="https://diogro.github.io/stanimal/logo.png"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -13,7 +13,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">stanimal</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.10.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.11.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -43,6 +43,7 @@
     <li><a class="dropdown-item" href="../articles/factor-phenotypic-covariance.html">Sparse factor model for P</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Other engines</h6></li>
+    <li><a class="dropdown-item" href="../articles/reml.html">REML</a></li>
     <li><a class="dropdown-item" href="../articles/laplace.html">Laplace approximation</a></li>
     <li><a class="dropdown-item" href="../articles/gibbs.html">Gibbs sampler</a></li>
     <li><hr class="dropdown-divider"></li>
@@ -70,6 +71,11 @@
       <small>Source: <a href="https://github.com/diogro/stanimal/blob/HEAD/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.11.0" id="stanimal-0110">stanimal 0.11.0<a class="anchor" aria-label="anchor" href="#stanimal-0110"></a></h2>
+<ul><li>New <code><a href="../reference/lmm_animal_reml.html">lmm_animal_reml()</a></code> fits the univariate or multivariate animal model by REML, with the compiled solver of the indri package. It returns <code>G</code>, <code>E</code>, heritabilities, fixed effects and approximate standard errors of <code>G</code>, takes incomplete records, and accepts <code>eigen_A</code>. It needs neither CmdStan nor rstan. The package now contains C++ code, so installing it from source needs a C++ compiler, as CmdStan already did.</li>
+<li>The comparison scripts <code>examples/package_comparison.R</code> and <code>examples/trait_comparison.R</code> include it beside sommer, lme4breeding and ASReml-R, and the new article <code><a href="../articles/reml.html">vignette("reml")</a></code> shows its use, its behaviour in small samples and that comparison.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.10.1" id="stanimal-0101">stanimal 0.10.1<a class="anchor" aria-label="anchor" href="#stanimal-0101"></a></h2>
 <ul><li>Fits to <code><a href="../reference/size_shape.html">size_shape()</a></code> scores are now documented with <code>prior_basis = "traits"</code>, which gives size and each shape axis its own heritability prior and puts the LKJ prior on the correlations between them. The default prior pools the heritabilities toward a common value, so it shrinks a real difference between size and shape, and it rotates the scores back to nearly the axes of a fit to the raw traits. No model or default changed: add the argument to existing calls that fit the scores. The independent priors cost some accuracy in <code>G</code> where the scores have similar heritabilities. In the paper’s simulations of 12 integrated traits the relative error of <code>G</code> is 0.092, against 0.061 with the default prior on the scores and 0.060 with the default on the raw traits (0.029, 0.019 and 0.016 for more integrated traits), so the default on the raw traits remains the choice when <code>G</code> itself is of interest.</li>

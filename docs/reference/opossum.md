@@ -33,9 +33,9 @@ Two objects.
 - `opossum_grm`:
 
   a 553 by 553 genomic relationship matrix computed from 3,696 markers
-  as \\(ZZ^\top / (2\sum_j p_j(1-p_j))\\) (VanRaden 2008), \\(Z\\) being
-  the allele-count matrix centred by twice the sample allele frequencies
-  \\(p_j\\). It equals
+  as \\ZZ^\top / (2\sum_j p_j(1-p_j))\\ (VanRaden 2008), \\Z\\ being the
+  allele-count matrix centred by twice the sample allele frequencies
+  \\p_j\\. It equals
   [`genomic_relationship()`](https://diogro.github.io/stanimal/reference/genomic_relationship.md)
   applied to the markers, and it is on the scale of a pedigree
   relationship matrix, so `G` fitted on it is the additive genetic
@@ -43,13 +43,15 @@ Two objects.
   individual IDs of `opossum`, so the rows of the subset being analysed
   can be passed as the `A` argument of
   [`lmm_animal`](https://diogro.github.io/stanimal/reference/lmm_animal.md)
-  directly, as in the example. The full matrix is only positive
-  semidefinite, so pass `blend_A = TRUE` if it is given whole. The
-  diagonal runs from 0.64 to 1.70 with a mean of 1.05, and the
-  off-diagonal entries average zero, since the allele frequencies come
-  from the same animals. Versions up to 0.8.1 shipped the same matrix
-  divided by the number of markers instead, 2.86 times smaller, which
-  inflated `G` and the heritabilities fitted on it.
+  directly, as in the example. The full matrix is positive semidefinite
+  and can be passed directly to
+  [`lmm_animal`](https://diogro.github.io/stanimal/reference/lmm_animal.md)
+  (with `blend_A = TRUE` optional). The diagonal runs from 0.64 to 1.70
+  with a mean of 1.05, and the off-diagonal entries average zero, since
+  the allele frequencies come from the same animals. Versions up to
+  0.8.1 shipped the same matrix divided by the number of markers
+  instead, 2.86 times smaller, which inflated `G` and the heritabilities
+  fitted on it.
 
 ## Source
 

@@ -40,9 +40,10 @@ genomic_relationship(M, p = NULL, maf = 0.01, max_missing = 0.1, blend = 0)
 
 - blend:
 
-  Weight `w` in `(1 - w) * G + w * I`. Default 0 returns the raw GRM; a
-  small value (e.g. 0.01) makes a singular GRM, such as one with fewer
-  markers than individuals or duplicated genotypes, positive definite.
+  Weight `w` in `(1 - w) * G + w * I`. Default 0 returns the raw GRM;
+  [`lmm_animal`](https://diogro.github.io/stanimal/reference/lmm_animal.md)
+  accepts a singular positive-semidefinite GRM directly, while a small
+  value (e.g. 0.01) makes it strictly positive definite when needed.
 
 ## Value
 

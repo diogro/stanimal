@@ -14,6 +14,7 @@
 <url><loc>https://diogro.github.io/stanimal/articles/paper-analyses.html</loc></url>
 <url><loc>https://diogro.github.io/stanimal/articles/phenotypic-covariance.html</loc></url>
 <url><loc>https://diogro.github.io/stanimal/articles/ratones.html</loc></url>
+<url><loc>https://diogro.github.io/stanimal/articles/reml.html</loc></url>
 <url><loc>https://diogro.github.io/stanimal/articles/selection-gradients.html</loc></url>
 <url><loc>https://diogro.github.io/stanimal/articles/structure-comparison.html</loc></url>
 <url><loc>https://diogro.github.io/stanimal/articles/univariate.html</loc></url>
@@ -35,6 +36,7 @@
 <url><loc>https://diogro.github.io/stanimal/reference/lm_phen_cov.html</loc></url>
 <url><loc>https://diogro.github.io/stanimal/reference/lmm_animal.html</loc></url>
 <url><loc>https://diogro.github.io/stanimal/reference/lmm_animal_gibbs.html</loc></url>
+<url><loc>https://diogro.github.io/stanimal/reference/lmm_animal_reml.html</loc></url>
 <url><loc>https://diogro.github.io/stanimal/reference/makeA.html</loc></url>
 <url><loc>https://diogro.github.io/stanimal/reference/opossum.html</loc></url>
 <url><loc>https://diogro.github.io/stanimal/reference/pc1_variance_share.html</loc></url>

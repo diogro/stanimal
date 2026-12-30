@@ -5,7 +5,7 @@
       fontURL: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2"
     }
   };
-</script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Laplace approximations of the covariance fits — laplace"><meta name="description" content="Fits the same model as lmm_animal or lm_phen_cov
+</script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.1/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.1/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Laplace approximations of the covariance fits — laplace"><meta name="description" content="Fits the same model as lmm_animal or lm_phen_cov
 and returns a Gaussian approximation at the posterior mode instead of
 posterior draws. It can be much faster than sampling, but has no MCMC
 diagnostics: there is no Rhat, divergence count or effective sample
@@ -21,7 +21,7 @@ size, because there are no chains."><meta property="og:image" content="https://d
 
     <a class="navbar-brand me-2" href="../index.html">stanimal</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.10.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.11.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -51,6 +51,7 @@ size, because there are no chains."><meta property="og:image" content="https://d
     <li><a class="dropdown-item" href="../articles/factor-phenotypic-covariance.html">Sparse factor model for P</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Other engines</h6></li>
+    <li><a class="dropdown-item" href="../articles/reml.html">REML</a></li>
     <li><a class="dropdown-item" href="../articles/laplace.html">Laplace approximation</a></li>
     <li><a class="dropdown-item" href="../articles/gibbs.html">Gibbs sampler</a></li>
     <li><hr class="dropdown-divider"></li>
@@ -145,7 +146,7 @@ does not take one.</p></dd>
 
 
 <dt id="arg-blend-a">blend_A<a class="anchor" aria-label="anchor" href="#arg-blend-a"></a></dt>
-<dd><p>If TRUE, replace A with 0.99 * A + 0.01 * I before fitting, making singular A positive definite.</p></dd>
+<dd><p>If TRUE, replace A with 0.99 * A + 0.01 * I before fitting. Optional regularization that makes a singular A strictly positive definite (for example for a custom <code>model_file</code> that declares <code>cov_matrix[N] A</code>).</p></dd>
 
 
 <dt id="arg-model-file">model_file<a class="anchor" aria-label="anchor" href="#arg-model-file"></a></dt>

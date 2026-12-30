@@ -1,5 +1,21 @@
 # Changelog
 
+## stanimal 0.11.0
+
+- New
+  [`lmm_animal_reml()`](https://diogro.github.io/stanimal/reference/lmm_animal_reml.md)
+  fits the univariate or multivariate animal model by REML, with the
+  compiled solver of the indri package. It returns `G`, `E`,
+  heritabilities, fixed effects and approximate standard errors of `G`,
+  takes incomplete records, and accepts `eigen_A`. It needs neither
+  CmdStan nor rstan. The package now contains C++ code, so installing it
+  from source needs a C++ compiler, as CmdStan already did.
+- The comparison scripts `examples/package_comparison.R` and
+  `examples/trait_comparison.R` include it beside sommer, lme4breeding
+  and ASReml-R, and the new article
+  [`vignette("reml")`](https://diogro.github.io/stanimal/articles/reml.md)
+  shows its use, its behaviour in small samples and that comparison.
+
 ## stanimal 0.10.1
 
 - Fits to

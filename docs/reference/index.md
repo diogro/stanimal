@@ -9,6 +9,8 @@
 - [`lmm_animal_laplace()`](https://diogro.github.io/stanimal/reference/laplace.md)
   [`lm_phen_cov_laplace()`](https://diogro.github.io/stanimal/reference/laplace.md)
   : Laplace approximations of the covariance fits
+- [`lmm_animal_reml()`](https://diogro.github.io/stanimal/reference/lmm_animal_reml.md)
+  : Fit an animal model by REML
 - [`lmm_animal_gibbs()`](https://diogro.github.io/stanimal/reference/lmm_animal_gibbs.md)
   : Fit an animal model with a Gibbs sampler
 

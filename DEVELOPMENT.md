@@ -11,7 +11,7 @@ rather than changing it, read `AGENTS.md` instead.
   and are listed in `.Rbuildignore`, so they are not in the built tarball.
 - `R/` — one file per concern:
   - Models: `lmm_animal.R` (animal models and `Y`/`X`/`A` validation),
-    `lm_phen_cov.R`, `lmm_animal_gibbs.R`, `laplace.R`
+    `lm_phen_cov.R`, `lmm_animal_gibbs.R`, `lmm_animal_reml.R`, `laplace.R`
     (`lmm_animal_laplace()`, `lm_phen_cov_laplace()`).
   - Post-processing and comparison: `fit_draws.R` (draw reshaping,
     `draws_mean()`, `draws_quantile()`, `rename_beta()`,
@@ -25,6 +25,16 @@ rather than changing it, read `AGENTS.md` instead.
     `utils.R` (shared validators and `.animal_relationship()`),
     `cmdstan_support.r` (compilation, caching and sampler call),
     `stanimal-package.R`.
+- `src/` — the REML solver behind `lmm_animal_reml()`, compiled with RcppEigen.
+  `reml.cpp` and `common.h` are **exact copies** of the files in
+  [indri](https://github.com/diogro/indri) (copied from 1.4.0, commit 6242075).
+  Fix the solver there, with its tests, and copy the files over. `indri.h` and
+  `init.cpp` are stanimal's own and declare only the two routines used here. The
+  code is copied because indri already suggests stanimal, so a dependency in
+  the other direction would be circular. The solver also takes extra random
+  terms, which `lmm_animal_reml()` does not expose. `pkgload::load_all()`, and
+  so `testthat::test_local()`, compiles it without optimization: time fits with
+  the installed package.
 - `inst/stan/` — one Stan program per model:
 
 | file | model |

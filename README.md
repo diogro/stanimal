@@ -24,7 +24,7 @@ cmdstanr::install_cmdstan()
 pak::pkg_install("diogro/stanimal")
 ```
 
-Requires R 4.0.0 or later.
+Requires R 4.0.0 or later and a C++ compiler, which CmdStan also needs (Rtools on Windows, the Xcode command line tools on macOS).
 
 ## Quick start with the bundled data
 
@@ -513,13 +513,17 @@ Models fit with cmdstanr are compiled once and the executable is reused in later
 
 `lmm_animal_gibbs()` is a single-chain Gibbs sampler for simulations and quick checks. Its priors (inverse-Wishart) differ from those in `lmm_animal()`, so their results are not interchangeable.
 
+### REML
+
+`lmm_animal_reml(Y, X, A)` fits the multivariate animal model by restricted maximum likelihood, with the compiled solver of [indri](https://diogro.github.io/indri/). It has no priors and returns point estimates (`fit$G`, `fit$E`, `fit$h2`, `fit$beta`) with approximate standard errors for `G`, usually in well under a second for a few traits. It accepts gaps in `Y`. With weak data the REML `G` can be singular, with genetic correlations at or near -1 and 1, which is where the priors of `lmm_animal()` matter most. See the [REML article](https://diogro.github.io/stanimal/articles/reml.html).
+
 ### Laplace approximation
 
 `lmm_animal_laplace()` and `lm_phen_cov_laplace()` fit the same models with a Laplace approximation (cmdstanr only). The approximation is Gaussian at the mode on the unconstrained scale; reported quantities transform draws from it, which are not posterior samples. `fit$summary` has their means, standard deviations and median absolute deviations. There are no MCMC convergence diagnostics, and draw-based functions (`fit_draws()`, `fit_loo()`, `breeding_values()`, `posterior_predictive()`, `imputed_data()`) refuse the object. Skewed or multimodal posteriors can be poorly approximated, particularly for variances and heritabilities: use this to explore and confirm with the sampler. CmdStan warnings and failures are reported, and nothing is retried. See the [Laplace approximation article](https://diogro.github.io/stanimal/articles/laplace.html) for a comparison.
 
 ## Documentation and examples
 
-The package website, [diogro.github.io/stanimal](https://diogro.github.io/stanimal/), has the function reference and the vignettes, each comparing the posterior with a simulated truth or with the data: [univariate](https://diogro.github.io/stanimal/articles/univariate.html), [multivariate](https://diogro.github.io/stanimal/articles/multivariate.html), [real mouse data](https://diogro.github.io/stanimal/articles/ratones.html), [sparse factor `G`](https://diogro.github.io/stanimal/articles/factor-model.html), [the five covariance structures](https://diogro.github.io/stanimal/articles/structure-comparison.html), [incomplete records](https://diogro.github.io/stanimal/articles/imputation.html), [breeding values](https://diogro.github.io/stanimal/articles/breeding-values.html), [selection gradients](https://diogro.github.io/stanimal/articles/selection-gradients.html), [phenotypic covariance](https://diogro.github.io/stanimal/articles/phenotypic-covariance.html), [factor `P`](https://diogro.github.io/stanimal/articles/factor-phenotypic-covariance.html), [Laplace approximation](https://diogro.github.io/stanimal/articles/laplace.html) and [Gibbs sampler](https://diogro.github.io/stanimal/articles/gibbs.html). Installed, they are also available with `browseVignettes("stanimal")`.
+The package website, [diogro.github.io/stanimal](https://diogro.github.io/stanimal/), has the function reference and the vignettes, each comparing the posterior with a simulated truth or with the data: [univariate](https://diogro.github.io/stanimal/articles/univariate.html), [multivariate](https://diogro.github.io/stanimal/articles/multivariate.html), [real mouse data](https://diogro.github.io/stanimal/articles/ratones.html), [sparse factor `G`](https://diogro.github.io/stanimal/articles/factor-model.html), [the five covariance structures](https://diogro.github.io/stanimal/articles/structure-comparison.html), [incomplete records](https://diogro.github.io/stanimal/articles/imputation.html), [breeding values](https://diogro.github.io/stanimal/articles/breeding-values.html), [selection gradients](https://diogro.github.io/stanimal/articles/selection-gradients.html), [phenotypic covariance](https://diogro.github.io/stanimal/articles/phenotypic-covariance.html), [factor `P`](https://diogro.github.io/stanimal/articles/factor-phenotypic-covariance.html), [REML](https://diogro.github.io/stanimal/articles/reml.html), [Laplace approximation](https://diogro.github.io/stanimal/articles/laplace.html) and [Gibbs sampler](https://diogro.github.io/stanimal/articles/gibbs.html). Installed, they are also available with `browseVignettes("stanimal")`.
 
 The longer simulation studies are scripts in [`examples/`](https://github.com/diogro/stanimal/tree/master/examples): `multivariate_power_simulation.R` and the cross-package comparisons `package_comparison.R` and `trait_comparison.R`; see [`examples/README.md`](https://github.com/diogro/stanimal/blob/master/examples/README.md).
 

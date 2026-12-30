@@ -26,6 +26,7 @@ are changing the package itself, read `DEVELOPMENT.md`.
 | Markers instead of a pedigree | `genomic_relationship(M)` → pass as `A` |
 | How many factors? | `suggest_n_factors(Y, X)` + `scree_eigenvalues(Y, X)` |
 | Compare models | `loo::loo_compare(fit_loo(a), fit_loo(b))` (`transform = ss` for size-shape fits) |
+| REML point estimates, no priors | `lmm_animal_reml(Y, X, A)` |
 | Fast approximate fit | `lmm_animal_laplace(Y, X, A)` / `lm_phen_cov_laplace(Y)` |
 | Predictive check / breeding values | `posterior_predictive(fit)` / `breeding_values(fit)` |
 | Visualize correlations / prior check | `plot_corr(draws_mean(fit, "corrG"))` / `plot_prior_posterior(fit)` |
@@ -52,6 +53,8 @@ lm_phen_cov(Y, X = NULL, lkj_prior = 2, iter = 3000, warmup = floor(iter/2),
 
 lmm_animal_gibbs(Y, X = NULL, A, iter = 1000, warmup = floor(iter/2), thin = 1,
                  V = NULL, nu = NULL)
+
+lmm_animal_reml(Y, X = NULL, A, eigen_A = NULL, max_iter = 200)
 ```
 
 `Y` is a numeric matrix (individuals × traits) or a vector; `X` defaults to an
@@ -225,6 +228,14 @@ SE/reliability factorize a dense `m × m` matrix (`se = FALSE` skips it).
 - **`lmm_animal_laplace()` / `lm_phen_cov_laplace()`** fit Gaussian mode
   approximations (`cmdstanr` only, no `Rhat`/ESS, refused by draw-based tools;
   see `vignette("laplace", package = "stanimal")`).
+- **`lmm_animal_reml()`** maximizes the restricted likelihood of the model with
+  unstructured `G` and `E` (indri's solver, no Stan). It returns a list of
+  matrices on the scale of `Y` (`G`, `E`, `P`, `corrG`, `h2`, `beta`, `G_se`,
+  `G_vcov`, `loglik`, `converged`), not draws, so draw-based tools refuse it.
+  Gaps in `Y` are handled exactly, at some cost in time (1.4 s with 1000 gaps
+  in 500 individuals by 5 traits, against 0.01 s without). Estimates of
+  `G` on the boundary (correlations of ±1, zero variances) occur with weak data,
+  and `G_se` is not reliable there. See `vignette("reml", package = "stanimal")`.
 - **`lmm_animal_gibbs()`** is a single-chain inverse-Wishart Gibbs sampler for
   teaching and comparison only (scale `nu * V` on raw `Y` scale, defaults
   `diag(K) / 2` and `K + 1`).

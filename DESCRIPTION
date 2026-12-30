@@ -1,8 +1,10 @@
 Package: stanimal
-Version: 0.10.1
-Date: 2026-12-24
+Version: 0.11.0
+Date: 2026-12-30
 Title: Animal Models in Stan
-Description: Fit linear animal models in Stan for one or more traits.
+Description: Fit linear animal models in Stan for one or more traits. The same
+    unstructured model can also be fitted by restricted maximum likelihood,
+    with a compiled solver.
 URL: https://diogro.github.io/stanimal/, https://github.com/diogro/stanimal
 BugReports: https://github.com/diogro/stanimal/issues
 Additional_repositories: https://stan-dev.r-universe.dev
@@ -25,6 +27,8 @@ Imports:
     stats,
     tools,
     utils
+LinkingTo:
+    RcppEigen
 Suggests:
     cmdstanr,
     knitr,

@@ -1,4 +1,4 @@
-# One simulated data set, six engines for a bivariate animal model
+# One simulated data set, seven engines for a bivariate animal model
 #
 # Simulates two genetically correlated traits with a known G and E on a
 # five-generation pedigree, then fits the same bivariate animal model with
@@ -7,10 +7,10 @@
 # project root:
 #   Rscript examples/package_comparison.R
 #
-# stanimal, MCMCglmm and BGLR sample the posterior; sommer, lme4breeding and
-# ASReml-R maximize the REML likelihood. The open-source engines are installed
-# below if they are missing; ASReml-R is licensed and has to be installed
-# separately.
+# stanimal, MCMCglmm and BGLR sample the posterior; stanimal's lmm_animal_reml()
+# (the row stanimal_reml), sommer, lme4breeding and ASReml-R maximize the REML
+# likelihood. The open-source engines are installed below if they are missing;
+# ASReml-R is licensed and has to be installed separately.
 
 # Install the engines that are missing (stanimal is assumed installed)
 pkgs <- c("MCMCglmm", "BGLR", "sommer", "lme4breeding")
@@ -125,8 +125,8 @@ results <- list(compare("truth", G, E))
 # One row per engine, filled in as each fit runs, so an engine that is not
 # installed (or whose fit is skipped) still appears in the table, with NA
 # estimates and no time.
-engines <- c("stanimal", "MCMCglmm", "BGLR", "sommer", "lme4breeding",
-             "asreml")
+engines <- c("stanimal", "MCMCglmm", "BGLR", "stanimal_reml", "sommer",
+             "lme4breeding", "asreml")
 na_mat <- matrix(NA_real_, 2, 2)
 for (engine in engines)
   results[[engine]] <- compare(engine, na_mat, na_mat)
@@ -149,6 +149,13 @@ results$stanimal <- compare("stanimal", draws_mean(fit_stan, "G"),
                             elapsed = time_stan[["elapsed"]],
                             min_ess = ess_min(g_matrix),
                             n_draws = nrow(g_matrix))
+
+## stanimal: REML, the same design and relationship matrix ------------------
+
+time_reml <- system.time(
+  fit_reml <- lmm_animal_reml(design$Y, design$X, design$A))
+results$stanimal_reml <- compare("stanimal_reml", fit_reml$G, fit_reml$E,
+                                 elapsed = time_reml[["elapsed"]])
 
 ## MCMCglmm: Bayesian, pedigree supplied as the inverse of A ----------------
 
@@ -313,5 +320,6 @@ print(out)
 # across the unique elements of G, and ess_ratio divides it by the retained
 # draws (4000 for stanimal, 1000 for MCMCglmm and BGLR); REML engines leave both
 # NA. These are not like-for-like posteriors either: MCMCglmm, BGLR and stanimal
-# sample and stop at different effective sample sizes, while sommer, lme4breeding
-# and ASReml-R maximize the REML likelihood.
+# sample and stop at different effective sample sizes, while stanimal_reml, sommer,
+# lme4breeding and ASReml-R maximize the REML likelihood. The time of
+# stanimal_reml includes the eigendecomposition of A.

@@ -36,6 +36,7 @@ reference:
   - lmm_animal
   - lm_phen_cov
   - laplace
+  - lmm_animal_reml
   - lmm_animal_gibbs
 - title: Building the inputs
   contents:
@@ -105,6 +106,7 @@ articles:
 - title: Other engines
   navbar: Other engines
   contents:
+  - reml
   - laplace
   - gibbs
 - title: The paper

@@ -50,6 +50,8 @@ stanimal.code-workspace
 # Package (formerly package/.gitignore)
 .Rproj.user
 *.o
+src/*.so
+src/*.dll
 
 # Compiled CmdStan models (executables and generated C++ next to the .stan files)
 inst/stan/*

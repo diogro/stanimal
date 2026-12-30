@@ -92,6 +92,10 @@ fit_draws <- function(fit, traits = NULL, terms = NULL) {
          , "is a Gaussian approximation with no chains. Read `fit$summary` "
          , "instead, or fit the model with `lmm_animal()` / `lm_phen_cov()`.",
          call. = FALSE)
+  if (inherits(fit, "stanimal_reml"))
+    stop("`fit_draws()` needs posterior draws, and `lmm_animal_reml()` returns ",
+         "point estimates. Read them from the fit, for example `fit$G`.",
+         call. = FALSE)
   if (inherits(fit, "size_shape_draws"))
     return(.complete_components(unclass(fit)[setdiff(names(fit), "traits")],
                                 traits = traits %||% fit$traits,

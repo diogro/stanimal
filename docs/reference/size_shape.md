@@ -85,7 +85,7 @@ missing values, using a relative singular-value tolerance of
 `max(dim(Y)) * .Machine$double.eps`.
 
 The transformation is linear, so genetic and residual covariance
-matrices transform as \\(B M B^T\\); use
+matrices transform as \\B M B^T\\; use
 [`back_transform`](https://diogro.github.io/stanimal/reference/back_transform.md)
 to do this for the draws of a fit. Signs of the shape axes are
 arbitrary.

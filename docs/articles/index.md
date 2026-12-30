@@ -31,6 +31,7 @@
 
 ### Other engines
 
+- [REML](https://diogro.github.io/stanimal/articles/reml.md):
 - [Laplace
   approximation](https://diogro.github.io/stanimal/articles/laplace.md):
 - [Gibbs sampler](https://diogro.github.io/stanimal/articles/gibbs.md):
